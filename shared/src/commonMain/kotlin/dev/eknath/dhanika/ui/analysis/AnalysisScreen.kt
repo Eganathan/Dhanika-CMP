@@ -1,5 +1,10 @@
 package dev.eknath.dhanika.ui.analysis
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
+import dev.eknath.dhanika.ui.RingPart
+import dev.eknath.dhanika.ui.PartsRing
 import dev.eknath.dhanika.ui.shareOf
 import dev.eknath.dhanika.ui.RowsSheet
 import dev.eknath.components.SheetFor
@@ -103,6 +108,9 @@ fun AnalysisScreen(start: String, onOpen: (Long) -> Unit, onBack: () -> Unit) {
                 if (data.minor == 0L) EmptyMessage(stringResource(Res.string.month_empty, periodName(period)), stringResource(Res.string.month_empty_text), scene = Scene.Receipt)
                 if (data.parts.isNotEmpty()) Panel {
                     SectionTitle(stringResource(if (data.kind == EntryKind.Expense) Res.string.where_it_went else Res.string.where_it_came_from))
+                    if (data.parts.size > 1) PartsRing(
+                        data.parts.map { RingPart(it.name, it.minor, it.color, it.icon) }, data.minor, Modifier.size(248.dp).align(Alignment.CenterHorizontally), onOpen = { looksAt = data.parts[it] },
+                    ) { Text(stringResource(Res.string.ring_hint), Modifier.widthIn(max = 140.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
                     data.parts.forEach { SpentRow(it.name, it.minor, it.color, data.minor, it.icon, percent = true) { looksAt = it } }
                 }
                 if (data.accounts.size > 1) Totals(stringResource(Res.string.by_account), data.accounts, data.minor) { looksAt = it }

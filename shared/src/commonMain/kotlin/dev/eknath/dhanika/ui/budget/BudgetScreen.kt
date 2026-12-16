@@ -1,5 +1,8 @@
 package dev.eknath.dhanika.ui.budget
 
+import dev.eknath.dhanika.ui.SpentSheet
+import dev.eknath.dhanika.ui.RingPart
+import dev.eknath.dhanika.ui.PartsRing
 import kotlinx.coroutines.flow.filterNotNull
 import org.koin.core.parameter.parametersOf
 import dev.eknath.dhanika.ui.write
@@ -119,7 +122,8 @@ private const val TOTAL = 0L
 
 /** The current budget as a main place, or with [id] any budget, opened from the list and closed with [onClose]. */
 @Composable
-fun BudgetScreen(id: Long? = null, onClose: () -> Unit = {}) {
+fun BudgetScreen(onOpen: (Long) -> Unit, id: Long? = null, onClose: () -> Unit = {}) {
+    var looksAt by rememberSaveable { mutableStateOf<Long?>(null) } // a category
     val model = koinViewModel<BudgetViewModel>(key = "budget-$id") { parametersOf(id) }
     val state by model.state.collectAsStateWithLifecycle()
     val fail = rememberFail()
@@ -142,12 +146,12 @@ fun BudgetScreen(id: Long? = null, onClose: () -> Unit = {}) {
             val (limited, free) = data.categories.partition { it.limitMinor != null }
             val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.xxl)) {
-                if (wide) Box(Modifier.weight(1f).padding(top = Space.xl)) { MonthRing(data, onUse) { editing = TOTAL } }
+                if (wide) Box(Modifier.weight(1f).padding(top = Space.xl)) { MonthRing(data, onUse, { looksAt = it }) { editing = TOTAL } }
                 LazyVerticalGrid(
                     GridCells.Adaptive(150.dp), Modifier.weight(1.2f), contentPadding = PaddingValues(bottom = bottomRoom),
                     verticalArrangement = Arrangement.spacedBy(Space.m), horizontalArrangement = Arrangement.spacedBy(Space.m),
                 ) {
-                    if (!wide) item(span = full) { MonthRing(data, onUse) { editing = TOTAL } }
+                    if (!wide) item(span = full) { MonthRing(data, onUse, { looksAt = it }) { editing = TOTAL } }
                     if (limited.isNotEmpty()) {
                         item(span = full) { SectionTitle(stringResource(Res.string.category_limits), Modifier.padding(top = Space.m)) }
                         items(limited, key = { it.id }) { LimitCard(it) { editing = it.id } }
@@ -164,6 +168,7 @@ fun BudgetScreen(id: Long? = null, onClose: () -> Unit = {}) {
                 }
             }
             SheetWhile(adds) { CategorySheet(null, onSave = { model.add(it, data.budget) }, onClose = { adds = false }, onlyKind = EntryKind.Expense, limits = true) }
+            SheetFor(looksAt?.let { look -> data.categories.find { it.id == look } }) { SpentSheet(it, data.month.month, null, onOpen = { row -> looksAt = null; onOpen(row) }, onClose = { looksAt = null }) }
             SheetWhile(edits) {
                 BudgetSheet(data.budget, data.budgets, model::save, onClose = { edits = false }, onDelete = { edits = false; onClose(); model.delete(data.budget, fail) }.takeIf { !data.budget.inUse })
             }
@@ -183,14 +188,14 @@ fun BudgetScreen(id: Long? = null, onClose: () -> Unit = {}) {
 
 /** The month as one ring: each category takes its part of the limit, and the empty part is what is left. */
 @Composable
-private fun MonthRing(data: BudgetData, onUse: (() -> Unit)?, onChange: () -> Unit) {
+private fun MonthRing(data: BudgetData, onUse: (() -> Unit)?, onLook: (Long) -> Unit, onChange: () -> Unit) {
     val month = data.month
     val left = month.leftMinor
     val over = left != null && left < 0
-    val whole = (month.limitMinor ?: month.spentMinor).coerceAtLeast(1).toFloat()
+    val spent = data.categories.filter { it.spentMinor > 0 }
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Ring(data.categories.filter { it.spentMinor > 0 }.map { Slice(it.spentMinor / whole, dotColor(it.color)) }, Modifier.size(264.dp), width = 22.dp) {
+        PartsRing(spent.map { RingPart(it.name, it.spentMinor, it.color, it.icon) }, month.limitMinor ?: month.spentMinor, Modifier.size(272.dp), onOpen = { onLook(spent[it].id) }) {
             Column(Modifier.widthIn(max = 190.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(periodName(month.month), style = MaterialTheme.typography.bodyMedium, color = quiet)
                 BasicText(

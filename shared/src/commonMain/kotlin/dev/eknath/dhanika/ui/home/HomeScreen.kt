@@ -1,5 +1,11 @@
 package dev.eknath.dhanika.ui.home
 
+import dev.eknath.dhanika.designsystem.highlightPast
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import dev.eknath.dhanika.ui.SpentSheet
+import dev.eknath.components.SheetFor
 import kotlin.math.absoluteValue
 import dev.eknath.dhanika.data.WeekSummary
 import dev.eknath.dhanika.ui.periodName
@@ -103,13 +109,13 @@ fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, 
                 if (onEndDemo != null) DemoCard(onEndDemo)
                 if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.xxl)) {
-                        Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(Space.xl)) { MonthFigure(data, onBudget); Due(data.due) { it, adds -> model.settle(it, adds, fail) }; Spending(data) }
+                        Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(Space.xl)) { MonthFigure(data, onBudget); Due(data.due) { it, adds -> model.settle(it, adds, fail) }; Spending(data, onOpen) }
                         Column(Modifier.weight(1f)) { Recent(data, onAdd, onOpen, onSeeAll) }
                     }
                 } else {
                     MonthFigure(data, onBudget)
                     Due(data.due) { it, adds -> model.settle(it, adds, fail) }
-                    Spending(data)
+                    Spending(data, onOpen)
                     Column { Recent(data, onAdd, onOpen, onSeeAll) }
                 }
             }
@@ -155,8 +161,13 @@ private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
         if (limit == null) {
             if (data.account == null) TextButton(onBudget) { Text(stringResource(Res.string.set_limit)) }
         } else {
-            Meter(if (limit == 0L) 2f else month.spentMinor.toFloat() / limit, mark = month.passed(data.day), markLabel = stringResource(Res.string.today))
-            Text(stringResource(Res.string.spent_of, money(month.spentMinor), money(limit)), style = MaterialTheme.typography.bodyMedium)
+            Column(
+                Modifier.highlightPast().clip(MaterialTheme.shapes.small).clickable(onClickLabel = stringResource(Res.string.open_budget), role = Role.Button, onClick = onBudget).padding(horizontal = Space.s, vertical = Space.xs),
+                verticalArrangement = Arrangement.spacedBy(Space.s),
+            ) {
+                Meter(if (limit == 0L) 2f else month.spentMinor.toFloat() / limit, mark = month.passed(data.day), markLabel = stringResource(Res.string.today))
+                Text(stringResource(Res.string.spent_of, money(month.spentMinor), money(limit)), style = MaterialTheme.typography.bodyMedium)
+            }
             data.week?.leftMinor?.let { week ->
                 Text(
                     stringResource(if (week < 0) Res.string.week_over else Res.string.week_left, money(week.absoluteValue / 100 * 100)),
@@ -175,12 +186,14 @@ private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
 }
 
 @Composable
-private fun Spending(data: HomeData) {
+private fun Spending(data: HomeData, onOpen: (Long) -> Unit) {
+    var looksAt by rememberSaveable { mutableStateOf<Long?>(null) }
     if (data.spending.isEmpty()) return
     Panel {
         SectionTitle(stringResource(Res.string.where_it_went))
-        data.spending.take(5).forEach { SpentRow(it.name, it.spentMinor, it.color, data.month.spentMinor, it.icon) }
+        data.spending.take(5).forEach { SpentRow(it.name, it.spentMinor, it.color, data.month.spentMinor, it.icon) { looksAt = it.id } }
     }
+    SheetFor(looksAt?.let { id -> data.spending.find { it.id == id } }) { SpentSheet(it, data.month.month, data.account, onOpen = { row -> looksAt = null; onOpen(row) }, onClose = { looksAt = null }) }
 }
 
 @Composable

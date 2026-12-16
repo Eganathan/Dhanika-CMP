@@ -209,7 +209,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                     )
                 }
                 page<TransactionsRoute> { TransactionsScreen(list, onOpen = { nav.navigate(EntryDetailRoute(it)) }) }
-                page<BudgetRoute> { BudgetScreen() }
+                page<BudgetRoute> { BudgetScreen(onOpen = { nav.navigate(EntryDetailRoute(it)) }) }
                 page<AccountsRoute> {
                     AccountsScreen(preferences.safetyMonths, app::coverMonths, actions, onOpen = { nav.navigate(AccountRoute(it)) })
                 }
@@ -223,7 +223,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 page<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
                 page<TagsRoute> { TagsScreen(onBack = nav::navigateUp) }
                 page<BudgetsRoute> { BudgetsScreen(onOpen = { nav.navigate(BudgetDetailRoute(it)) }, onBack = nav::navigateUp) }
-                page<BudgetDetailRoute> { BudgetScreen(it.toRoute<BudgetDetailRoute>().id, onClose = { nav.navigateUp() }) }
+                page<BudgetDetailRoute> { BudgetScreen(onOpen = { row -> nav.navigate(EntryDetailRoute(row)) }, it.toRoute<BudgetDetailRoute>().id, onClose = { nav.navigateUp() }) }
                 page<SettingsRoute> {
                     SettingsScreen(preferences, app, onBack = if (wide) null else ({ nav.navigateUp() }), onCategories = { nav.navigate(CategoriesRoute) }, onTags = { nav.navigate(TagsRoute) }, onBudgets = { nav.navigate(BudgetsRoute) }, onWidgets = { nav.navigate(WidgetsRoute) }, onRepeats = { nav.navigate(RepeatsRoute) }, onData = { nav.navigate(DataRoute) })
                 }

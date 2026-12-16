@@ -1,5 +1,16 @@
 package dev.eknath.dhanika.designsystem
 
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberUpdatedState
+import dev.eknath.components.Motion
+import dev.eknath.components.moving
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.key
@@ -41,29 +52,57 @@ import androidx.compose.ui.unit.dp
 
 class Slice(val fraction: Float, val color: Color)
 
-/** A ring filled by [slices], which are parts of 1. What is not filled stays quiet. [center] says the number in words. */
+/**
+ * A ring filled by [slices], which are parts of 1. What is not filled stays quiet. [center] says the number in words.
+ * With [onChoose] a slice can be pressed: the [chosen] one is thicker and the others step back. It gets null when that one is pressed again.
+ */
 @Composable
-fun Ring(slices: List<Slice>, modifier: Modifier = Modifier, width: Dp = 18.dp, center: @Composable BoxScope.() -> Unit) {
+fun Ring(slices: List<Slice>, modifier: Modifier = Modifier, width: Dp = 18.dp, chosen: Int? = null, onChoose: ((Int?) -> Unit)? = null, center: @Composable BoxScope.() -> Unit) {
     val track = MaterialTheme.colorScheme.outlineVariant
     // Counted from the first, so a part that changes moves from where it was, and a new one grows from nothing.
     val total = slices.sumOf { it.fraction.toDouble() }.toFloat().coerceAtLeast(1f)
     val parts = slices.mapIndexed { index, slice -> key(index) { growing(slice.fraction / total) } }
+    val strength = slices.indices.map { index -> key(index) { animateFloatAsState(if (chosen == null) 0f else if (index == chosen) 1f else -1f, moving(Motion.ink())) } }
+    val now by rememberUpdatedState(slices)
+    val held by rememberUpdatedState(chosen)
+    val choose by rememberUpdatedState(onChoose)
+    val press = if (onChoose == null) Modifier else Modifier.pointerInput(Unit) {
+        detectTapGestures { at -> sliceAt(at, now.map { it.fraction / now.sumOf { one -> one.fraction.toDouble() }.toFloat().coerceAtLeast(1f) }, width.toPx())?.let { choose?.invoke(it.takeIf { index -> index != held }) } }
+    }
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-            val line = width.toPx()
-            val area = Size(size.width - line, size.height - line)
-            val corner = Offset(line / 2, line / 2)
+        Canvas(Modifier.fillMaxSize().then(press).clearAndSetSemantics {}) {
+            val grows = if (onChoose == null) 0f else 8.dp.toPx() // room for the chosen one
+            val line = width.toPx() - grows / 2
+            val area = Size(size.width - line - grows, size.height - line - grows)
+            val corner = Offset((line + grows) / 2, (line + grows) / 2)
             drawArc(track, 0f, 360f, false, corner, area, style = Stroke(line))
             val gap = if (slices.size > 1) 1.5f else 0f
             var from = -90f
             slices.forEachIndexed { index, it ->
                 val sweep = parts[index].value.coerceIn(0f, 1f) * 360f
-                if (sweep > gap) drawArc(it.color, from, sweep - gap, false, corner, area, style = Stroke(line, cap = StrokeCap.Butt))
+                val stands = strength[index].value
+                if (sweep > gap) drawArc(it.color, from, sweep - gap, false, corner, area, alpha = 1f + 0.7f * minOf(stands, 0f), style = Stroke(line + grows * maxOf(stands, 0f), cap = StrokeCap.Butt))
                 from += sweep
             }
         }
         center()
     }
+}
+
+private const val THIN = 14f
+
+/** The slice at a point of a ring, or null beside it. Thin ones win near their middle, or nobody could press them. */
+private fun PointerInputScope.sliceAt(at: Offset, parts: List<Float>, line: Float): Int? {
+    val x = at.x - size.width / 2f
+    val y = at.y - size.height / 2f
+    val radius = size.width / 2f
+    if (hypot(x, y) !in radius - line - 16.dp.toPx()..radius + 8.dp.toPx()) return null
+    val angle = (atan2(y, x) * 180f / PI.toFloat() + 450f) % 360f // from the top
+    var from = 0f
+    val spans = parts.map { part -> (from to from + part * 360f).also { from = it.second } }
+    fun middle(index: Int) = abs((spans[index].first + spans[index].second) / 2 - angle)
+    return spans.indices.filter { parts[it] > 0 && spans[it].second - spans[it].first < THIN && middle(it) < THIN / 2 }.minByOrNull(::middle)
+        ?: spans.indexOfFirst { angle >= it.first && angle < it.second }.takeIf { it >= 0 }
 }
 
 /** [spoken] is the full sentence for a screen reader, since the bar itself only has a short [label]. */

@@ -167,6 +167,9 @@
     <string name="budget_left">left</string>
     <string name="budget_over">over</string>
     <string name="budget_no_limit">spent</string>
+    <string name="ring_hint">Press a part to see what it is</string>
+    <string name="ring_open">Show transactions</string>
+    <string name="open_budget">Open Budget</string>
     <string name="set_a_limit">Set limit</string>
     <string name="without_limit">Without a limit</string>
     <string name="limit_hint">Set how much you want to spend in a month, and the ring shows what is left.</string>
