@@ -13,6 +13,7 @@ kotlin {
 dependencies {
     implementation(projects.shared)
     implementation(projects.widgetkit)
+    implementation(projects.shortcuts)
     implementation(libs.koin.android)
     implementation(libs.androidx.glance.appwidget)
 

@@ -32,6 +32,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.designsystem)
             api(projects.widgetkit)
+            api(projects.shortcuts)
             implementation(projects.widgetkitEditor)
             implementation(libs.compose.components.resources)
             implementation(libs.androidx.lifecycle.viewmodelCompose)

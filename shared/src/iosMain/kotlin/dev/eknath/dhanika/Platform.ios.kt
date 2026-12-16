@@ -3,6 +3,8 @@ package dev.eknath.dhanika
 import androidx.room.Room
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.DATABASE_FILE
+import dev.eknath.shortcuts.IosShortcuts
+import dev.eknath.shortcuts.Shortcuts
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -12,6 +14,14 @@ import platform.Foundation.NSUserDomainMask
 
 internal actual val platformModule: Module = module {
     single { Room.databaseBuilder<AppDatabase>("${documents()}/$DATABASE_FILE") }
+    single<Shortcuts> { IosShortcuts(::shortcutSymbol) }
+}
+
+private fun shortcutSymbol(name: String): String = when (name) {
+    "income" -> "arrow.down.circle"
+    "transfer" -> "arrow.left.arrow.right"
+    "pay" -> "creditcard"
+    else -> "plus"
 }
 
 @OptIn(ExperimentalForeignApi::class)

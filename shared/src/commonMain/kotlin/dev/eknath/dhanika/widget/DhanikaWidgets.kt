@@ -8,6 +8,7 @@ import dev.eknath.dhanika.data.EntryRow
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.worth
 import dev.eknath.dhanika.designsystem.Palette
+import dev.eknath.dhanika.ui.ADD_EXPENSE
 import dev.eknath.dhanika.util.Currency
 import dev.eknath.dhanika.util.currentMonth
 import dev.eknath.dhanika.util.formatMoney
@@ -32,8 +33,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
-
-const val ADD_EXPENSE = "add_expense"
 
 enum class WidgetGroup(val label: StringResource) {
     Numbers(Res.string.widget_group_numbers),

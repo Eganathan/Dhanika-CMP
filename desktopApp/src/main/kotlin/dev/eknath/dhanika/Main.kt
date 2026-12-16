@@ -10,7 +10,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import dev.eknath.dhanika.ui.AddRequest
+import dev.eknath.dhanika.ui.ADD_EXPENSE
+import dev.eknath.dhanika.ui.openAction
 import java.awt.Dimension
 
 fun main() {
@@ -23,7 +24,7 @@ fun main() {
             onPreviewKeyEvent = {
                 // Ctrl+N, or Cmd+N on a Mac
                 val add = it.type == KeyEventType.KeyDown && it.key == Key.N && (it.isCtrlPressed || it.isMetaPressed)
-                if (add) AddRequest.ask()
+                if (add) openAction(ADD_EXPENSE)
                 add
             },
         ) {
