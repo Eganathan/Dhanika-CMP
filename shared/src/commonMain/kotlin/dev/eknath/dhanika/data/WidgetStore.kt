@@ -5,8 +5,8 @@ import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Upsert
-import dev.eknath.dhanika.state.Answer
-import dev.eknath.dhanika.state.answerOf
+import dev.eknath.state.Answer
+import dev.eknath.state.answerOf
 import dev.eknath.dhanika.widget.defaultWidgetLayout
 import dev.eknath.widgetkit.WidgetLayout
 import kotlinx.coroutines.flow.Flow

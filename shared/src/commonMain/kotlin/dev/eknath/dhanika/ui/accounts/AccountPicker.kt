@@ -1,5 +1,10 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dhanika.shared.generated.resources.add_account
+import dev.eknath.components.PressLook
+import dev.eknath.components.PressButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -18,13 +23,19 @@ import dhanika.shared.generated.resources.Res
 import dhanika.shared.generated.resources.pick_account
 import org.jetbrains.compose.resources.stringResource
 
-/** Picks one account from a sheet that shows the kind and balance of each. */
+/** Picks one account from a sheet that shows the kind and balance of each. The one that is missing can be added there, with [onAdd]. */
 @Composable
-fun AccountPicker(title: String, accounts: List<AccountBalance>, chosen: Long?, message: String? = null, onOpen: () -> Unit = {}, onChoose: (Long) -> Unit) {
+fun AccountPicker(
+    title: String, accounts: List<AccountBalance>, chosen: Long?, message: String?, onAdd: (AccountForm) -> Unit,
+    modifier: Modifier = Modifier, onOpen: () -> Unit = {}, onChoose: (Long) -> Unit,
+) {
+    var adds by rememberSaveable { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
-    PickField(title, accounts.find { it.account.id == chosen }?.account?.name.orEmpty(), message, AppIcons.Down, stringResource(Res.string.pick_account)) { onOpen(); open = true }
+    PickField(title, accounts.find { it.account.id == chosen }?.account?.name.orEmpty(), message, AppIcons.Down, stringResource(Res.string.pick_account), modifier) { onOpen(); open = true }
     SheetWhile(open) {
-        Sheet({ open = false }) {
+        Sheet({ open = false }, actions = {
+            PressButton(stringResource(Res.string.add_account), { open = false; adds = true }, Modifier.weight(1f), look = PressLook.Soft, icon = AppIcons.Add)
+        }) {
             SheetTitle(title)
             Column {
                 accounts.forEach { item ->
@@ -35,4 +46,5 @@ fun AccountPicker(title: String, accounts: List<AccountBalance>, chosen: Long?, 
             }
         }
     }
+    SheetWhile(adds) { AddAccountSheet(onAdd, onClose = { adds = false }) }
 }

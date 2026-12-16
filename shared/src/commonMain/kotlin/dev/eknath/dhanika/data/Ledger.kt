@@ -1,7 +1,7 @@
 package dev.eknath.dhanika.data
 
-import dev.eknath.dhanika.state.Answer
-import dev.eknath.dhanika.state.answerOf
+import dev.eknath.state.Answer
+import dev.eknath.state.answerOf
 import dev.eknath.dhanika.util.Currency
 import dev.eknath.dhanika.util.Period
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -69,8 +69,10 @@ class Ledger(private val dao: LedgerDao) {
 
     suspend fun save(entry: Entry): Answer<*> = answerOf { dao.save(entry) }
     suspend fun delete(entry: Entry): Answer<*> = answerOf { dao.delete(entry) }
-    suspend fun save(category: Category): Answer<*> = answerOf { dao.save(category) }
-    suspend fun save(account: Account): Answer<*> = answerOf { dao.save(account) }
+
+    // These two give the id of a new row, so a form can pick what was just added.
+    suspend fun save(category: Category): Answer<Long> = answerOf { dao.save(category) }
+    suspend fun save(account: Account): Answer<Long> = answerOf { dao.save(account) }
 
     /** Says what an account really holds, or owes when below zero. */
     suspend fun correct(account: AccountBalance, balanceMinor: Long): Answer<*> =

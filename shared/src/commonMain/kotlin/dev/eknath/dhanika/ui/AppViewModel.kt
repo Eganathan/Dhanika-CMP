@@ -5,9 +5,10 @@ import androidx.lifecycle.viewModelScope
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.Preferences
 import dev.eknath.dhanika.data.ThemeChoice
-import dev.eknath.dhanika.state.Answer
-import dev.eknath.dhanika.state.asContent
-import dev.eknath.dhanika.state.stateFor
+import dev.eknath.state.Answer
+import dev.eknath.state.asContent
+import dev.eknath.state.compose.submit
+import dev.eknath.state.stateFor
 import dev.eknath.dhanika.util.Currency
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -21,12 +22,11 @@ class AppViewModel(private val ledger: Ledger) : ViewModel() {
     /** The cards and loans an app shortcut can name. */
     val payable = ledger.accounts.map { list -> list.filter { it.canBePaid } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun start(currency: Currency, limitMinor: Long?, onFail: () -> Unit) =
-        change(onFail) { it.copy(currency = currency, monthlyLimitMinor = limitMinor, welcomed = true) }
+    fun start(form: WelcomeForm) = submit(form) { first -> ledger.change { it.copy(currency = first.currency, monthlyLimitMinor = first.limitMinor, welcomed = true) } }
+    fun coverMonths(form: SafetyForm) = submit(form) { months -> ledger.change { it.copy(safetyMonths = months) } }
 
     fun choose(currency: Currency, onFail: () -> Unit) = change(onFail) { it.copy(currency = currency) }
     fun choose(theme: ThemeChoice, onFail: () -> Unit) = change(onFail) { it.copy(theme = theme) }
-    fun coverMonths(months: Int, onFail: () -> Unit) = change(onFail) { it.copy(safetyMonths = months) }
     fun nameInShortcut(accountId: Long?, onFail: () -> Unit) = change(onFail) { it.copy(shortcutAccountId = accountId) }
     fun startAgain(onFail: () -> Unit) = write(onFail) { ledger.startAgain() }
 

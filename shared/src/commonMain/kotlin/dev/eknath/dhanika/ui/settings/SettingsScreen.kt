@@ -103,7 +103,7 @@ private fun ShortcutChoice(chosen: Long?, app: AppViewModel, fail: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CurrencyChoice(chosen: Currency, onChoose: (Currency) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Currency.entries.forEach {
             val label = if (it.symbol.startsWith(it.name)) it.name else "${it.symbol} ${it.name}"
             InkChip(chosen == it, label, { onChoose(it) })

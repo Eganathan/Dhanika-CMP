@@ -4,19 +4,28 @@
 
 Dhanika shows what is left to spend this month. Add an expense in a few seconds, set a limit for the month or for a category, and see where the money went. Everything stays on your device.
 
-It runs on Android, iOS and desktop from one Kotlin Multiplatform codebase, on phones, tablets and large windows. It is also how I learn this technology, so issues and feedback are very welcome.
+It runs on Android, iOS, desktop and the web from one Kotlin Multiplatform codebase, on phones, tablets and large windows. It is also how I learn this technology, so issues and feedback are very welcome.
 
 ## Modules
 
 | Module | What it holds |
 | --- | --- |
-| `androidApp`, `desktopApp`, `iosApp` | Small entry points, and the Android Home Screen widget |
+| `androidApp`, `desktopApp`, `iosApp`, `webApp` | Small entry points, and the Android Home Screen widget |
 | `shared` | Data (Room), screens, navigation and the parts the widget is made of |
 | `components` | Buttons, chips, a number pad and more with a look of their own, for any app. It knows nothing about Dhanika or Material |
+| `state` | What a screen reads (`ContentState`) and what a form knows (`FormState`), in plain Kotlin |
+| `state-compose` | Joins those forms to Compose and ViewModels, without a look of its own |
+| `sqlite-web-worker` | The SQLite worker Room needs in a browser |
 | `designsystem` | Colours, type, shared components, and the frame that becomes a bottom bar, a rail or a sidebar |
 | `widgetkit` | A small library for Home Screen widgets described in shared Kotlin. It knows nothing about Dhanika |
 | `widgetkit-editor` | The screen where people drag those parts into their own widget. It knows nothing about Dhanika either |
 | `shortcuts` | The actions shown when someone holds the app icon, on Android and iOS |
+
+`components`, `state`, `state-compose`, `sqlite-web-worker`, `widgetkit`, `widgetkit-editor` and `shortcuts` never depend on Dhanika, so another app can take any of them.
+
+## Forms
+
+Every form that saves something is a small class that follows one interface, `FormState`: change a field, leave it, submit. The class says what its fields are, what makes them right and what it produces. When a message shows, what happens on a double press and what a failed save keeps is the same everywhere. See `CategoryForm.kt` for a short example.
 
 Colours live in `designsystem/Palette.kt`, used by both the app and the widget. Text lives in `shared/src/commonMain/composeResources/values/strings.xml`.
 
@@ -28,12 +37,15 @@ You need JDK 17 or newer.
 ./gradlew :desktopApp:run            # desktop
 ./gradlew :androidApp:installDebug   # a connected Android device or emulator
 ./gradlew :androidApp:installFast    # the same without debugging, to judge how smooth it is
-./gradlew :shared:desktopTest        # tests
+./gradlew :webApp:wasmJsBrowserDevelopmentRun   # a browser
+./gradlew :state:desktopTest :components:desktopTest :shared:desktopTest   # tests
 ```
 
 For iOS, open `iosApp/iosApp.xcodeproj` in Xcode and run it.
 
 The desktop app keeps its data in `~/.dhanika`. To try it with separate data, set the system property `dhanika.data` to another folder.
+
+On the web the data stays in that browser, and only one tab can have the app open at a time.
 
 ## Credits
 

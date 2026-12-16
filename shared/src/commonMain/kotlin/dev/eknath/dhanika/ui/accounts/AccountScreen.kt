@@ -1,5 +1,8 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dev.eknath.state.compose.submit
+import dev.eknath.dhanika.ui.BalanceSheet
+import dev.eknath.dhanika.ui.BalanceForm
 import androidx.compose.foundation.layout.Box
 import dev.eknath.components.SheetWhile
 import dev.eknath.components.PressLook
@@ -24,7 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -38,26 +40,20 @@ import dev.eknath.dhanika.data.depositPlan
 import dev.eknath.dhanika.data.loanPlan
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.EmptyMessage
-import dev.eknath.dhanika.designsystem.FormField
 import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.Panel
 import dev.eknath.dhanika.designsystem.ScreenTitle
 import dev.eknath.dhanika.designsystem.SectionTitle
 import dev.eknath.dhanika.designsystem.Space
-import dev.eknath.dhanika.state.asContent
-import dev.eknath.dhanika.state.stateFor
+import dev.eknath.state.asContent
+import dev.eknath.state.stateFor
 import dev.eknath.dhanika.ui.ContentHost
-import dev.eknath.dhanika.ui.EditDialog
 import dev.eknath.dhanika.ui.EntryLine
-import dev.eknath.dhanika.ui.LocalCurrency
 import dev.eknath.dhanika.ui.canSpend
 import dev.eknath.dhanika.ui.dateName
 import dev.eknath.dhanika.ui.money
-import dev.eknath.dhanika.ui.rememberFail
-import dev.eknath.dhanika.ui.write
 import dev.eknath.dhanika.util.editableMoney
-import dev.eknath.dhanika.util.parseBalance
 import dev.eknath.dhanika.util.today
 import dhanika.shared.generated.resources.*
 import kotlinx.coroutines.flow.combine
@@ -74,7 +70,7 @@ class AccountViewModel(id: Long, private val ledger: Ledger) : ViewModel() {
     val state = combine(ledger.balances.map { list -> list.find { it.account.id == id } }.filterNotNull(), ledger.entriesOf(id), ::AccountData)
         .asContent().stateFor(viewModelScope)
 
-    fun correct(account: AccountBalance, balanceMinor: Long, onFail: () -> Unit) = write(onFail) { ledger.correct(account, balanceMinor) }
+    fun correct(account: AccountBalance, form: BalanceForm) = submit(form) { ledger.correct(account, it) }
 }
 
 /** One account: what it holds, what its terms mean in money, and its transactions. */
@@ -84,7 +80,6 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
     val model = koinViewModel<AccountViewModel>(key = "account-$id") { parametersOf(id) }
     val state by model.state.collectAsStateWithLifecycle()
     var corrects by rememberSaveable { mutableStateOf(false) }
-    val fail = rememberFail()
     ContentHost(state) { data ->
         val balance = data.balance
         val account = balance.account
@@ -126,7 +121,7 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
             }
         }
         SheetWhile(corrects) {
-            CorrectDialog(balance, onSave = { model.correct(balance, it, fail) }, onClose = { corrects = false })
+            BalanceSheet(balance, onSave = { model.correct(balance, it) }, onClose = { corrects = false })
         }
     }
 }
@@ -187,24 +182,5 @@ private fun LoanTerms(balance: AccountBalance) {
             Term(stringResource(Res.string.interest_left), money(plan.interestMinor))
             Text(stringResource(Res.string.estimate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-/** For when the real number moved on its own: a fund grew, or a loan added interest. */
-@Composable
-private fun CorrectDialog(balance: AccountBalance, onSave: (Long) -> Unit, onClose: () -> Unit) {
-    val type = balance.account.type
-    val sign = if (type.group == AccountGroup.Owed) -1 else 1
-    var text by rememberSaveable { mutableStateOf(editableMoney(balance.balanceMinor * sign)) }
-    var tried by rememberSaveable { mutableStateOf(false) }
-    val amount = parseBalance(text)
-    EditDialog(stringResource(if (type == AccountType.Investment) Res.string.update_value else Res.string.correct_balance), onClose = onClose, onSave = {
-        tried = true
-        if (amount != null) { onSave(amount * sign); onClose() }
-    }) {
-        FormField(
-            stringResource(if (type == AccountType.Investment) Res.string.value_now else if (sign < 0) Res.string.owed_now else Res.string.balance_now),
-            text, stringResource(Res.string.need_amount).takeIf { tried && amount == null }, { text = it }, {}, prefix = LocalCurrency.current.symbol,
-        )
     }
 }

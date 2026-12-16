@@ -1,6 +1,5 @@
 package dev.eknath.components
 
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
@@ -83,11 +82,12 @@ private fun Cell(item: DockItem, modifier: Modifier, content: @Composable (color
     val focused by presses.collectIsFocusedAsState()
     val hovered by presses.collectIsHoveredAsState()
     val up by animateFloatAsState(if (item.selected) 1f else if (hovered) 0.5f else 0f, spring(dampingRatio = 0.45f, stiffness = 500f))
-    val back by animateColorAsState(if (item.selected) kit.soft else kit.soft.copy(alpha = 0f))
+    val press by presses.lastPress()
+    val filled by animateFloatAsState(if (item.selected) 1f else 0f, spring(stiffness = 260f))
     val color by animateColorAsState(if (item.selected) kit.onSoft else kit.quietInk)
     val inner = RoundedCornerShape(kit.corner + 2.dp)
     Box(
-        modifier.clip(inner).drawBehind { drawRect(back) }.then(if (focused) Modifier.border(2.dp, kit.ink, inner) else Modifier)
+        modifier.clip(inner).ink(kit.soft, { filled }, { press }).then(if (focused) Modifier.border(2.dp, kit.ink, inner) else Modifier)
             .selectable(item.selected, presses, indication = null, role = Role.Tab) {
                 if (!item.selected) touch.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 item.onClick()

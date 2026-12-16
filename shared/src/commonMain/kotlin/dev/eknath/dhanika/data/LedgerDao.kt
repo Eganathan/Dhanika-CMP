@@ -65,8 +65,8 @@ interface LedgerDao {
     suspend fun entry(id: Long): Entry?
 
     @Upsert suspend fun save(entry: Entry): Long
-    @Upsert suspend fun save(category: Category)
-    @Upsert suspend fun save(account: Account)
+    @Upsert suspend fun save(category: Category): Long
+    @Upsert suspend fun save(account: Account): Long
     @Upsert suspend fun save(preferences: Preferences)
     @Delete suspend fun delete(entry: Entry)
 

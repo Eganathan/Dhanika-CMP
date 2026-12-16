@@ -33,6 +33,7 @@
     <string name="see_all">See all</string>
     <string name="home_empty">Nothing here yet</string>
     <string name="home_empty_text">Add what you spent today and this page starts to fill up.</string>
+    <string name="add_new">New</string>
     <string name="add_first">Add the first one</string>
 
     <string name="search">Search</string>
@@ -80,6 +81,7 @@
     <string name="change">Change</string>
 
     <string name="add_account">Add account</string>
+    <string name="account_rest">You can add the rest later, under Accounts.</string>
     <string name="edit_account">Edit account</string>
     <string name="name">Name</string>
     <string name="archived">Archived</string>

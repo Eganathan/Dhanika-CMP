@@ -8,10 +8,7 @@ import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.ColumnTypeConverter
 import androidx.room3.ColumnTypeConverters
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import androidx.sqlite.execSQL
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import androidx.sqlite.async.executeSQL
 import kotlinx.datetime.LocalDate
 
 @Database(
@@ -39,9 +36,8 @@ class DayConverter {
 
 internal const val DATABASE_FILE = "ledger.db"
 
+/** The driver comes from the platform, see platformModule. */
 internal fun RoomDatabase.Builder<AppDatabase>.open(): AppDatabase = this
-    .setDriver(BundledSQLiteDriver())
-    .setQueryCoroutineContext(Dispatchers.IO)
     // No one has data to keep yet. Before the first release this line goes and real migrations start.
     .fallbackToDestructiveMigration(dropAllTables = true)
     .addCallback(FirstRows)
@@ -64,8 +60,8 @@ private object FirstRows : RoomDatabase.Callback() {
 
     override suspend fun onCreate(connection: SQLiteConnection) {
         defaultCategories.forEach {
-            connection.execSQL("INSERT INTO categories (id, name, kind, color, archived) VALUES (${it.id}, '${it.name}', '${it.kind}', ${it.color}, 0)")
+            connection.executeSQL("INSERT INTO categories (id, name, kind, color, archived) VALUES (${it.id}, '${it.name}', '${it.kind}', ${it.color}, 0)")
         }
-        connection.execSQL("INSERT INTO accounts (id, name, type, purpose, openingMinor, adjustMinor, inSafetyNet, archived) VALUES (1, '${defaultAccount.name}', 'Cash', '', 0, 0, 0, 0)")
+        connection.executeSQL("INSERT INTO accounts (id, name, type, purpose, openingMinor, adjustMinor, inSafetyNet, archived) VALUES (1, '${defaultAccount.name}', 'Cash', '', 0, 0, 0, 0)")
     }
 }

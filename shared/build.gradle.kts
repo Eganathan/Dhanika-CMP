@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -20,6 +21,7 @@ kotlin {
             isStatic = true
         }
     }
+    @OptIn(ExperimentalWasmDsl::class) wasmJs { browser() }
     android {
         namespace = "dev.eknath.dhanika.shared"
         compileSdk { version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt() } }
@@ -33,6 +35,8 @@ kotlin {
             api(projects.designsystem)
             api(projects.widgetkit)
             api(projects.shortcuts)
+            implementation(projects.stateCompose)
+            api(projects.state)
             implementation(projects.widgetkitEditor)
             implementation(libs.compose.components.resources)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
@@ -45,8 +49,11 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             api(libs.kotlinx.datetime)
             api(libs.room.runtime)
-            implementation(libs.sqlite.bundled)
+            implementation(libs.sqlite.async)
         }
+        // A browser has no files or native code, so it gets its own database driver.
+        listOf(androidMain, named("desktopMain"), iosMain).forEach { it.dependencies { implementation(libs.sqlite.bundled) } }
+        wasmJsMain.dependencies { implementation(projects.sqliteWebWorker) }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
@@ -58,7 +65,7 @@ kotlin {
 }
 
 dependencies {
-    listOf("kspAndroid", "kspDesktop", "kspIosArm64", "kspIosSimulatorArm64").forEach { add(it, libs.room.compiler) }
+    listOf("kspAndroid", "kspDesktop", "kspIosArm64", "kspIosSimulatorArm64", "kspWasmJs").forEach { add(it, libs.room.compiler) }
 }
 
 room3 {

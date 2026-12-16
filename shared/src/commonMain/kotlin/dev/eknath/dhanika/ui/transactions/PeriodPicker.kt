@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.ui.AccountFilterChip
+import dev.eknath.dhanika.ui.periodName
 import dev.eknath.dhanika.util.Period
 import dhanika.shared.generated.resources.*
 import kotlinx.datetime.YearMonth
@@ -45,7 +46,8 @@ fun PeriodChips(period: Period, now: YearMonth, onPick: (Period) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         AccountFilterChip()
         quick.forEach { (value, label) -> InkChip(period == value, stringResource(label), { onPick(value) }) }
-        InkChip(quick.none { it.first == period }, stringResource(Res.string.choose_period), { choosing = true }, trailing = AppIcons.Date, role = Role.Button)
+        val other = quick.none { it.first == period }
+        InkChip(other, if (other) periodName(period, now) else stringResource(Res.string.choose_period), { choosing = true }, trailing = AppIcons.Date, role = Role.Button) // says what was picked
     }
     SheetWhile(choosing) { PeriodDialog(period, onPick = { choosing = false; onPick(it) }, onClose = { choosing = false }) }
 }

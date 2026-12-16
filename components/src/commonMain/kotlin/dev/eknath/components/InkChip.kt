@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /**
- * A choice that fills with ink from its dot when picked. With a [color] the dot shows before that too.
+ * A choice that fills with ink from where it is pressed. With a [color], a dot shows it before that too.
  * For a chip that opens a menu, set [role] to [Role.DropdownList] and [trailing] to an arrow.
  */
 @Composable
@@ -57,6 +57,7 @@ public fun InkChip(
     val ink = color ?: kit.accent
     val presses = remember { MutableInteractionSource() }
     val pressed by presses.collectIsPressedAsState()
+    val press by presses.lastPress()
     val hovered by presses.collectIsHoveredAsState()
     val focused by presses.collectIsFocusedAsState()
     val filled by animateFloatAsState(if (selected) 1f else 0f, spring(stiffness = 260f))
@@ -67,10 +68,9 @@ public fun InkChip(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).background(kit.surface)
             .drawBehind {
                 val at = 20.dp.toPx()
-                val rest = if (color != null) 5.dp.toPx() else 0f
-                val radius = rest + (size.width - rest) * filled
-                if (radius > 0f) drawCircle(ink, radius, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - at else at, size.height / 2))
+                if (color != null) drawCircle(ink, 5.dp.toPx(), Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - at else at, size.height / 2))
             }
+            .ink(ink, { filled }, { press })
             .then(if (focused) Modifier.border(2.dp, kit.ink, shape) else Modifier)
             .selectable(selected, presses, indication = null, role = role) {
                 touch.performHapticFeedback(HapticFeedbackType.SegmentTick)

@@ -1,6 +1,7 @@
 package dev.eknath.dhanika.ui
 
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
@@ -24,13 +25,10 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.SavedStateHandle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.eknath.dhanika.designsystem.AppIcons
-import dev.eknath.dhanika.state.FormHandler
-import dev.eknath.dhanika.state.Submit
 import dev.eknath.dhanika.util.Period
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,16 +52,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.data.EntryRow
 import dev.eknath.dhanika.designsystem.EmptyMessage
-import dev.eknath.dhanika.designsystem.FormField
 import dev.eknath.dhanika.designsystem.ListRow
 import dev.eknath.dhanika.designsystem.Meter
 import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.dhanika.designsystem.PickField
 import dev.eknath.dhanika.designsystem.Space
-import dev.eknath.dhanika.state.ContentState
-import dev.eknath.dhanika.util.editableMoney
+import dev.eknath.state.ContentState
 import dev.eknath.dhanika.util.formatMoney
-import dev.eknath.dhanika.util.parseMoney
 import dev.eknath.dhanika.util.today
 import dhanika.shared.generated.resources.*
 import kotlinx.datetime.DateTimeUnit
@@ -162,16 +157,6 @@ fun EntryLine(row: EntryRow, showDay: Boolean, selected: Boolean = false, inAcco
 
 val moneyKeyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 
-/** A sheet with Save and Cancel under [fields]. Like the others here, it goes inside a SheetWhile or SheetFor. */
-@Composable
-fun EditDialog(title: String, onSave: () -> Unit, onClose: () -> Unit, fields: @Composable () -> Unit) = Sheet(onClose, actions = {
-    PressButton(stringResource(Res.string.cancel), onClose, Modifier.weight(1f), look = PressLook.Soft)
-    PressButton(stringResource(Res.string.save), onSave, Modifier.weight(1f))
-}) {
-    SheetTitle(title)
-    fields()
-}
-
 @Composable
 fun SheetTitle(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 
@@ -182,29 +167,6 @@ fun ConfirmDialog(title: String, text: String, confirm: String, dismiss: String,
 }) {
     SheetTitle(title)
     Text(text, style = MaterialTheme.typography.bodyLarge)
-}
-
-/** Asks for a limit. Empty or zero means no limit. */
-@Composable
-fun LimitDialog(title: String, current: Long?, onSave: (Long?) -> Unit, onClose: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf(current?.let(::editableMoney).orEmpty()) }
-    var tried by rememberSaveable { mutableStateOf(false) }
-    val ready = text.isBlank() || parseMoney(text) != null
-    EditDialog(title, onClose = onClose, onSave = {
-        tried = true
-        if (ready) { onSave(parseMoney(text)?.takeIf { it > 0 }); onClose() }
-    }) {
-        FormField(
-            label = stringResource(Res.string.amount),
-            value = text,
-            message = stringResource(Res.string.need_amount).takeIf { tried && !ready },
-            onChange = { text = it },
-            onLeave = { tried = true },
-            prefix = LocalCurrency.current.symbol,
-            keyboard = moneyKeyboard,
-        )
-        Text(stringResource(Res.string.limit_help), style = MaterialTheme.typography.bodySmall)
-    }
 }
 
 @Composable
@@ -226,16 +188,20 @@ fun SwitchRow(title: String, text: String, on: Boolean, onChange: (Boolean) -> U
     }
 }
 
-/** A few options as chips, with the problem below them. */
+/** A few options as chips, with the problem below them. With [onAdd] the last one makes a new option, which a screen reader calls [addLabel]. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <T> Choices(title: String, options: List<Pair<T, String>>, chosen: T?, message: String? = null, color: (T) -> Color? = { null }, onChoose: (T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+fun <T> Choices(
+    title: String, options: List<Pair<T, String>>, chosen: T?, message: String? = null, color: (T) -> Color? = { null },
+    modifier: Modifier = Modifier, addLabel: String = "", onAdd: (() -> Unit)? = null, onChoose: (T) -> Unit,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
             options.forEach { (value, name) ->
                 InkChip(chosen == value, name, { onChoose(value) }, color = color(value))
             }
+            if (onAdd != null) InkChip(false, stringResource(Res.string.add_new), onAdd, Modifier.semantics { contentDescription = addLabel }, trailing = AppIcons.Add, role = Role.Button)
         }
         if (message != null) Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
@@ -244,9 +210,9 @@ fun <T> Choices(title: String, options: List<Pair<T, String>>, chosen: T?, messa
 /** A field with the chosen day that opens a calendar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DayField(title: String, day: LocalDate?, message: String? = null, onOpen: () -> Unit = {}, onPick: (LocalDate) -> Unit) {
+fun DayField(title: String, day: LocalDate?, message: String? = null, modifier: Modifier = Modifier, onOpen: () -> Unit = {}, onPick: (LocalDate) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    PickField(title, day?.let { dayName(it) }.orEmpty(), message, AppIcons.Date, stringResource(Res.string.pick_day)) { onOpen(); open = true }
+    PickField(title, day?.let { dayName(it) }.orEmpty(), message, AppIcons.Date, stringResource(Res.string.pick_day), modifier) { onOpen(); open = true }
     if (open) {
         val picker = rememberDatePickerState((day ?: today()).toEpochDays() * DAY_MILLIS)
         DatePickerDialog(
@@ -277,20 +243,6 @@ fun askBeforeLeaving(changed: Boolean, onLeave: () -> Unit): () -> Unit {
     }
     return { if (changed) asks = true else onLeave() }
 }
-
-/** The Save button of a form, with the reason above it when saving failed. */
-@Composable
-fun SaveButton(submit: Submit, onSave: () -> Unit) {
-    if (submit is Submit.Failed) Text(stringResource(Res.string.retry_later), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = Space.s))
-    PressButton(stringResource(Res.string.save), onSave, Modifier.fillMaxWidth().padding(vertical = Space.m), enabled = submit != Submit.Sending)
-}
-
-/** Keeps what is typed, so it survives the system closing the app. [restoreFrom] puts it back. */
-suspend fun <F : Enum<F>, M> FormHandler<F, M>.keepIn(saved: SavedStateHandle): Nothing =
-    state.collect { form -> form.values.forEach { (field, value) -> saved[field.name] = value } }
-
-fun <F : Enum<F>, M> FormHandler<F, M>.restoreFrom(saved: SavedStateHandle) =
-    change(state.value.values.keys.mapNotNull { field -> saved.get<String>(field.name)?.let { field to it } }.toMap())
 
 /** A small label over an amount. */
 @Composable
