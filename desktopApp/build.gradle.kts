@@ -30,7 +30,11 @@ compose.desktop {
             packageName = "Dhanika"
             packageVersion = "1.0.0"
             modules("java.sql", "java.naming", "jdk.unsupported", "jdk.crypto.ec")
-            macOS { bundleID = "dev.eknath.dhanika" }
+            macOS {
+                bundleID = "dev.eknath.dhanika"
+                iconFile = file("icons/logo.icns")
+            }
+            linux { iconFile = file("src/main/resources/logo.png") }
         }
     }
 }
