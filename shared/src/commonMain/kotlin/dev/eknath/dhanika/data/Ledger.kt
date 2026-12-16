@@ -58,9 +58,14 @@ class Ledger(private val dao: LedgerDao) {
     fun entries(period: Period) = dao.entries(period.firstDay, period.lastDay)
     fun row(id: Long): Flow<EntryRow?> = dao.row(id)
     val hasEntries: Flow<Boolean> = dao.hasEntries()
-    /** The tags used last, newest first. */
-    val tags: Flow<List<String>> = dao.notesWithTags().map { notes -> notes.flatMap(::tagsOf).distinct() }
-    fun tagged(tag: String): Flow<List<EntryRow>> = dao.rowsWithTags().map { rows -> rows.filter { tag in tagsOf(it.entry.note) } }
+    /** How many transactions have each tag, the one used last first. */
+    val tagCounts: Flow<Map<String, Int>> = dao.rowsWithTags().map { rows -> rows.flatMap { it.entry.tags }.groupingBy { it }.eachCount() }
+    val tags: Flow<List<String>> = tagCounts.map { it.keys.toList() }
+    val categoryUses: Flow<Map<Long, Int>> = dao.categoryUses().map { list -> list.associate { it.id to it.times } }
+    suspend fun deleteCategory(id: Long, to: Long?): Answer<*> = answerOf { dao.deleteCategory(id, to) }
+    suspend fun renameTag(from: String, to: String): Answer<*> = answerOf { dao.changeTag(from, to) }
+    suspend fun deleteTag(tag: String): Answer<*> = answerOf { dao.changeTag(tag, null) }
+    fun tagged(tag: String): Flow<List<EntryRow>> = dao.rowsWithTags().map { rows -> rows.filter { tag in it.entry.tags } }
     fun hasEntryOn(day: LocalDate): Flow<Boolean> = dao.entries(day, day).map { it.isNotEmpty() }
     fun entriesOf(account: Long) = dao.entriesOf(account)
 
@@ -121,7 +126,25 @@ class Ledger(private val dao: LedgerDao) {
     /** Puts these categories in this order. */
     suspend fun arrange(categories: List<Category>): Answer<*> = answerOf { dao.arrange(categories.map { it.id }) }
 
-    suspend fun setCategoryLimit(id: Long, limitMinor: Long?): Answer<*> = answerOf { dao.setCategoryLimit(id, limitMinor) }
+    /** Always at least one, and one of them is in use. */
+    val budgets: Flow<List<Budget>> = combine(dao.budgets(), preferences, dao.categories()) { budgets, chosen, categories ->
+        budgets.ifEmpty { listOf(Budget(name = "", inUse = true)) }.map { if (it.inUse) it.copy(limitMinor = chosen.monthlyLimitMinor, limits = limitsOf(categories)) else it }
+    }
+    suspend fun save(budget: Budget): Answer<*> = answerOf { dao.save(budget) }
+    suspend fun use(budget: Budget): Answer<*> = answerOf { dao.use(budget.id) }
+    /** Not for the one in use. */
+    suspend fun delete(budget: Budget): Answer<*> = answerOf { dao.delete(budget) }
+
+    /** The limit of a category in [budget], or of everything without one. */
+    suspend fun setLimit(budget: Budget, category: Long?, limitMinor: Long?): Answer<*> = answerOf {
+        when {
+            budget.inUse && category == null -> dao.setMonthlyLimit(limitMinor)
+            budget.inUse && category != null -> dao.setCategoryLimit(category, limitMinor)
+            category == null -> dao.save(budget.copy(limitMinor = limitMinor))
+            else -> dao.save(budget.copy(limits = if (limitMinor == null) budget.limits - category else budget.limits + (category to limitMinor)))
+        }
+    }
+
     suspend fun change(change: (Preferences) -> Preferences): Answer<*> = answerOf { dao.save(change(preferences.first())) }
     suspend fun startAgain(): Answer<*> = answerOf { dao.startAgain() }
 }

@@ -1,6 +1,5 @@
 package dev.eknath.dhanika.ui.entry
 
-import dev.eknath.dhanika.data.tagsOf
 import dev.eknath.dhanika.util.timeNow
 import kotlinx.datetime.LocalTime
 import dev.eknath.state.FormState
@@ -23,7 +22,7 @@ import dhanika.shared.generated.resources.need_other_account
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 
-enum class EntryField { Kind, Amount, Category, Account, ToAccount, Day, Time, Note, Every, AddsItself }
+enum class EntryField { Kind, Amount, Category, Account, ToAccount, Day, Time, Note, Tags, Every, AddsItself }
 
 fun checkEntry(values: Map<EntryField, String>): Map<EntryField, StringResource> = buildMap {
     val amount = parseMoney(values.getValue(EntryField.Amount))
@@ -48,7 +47,12 @@ internal fun Map<EntryField, String>.toEntry(id: Long) = Entry(
     day = LocalDate.parse(getValue(EntryField.Day)),
     note = getValue(EntryField.Note).trim(),
     time = get(EntryField.Time)?.takeIf { it.isNotEmpty() }?.let(LocalTime::parse),
+    tags = get(EntryField.Tags).orEmpty().toTags(),
 )
+
+// A field holds text, so each tag is a line of it.
+internal fun String.toTags(): List<String> = split("\n").filter { it.isNotEmpty() }
+private fun List<String>.toText(): String = joinToString("\n")
 
 private fun valuesOf(entry: Entry?, day: LocalDate, time: LocalTime?, account: Long?, to: Long?, kind: EntryKind) = mapOf(
     EntryField.Kind to (entry?.kind ?: kind).name,
@@ -59,6 +63,7 @@ private fun valuesOf(entry: Entry?, day: LocalDate, time: LocalTime?, account: L
     EntryField.Day to day.toString(),
     EntryField.Time to time?.toString().orEmpty(),
     EntryField.Note to entry?.note.orEmpty(),
+    EntryField.Tags to entry?.tags.orEmpty().toText(),
     EntryField.Every to "", // only a new one can start to repeat
     EntryField.AddsItself to "false",
 )
@@ -83,11 +88,13 @@ class EntryForm(private val entry: Entry?, account: Long?, to: Long?, kind: Entr
         change(mapOf(EntryField.Day to day.toString()) + if (untouched) mapOf(EntryField.Time to if (day == today()) now.toString() else "") else emptyMap())
     }
 
-    /** Puts a tag at the end of the note, or takes it out when it is there. */
-    fun toggleTag(tag: String) {
-        val note = state.value[EntryField.Note]
-        val words = note.split(' ').filter { it.isNotEmpty() }
-        change(EntryField.Note, (if (tag in tagsOf(note)) words.filter { tag !in tagsOf(it) } else words + "#$tag").joinToString(" "))
+    fun toggleTag(tag: String) = state.value[EntryField.Tags].toTags().let { change(EntryField.Tags, (if (tag in it) it - tag else it + tag).toText()) }
+
+    /** Picks a tag, the one from [known] when it only differs in capitals. */
+    fun addTag(tag: String, known: List<String>) {
+        val now = state.value[EntryField.Tags].toTags()
+        val same = (now + known).find { it.equals(tag, ignoreCase = true) } ?: tag
+        if (same !in now) change(EntryField.Tags, (now + same).toText())
     }
 
     fun swapAccounts() = state.value.let { change(mapOf(EntryField.Account to it[EntryField.ToAccount], EntryField.ToAccount to it[EntryField.Account])) }

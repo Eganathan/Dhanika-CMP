@@ -104,6 +104,12 @@
 
     <string name="add_category">Add category</string>
     <string name="edit_category">Edit category</string>
+    <string name="category_limit">Monthly limit (optional)</string>
+    <string name="category_delete">Delete category</string>
+    <string name="category_delete_title">Delete %1$s?</string>
+    <string name="category_delete_text">Nothing uses it.</string>
+    <string name="category_move">Transactions that use it: %1$d. Pick the category they move to.</string>
+    <string name="category_last">Transactions use it, and there is no other category for them to move to. Add one first, or archive this one.</string>
     <string name="color">Colour</string>
     <string name="color_number">Colour %1$d</string>
 
@@ -338,7 +344,33 @@
     <string name="month_start_first">The 1st</string>
     <string name="month_start_help">Pick the day you are paid, and limits and totals run from one payday to the next.</string>
     <string name="tags">Tags</string>
-    <string name="tag_hint">Add a tag like #goa to see what a trip cost altogether.</string>
+    <string name="tags_optional">Tags (optional)</string>
+    <string name="categories_text">What kind of spending it is, like food</string>
+    <string name="tags_text">What it was for, like a trip</string>
+    <string name="budgets">Budgets</string>
+    <string name="budgets_text">Switch between them, like one for a vacation</string>
+    <string name="new_budget">New budget</string>
+    <string name="edit_budget">Edit budget</string>
+    <string name="pick_budget">Pick a budget</string>
+    <string name="budget_a_month">%1$s a month</string>
+    <string name="budget_current">Current, %1$s</string>
+    <string name="budget_use">Make current</string>
+    <string name="budget_use_title">Make %1$s the current budget?</string>
+    <string name="budget_use_text">Home, Budget and your widgets will use its limits. Your transactions and the limits of your other budgets stay as they are.</string>
+    <string name="budget_taken">There is a budget with this name already</string>
+    <string name="budget_delete">Delete budget</string>
+    <string name="budget_delete_title">Delete %1$s?</string>
+    <string name="budget_delete_text">Its limits are deleted. Your transactions stay.</string>
+    <string name="tags_empty">No tags yet</string>
+    <string name="tags_empty_text">Add one to a transaction, and it shows up here.</string>
+    <string name="add_tag">Add tag</string>
+    <string name="tag_used">Transactions: %1$d</string>
+    <string name="edit_tag">Edit tag</string>
+    <string name="tag_taken">There is a tag with this name already</string>
+    <string name="tag_delete">Delete tag</string>
+    <string name="tag_delete_title">Delete the tag %1$s?</string>
+    <string name="tag_delete_text">It is taken off every transaction that has it. The transactions stay.</string>
+    <string name="tag_hint">For something with many parts, like a trip. Dhanika shows what it cost altogether.</string>
     <string name="by_account">By account</string>
     <string name="in_and_out">In and out</string>
     <string name="in_out_spoken">%1$s: in %2$s, out %3$s</string>

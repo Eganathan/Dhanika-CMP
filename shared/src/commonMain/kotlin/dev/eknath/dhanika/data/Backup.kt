@@ -18,6 +18,7 @@ data class Backup(
     val repeats: List<Repeat> = emptyList(),
     val preferences: Preferences = Preferences(),
     val designs: List<SavedDesign> = emptyList(),
+    val budgets: List<Budget> = emptyList(),
     val app: String = APP,
     val format: Int = FORMAT,
 ) {
@@ -30,9 +31,10 @@ data class Backup(
         fun fits(kind: EntryKind, amount: Long, category: Long?, account: Long, to: Long?) = amount >= 0 && account in accountIds &&
             if (kind == EntryKind.Transfer) to in accountIds && to != account && category == null else category in categoryIds && to == null
         return accounts.isNotEmpty() && preferences.monthStart in Period.Starts && categories.isNotEmpty() &&
-            listOf(categories.map { it.id }, accounts.map { it.id }, entries.map { it.id }, repeats.map { it.id }).all { ids -> ids.all { it > 0 } && ids.toSet().size == ids.size } &&
+            listOf(categories.map { it.id }, accounts.map { it.id }, entries.map { it.id }, repeats.map { it.id }, budgets.map { it.id }).all { ids -> ids.all { it > 0 } && ids.toSet().size == ids.size } &&
             entries.all { fits(it.kind, it.amountMinor, it.categoryId, it.accountId, it.toAccountId) } &&
             repeats.all { it.monthDay in 1..31 && fits(it.kind, it.amountMinor, it.categoryId, it.accountId, it.toAccountId) } &&
+            (budgets.isEmpty() || budgets.count { it.inUse } == 1) &&
             designs.all { runCatching { WidgetLayout.fromJson(it.layout) }.isSuccess }
     }
 

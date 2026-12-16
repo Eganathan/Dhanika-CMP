@@ -1,5 +1,20 @@
 package dev.eknath.dhanika.ui.categories
 
+import dev.eknath.dhanika.ui.SheetTitle
+import dev.eknath.dhanika.ui.ConfirmDialog
+import dev.eknath.dhanika.ui.Choices
+import dev.eknath.components.Sheet
+import dev.eknath.components.PressButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import dev.eknath.dhanika.util.editableMoney
+import dev.eknath.dhanika.ui.moneyKeyboard
+import dev.eknath.dhanika.ui.limitOf
+import dev.eknath.dhanika.ui.isLimit
+import dev.eknath.dhanika.ui.LocalCurrency
+import androidx.compose.material3.TextButton
 import org.jetbrains.compose.resources.stringArrayResource
 import dev.eknath.dhanika.ui.vector
 import dev.eknath.dhanika.designsystem.IconDisc
@@ -44,7 +59,7 @@ import dhanika.shared.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-enum class CategoryField { Name, Kind, Color, Icon, Archived }
+enum class CategoryField { Name, Kind, Limit, Color, Icon, Archived }
 
 private val swatches = listOf(0xFFD9772B, 0xFFC9A227, 0xFF6FA287, 0xFF3B8A55, 0xFF2E8C8C, 0xFF3C7EBB, 0xFF8A63B8, 0xFFC24E77, 0xFFB5482F, 0xFF8C8577)
 
@@ -53,15 +68,22 @@ class CategoryForm(before: Category?, kind: EntryKind = EntryKind.Expense) : For
     initial = mapOf(
         CategoryField.Name to before?.name.orEmpty(),
         CategoryField.Kind to (before?.kind ?: kind).name,
+        CategoryField.Limit to before?.limitMinor?.let(::editableMoney).orEmpty(),
         CategoryField.Color to (before?.color ?: swatches.first()).toString(),
         CategoryField.Icon to (before?.icon ?: CategoryIcon.Tag).name,
         CategoryField.Archived to (before?.archived ?: false).toString(),
     ),
-    check = { if (it.getValue(CategoryField.Name).isBlank()) mapOf(CategoryField.Name to Res.string.need_name) else emptyMap() },
+    check = {
+        buildMap {
+            if (it.getValue(CategoryField.Name).isBlank()) put(CategoryField.Name, Res.string.need_name)
+            if (!isLimit(it.getValue(CategoryField.Limit))) put(CategoryField.Limit, Res.string.need_amount)
+        }
+    },
     make = {
         val named = EntryKind.valueOf(it.getValue(CategoryField.Kind))
         (before ?: Category(name = "", kind = named, color = 0)).copy(
             name = it.getValue(CategoryField.Name).trim(),
+            limitMinor = limitOf(it.getValue(CategoryField.Limit)).takeIf { named == EntryKind.Expense },
             color = it.getValue(CategoryField.Color).toLong(),
             icon = CategoryIcon.valueOf(it.getValue(CategoryField.Icon)),
             archived = it.getValue(CategoryField.Archived).toBoolean(),
@@ -69,10 +91,10 @@ class CategoryForm(before: Category?, kind: EntryKind = EntryKind.Expense) : For
     },
 )
 
-/** With [onlyKind] the sheet adds a category of that kind and doesn't ask for it. */
+/** With [onlyKind] the sheet adds a category of that kind and doesn't ask for it. [limits] asks for a monthly limit too, where that is what someone is busy with. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CategorySheet(before: Category?, onSave: (CategoryForm) -> Unit, onClose: () -> Unit, onlyKind: EntryKind? = null) {
+fun CategorySheet(before: Category?, onSave: (CategoryForm) -> Unit, onClose: () -> Unit, onlyKind: EntryKind? = null, limits: Boolean = false, onDelete: (() -> Unit)? = null) {
     val form = rememberForm(before?.id, onlyKind) { CategoryForm(before, onlyKind ?: EntryKind.Expense) }
     FormSheet(stringResource(if (before == null) Res.string.add_category else Res.string.edit_category), form, { onSave(form) }, onClose) { state ->
         TextOf(form, state, CategoryField.Name, stringResource(Res.string.name), keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
@@ -82,6 +104,9 @@ fun CategorySheet(before: Category?, onSave: (CategoryForm) -> Unit, onClose: ()
                     InkChip(state[CategoryField.Kind] == value.name, stringResource(label), { form.change(CategoryField.Kind, value.name) })
                 }
             }
+        }
+        if (limits && state[CategoryField.Kind] == EntryKind.Expense.name) {
+            TextOf(form, state, CategoryField.Limit, stringResource(Res.string.category_limit), prefix = LocalCurrency.current.symbol, keyboard = moneyKeyboard)
         }
         Text(stringResource(Res.string.color), style = MaterialTheme.typography.titleSmall)
         FlowRow {
@@ -111,5 +136,25 @@ fun CategorySheet(before: Category?, onSave: (CategoryForm) -> Unit, onClose: ()
             }
         }
         if (before != null) ArchiveSwitch(state[CategoryField.Archived].toBoolean()) { form.change(CategoryField.Archived, it.toString()) }
+        if (onDelete != null) TextButton(onDelete) { Text(stringResource(Res.string.category_delete), color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+/** Deletes a category. When it is [used], its transactions first need another one of the [others]. */
+@Composable
+fun DeleteCategorySheet(category: Category, used: Int, others: List<Category>, onDelete: (to: Long?) -> Unit, onClose: () -> Unit) {
+    val title = stringResource(Res.string.category_delete_title, category.name)
+    val delete = stringResource(Res.string.category_delete)
+    val cancel = stringResource(Res.string.cancel)
+    if (used == 0) return ConfirmDialog(title, stringResource(Res.string.category_delete_text), delete, cancel, onConfirm = { onDelete(null) }, onClose)
+    var to by rememberSaveable { mutableStateOf<Long?>(null) }
+    Sheet(onClose, actions = {
+        val chosen = to
+        if (chosen != null) TextButton({ onDelete(chosen) }, Modifier.weight(1f)) { Text(delete, color = MaterialTheme.colorScheme.error) }
+        PressButton(cancel, onClose, Modifier.weight(1f))
+    }) {
+        SheetTitle(title)
+        Text(if (others.isEmpty()) stringResource(Res.string.category_last) else stringResource(Res.string.category_move, used), style = MaterialTheme.typography.bodyMedium)
+        Choices("", others.map { it.id to it.name }, to, color = { id -> others.find { it.id == id }?.let { dotColor(it.color) } }, icon = { id -> others.find { it.id == id }?.icon.vector }) { to = it }
     }
 }

@@ -1,5 +1,6 @@
 package dev.eknath.dhanika
 
+import dev.eknath.dhanika.ui.budget.BudgetsViewModel
 import dev.eknath.dhanika.ui.analysis.AnalysisViewModel
 import dev.eknath.dhanika.ui.entry.EntryDetailViewModel
 import androidx.room3.RoomDatabase
@@ -15,6 +16,7 @@ import dev.eknath.dhanika.ui.accounts.AccountViewModel
 import dev.eknath.dhanika.ui.accounts.AccountsViewModel
 import dev.eknath.dhanika.ui.budget.BudgetViewModel
 import dev.eknath.dhanika.ui.categories.CategoriesViewModel
+import dev.eknath.dhanika.ui.categories.TagsViewModel
 import dev.eknath.dhanika.ui.entry.EntryViewModel
 import dev.eknath.dhanika.ui.data.DataViewModel
 import dev.eknath.dhanika.ui.home.HomeViewModel
@@ -43,12 +45,14 @@ private val appModule = module {
     viewModelOf(::AppViewModel)
     viewModelOf(::HomeViewModel)
     viewModelOf(::TransactionsViewModel)
-    viewModelOf(::BudgetViewModel)
     viewModelOf(::AccountsViewModel)
     viewModelOf(::CategoriesViewModel)
+    viewModelOf(::TagsViewModel)
+    viewModelOf(::BudgetsViewModel)
     viewModelOf(::RepeatsViewModel)
     viewModelOf(::DataViewModel)
     viewModelOf(::WidgetsViewModel)
+    viewModel { values -> BudgetViewModel(values.getOrNull(), get()) }
     viewModel { (id: Long) -> WidgetEditorViewModel(id, get(), get()) }
     viewModel { (form: EntryRoute) -> EntryViewModel(form, get(), get(), get()) }
     viewModel { (start: String) -> AnalysisViewModel(start, get(), get(), get()) }

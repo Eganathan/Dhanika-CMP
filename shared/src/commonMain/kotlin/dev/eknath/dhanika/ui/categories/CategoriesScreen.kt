@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.categories
 
+import kotlinx.coroutines.flow.combine
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import dev.eknath.dhanika.ui.write
@@ -41,7 +42,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 class CategoriesViewModel(private val ledger: Ledger) : ViewModel() {
-    val state = ledger.categories.asContent().stateFor(viewModelScope)
+    val state = combine(ledger.categories, ledger.categoryUses, ::Pair).asContent().stateFor(viewModelScope)
+    fun delete(category: Long, to: Long?, onFail: () -> Unit) = write(onFail) { ledger.deleteCategory(category, to) }
     fun save(form: CategoryForm) = submit(form) { ledger.save(it) }
     fun arrange(categories: List<Category>, onFail: () -> Unit) = write(onFail) { ledger.arrange(categories) }
 }
@@ -52,12 +54,13 @@ fun CategoriesScreen(onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val fail = rememberFail()
     var editing by rememberSaveable { mutableStateOf<Long?>(null) } // a category, or 0 for a new one
+    var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
     Page(maxWidth = 640) {
         ScreenTitle(
             stringResource(Res.string.categories), back = AppIcons.Back to stringResource(Res.string.back), onBack = { onBack() },
             actions = { TextButton({ editing = 0 }) { Text(stringResource(Res.string.add_category)) } },
         )
-        ContentHost(state) { categories ->
+        ContentHost(state) { (categories, uses) ->
             LazyColumn(contentPadding = PaddingValues(bottom = Space.xl)) {
                 listOf(EntryKind.Expense to Res.string.expenses, EntryKind.Income to Res.string.income).forEach { (kind, title) ->
                     item { SectionTitle(stringResource(title), Modifier.padding(top = Space.m)) }
@@ -75,7 +78,13 @@ fun CategoriesScreen(onBack: () -> Unit) {
                 }
             }
             SheetFor(editing) { id ->
-                CategorySheet(categories.find { it.id == id }, onSave = model::save, onClose = { editing = null })
+                CategorySheet(categories.find { it.id == id }, onSave = model::save, onClose = { editing = null }, limits = true, onDelete = if (id == 0L) null else ({ deleting = id }))
+            }
+            SheetFor(deleting?.let { id -> categories.find { it.id == id } }) { category ->
+                DeleteCategorySheet(
+                    category, uses[category.id] ?: 0, categories.filter { it.kind == category.kind && it.id != category.id && !it.archived },
+                    onDelete = { deleting = null; editing = null; model.delete(category.id, it, fail) }, onClose = { deleting = null },
+                )
             }
         }
     }

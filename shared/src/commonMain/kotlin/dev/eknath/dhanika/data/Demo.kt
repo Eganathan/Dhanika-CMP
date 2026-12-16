@@ -42,15 +42,15 @@ fun demo(currency: Currency, day: LocalDate = today(), now: LocalTime = timeNow(
 
     val moments = Random(11)
     fun timeOf(on: LocalDate, note: String): LocalTime {
-        val hours = when (note) { "Lunch" -> 12..13; "Dinner with friends", "Holiday dinners #hills" -> 19..21; "Cinema" -> 17..20; "Salary", "Rent", "Phone", "Electricity" -> 7..9; else -> 9..20 }
+        val hours = when (note) { "Lunch" -> 12..13; "Dinner with friends", "Holiday dinners" -> 19..21; "Cinema" -> 17..20; "Salary", "Rent", "Phone", "Electricity" -> 7..9; else -> 9..20 }
         return LocalTime(hours.random(moments), moments.nextInt(60)).let { if (on == day) minOf(it, now) else it }
     }
 
     val entries = mutableListOf<Entry>()
-    fun add(on: LocalDate, kind: EntryKind, amount: Long, category: Long?, account: Long, note: String = "", to: Long? = null) {
-        if (on <= day) entries += Entry(kind = kind, amountMinor = amount, categoryId = category, accountId = account, toAccountId = to, day = on, note = note, time = timeOf(on, note))
+    fun add(on: LocalDate, kind: EntryKind, amount: Long, category: Long?, account: Long, note: String = "", to: Long? = null, tags: List<String> = emptyList()) {
+        if (on <= day) entries += Entry(kind = kind, amountMinor = amount, categoryId = category, accountId = account, toAccountId = to, day = on, note = note, time = timeOf(on, note), tags = tags)
     }
-    fun spend(on: LocalDate, amount: Int, category: Long, account: Long, note: String) = add(on, EntryKind.Expense, minor(amount), category, account, note)
+    fun spend(on: LocalDate, amount: Int, category: Long, account: Long, note: String, tags: List<String> = emptyList()) = add(on, EntryKind.Expense, minor(amount), category, account, note, tags = tags)
     fun move(on: LocalDate, amount: Long, from: Long, to: Long, note: String) = add(on, EntryKind.Transfer, amount, null, from, note, to)
 
     // Some days are long, to see how the list does with them.
@@ -74,7 +74,7 @@ fun demo(currency: Currency, day: LocalDate = today(), now: LocalTime = timeNow(
         spend(month.onDay(12), some(900, 2_200), BILLS, BANK, "Electricity")
         spend(month.onDay(20), 199, FUN, CARD, "Music")
         if (luck.nextInt(3) == 0) add(month.onDay(18), EntryKind.Income, minor(some(4_000, 12_000)), EXTRA, BANK, "Side project")
-        if (month.month.number == 5) { spend(month.onDay(14), 9_400, TRAVEL, CARD, "Train and hotel #hills"); spend(month.onDay(16), 3_100, FOOD, CARD, "Holiday dinners #hills") }
+        if (month.month.number == 5) { spend(month.onDay(14), 9_400, TRAVEL, CARD, "Train and hotel", listOf("Hills trip")); spend(month.onDay(16), 3_100, FOOD, CARD, "Holiday dinners", listOf("Hills trip")) }
         (1..month.numberOfDays).map { month.onDay(it) }.forEach { on ->
             when (on.dayOfWeek) {
                 DayOfWeek.SATURDAY -> {
@@ -86,7 +86,7 @@ fun demo(currency: Currency, day: LocalDate = today(), now: LocalTime = timeNow(
             }
             if (on.day % 11 == 4) spend(on, 500, TRAVEL, CARD, "Petrol")
             if (luck.nextInt(16) == 0) spend(on, some(500, 3_200), SHOPPING, CARD, listOf("Clothes", "Books", "Something for the kitchen", "Present").random(luck))
-            repeat(busy[on] ?: if (on.day == 21) 12 else 0) { small.random(luck).let { (note, category, most) -> spend(on, some(20, most), category, CARD, if (category == FOOD && on.day.mod(2) == day.day.mod(2)) "$note #picnic" else note) } }
+            repeat(busy[on] ?: if (on.day == 21) 12 else 0) { small.random(luck).let { (note, category, most) -> spend(on, some(20, most), category, CARD, note, if (category == FOOD && on == day.minus(4, DateTimeUnit.DAY)) listOf("Picnic") else emptyList()) } }
             if (luck.nextInt(40) == 0) spend(on, some(300, 900), HEALTH, CASH, "Pharmacy")
         }
         cardBill = entries.filter { it.accountId == CARD && it.day.yearMonth == month }.sumOf { it.amountMinor }
@@ -119,5 +119,6 @@ fun demo(currency: Currency, day: LocalDate = today(), now: LocalTime = timeNow(
             repeat(3, EntryKind.Expense, 299, BILLS, BANK, "Phone", 8), repeat(4, EntryKind.Expense, 990, HEALTH, CARD, "Gym", 10),
         ),
         preferences = Preferences(currency = currency, monthlyLimitMinor = limit(45_000), welcomed = true, demo = true),
+        budgets = listOf(Budget(1, "", inUse = true), Budget(2, "Vacation budget", limit(80_000), mapOf(FOOD to limit(15_000), TRAVEL to limit(30_000)))),
     )
 }

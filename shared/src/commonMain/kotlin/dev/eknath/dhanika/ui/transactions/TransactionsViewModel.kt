@@ -44,7 +44,7 @@ fun entryList(rows: List<EntryRow>, search: String, kind: EntryKind?, inAccount:
     val word = search.trim()
     val shown = rows.filter { row ->
         (kind == null || row.entry.kind == kind) && (word.isEmpty() ||
-            listOfNotNull(row.entry.note, row.categoryName, row.accountName, row.toAccountName).any { it.contains(word, ignoreCase = true) })
+            (listOfNotNull(row.entry.note, row.categoryName, row.accountName, row.toAccountName) + row.entry.tags).any { it.contains(word, ignoreCase = true) })
     }
     return EntryList(byDay(shown), word.isNotEmpty() || kind != null || inAccount)
 }

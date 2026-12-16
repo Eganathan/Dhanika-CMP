@@ -1,7 +1,5 @@
 package dev.eknath.dhanika.ui.analysis
 
-import dev.eknath.dhanika.data.withoutTags
-import dev.eknath.dhanika.data.tagsOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -52,9 +50,9 @@ fun analyse(period: Period, kind: EntryKind, rows: List<EntryRow>, earlier: List
         earlier.only(kind).filter { !untilToday || it.entry.day <= sameDay }.sum(), untilToday,
         parts = mine.groupBy { it.entry.categoryId }.values
             .map { list -> list.first().let { Part(it.categoryName.orEmpty(), list, it.categoryColor ?: 0, it.categoryIcon) } }.sortedByDescending { it.minor },
-        notes = mine.groupBy { withoutTags(it.entry.note).lowercase() }.filterKeys { it.isNotEmpty() }.values.filter { it.size > 1 } // once isn't a habit
-            .map { Part(withoutTags(it.first().entry.note), it) }.sortedByDescending { it.minor }.take(8),
-        tags = mine.flatMap { row -> tagsOf(row.entry.note).map { it to row } }.groupBy({ it.first }, { it.second }).map { (tag, list) -> Part("#$tag", list) }.sortedByDescending { it.minor },
+        notes = mine.groupBy { it.entry.note.trim().lowercase() }.filterKeys { it.isNotEmpty() }.values.filter { it.size > 1 } // once isn't a habit
+            .map { Part(it.first().entry.note.trim(), it) }.sortedByDescending { it.minor }.take(8),
+        tags = mine.flatMap { row -> row.entry.tags.map { it to row } }.groupBy({ it.first }, { it.second }).map { (tag, list) -> Part(tag, list) }.sortedByDescending { it.minor },
         accounts = mine.groupBy { it.entry.accountId }.values.map { Part(it.first().accountName, it) }.sortedByDescending { it.minor },
         byMonth = (1..12).map { months[it].orEmpty().sum() },
         days = mine.groupBy { it.entry.day },

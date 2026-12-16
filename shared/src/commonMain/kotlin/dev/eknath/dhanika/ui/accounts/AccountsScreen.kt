@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dev.eknath.dhanika.designsystem.Beside
 import dev.eknath.components.Scene
 import dev.eknath.dhanika.designsystem.Palette
 import androidx.compose.ui.text.style.TextOverflow
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
@@ -117,7 +117,7 @@ fun AccountsScreen(safetyMonths: Int, onSafetyMonths: (SafetyForm) -> Unit, acti
     Row {
         Box(Modifier.weight(1f)) { AccountList(safetyMonths, onSafetyMonths, selected, actions) { selected = it } }
         VerticalDivider()
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        Beside {
             if (selected == 0L) EmptyMessage(stringResource(Res.string.pick_account), stringResource(Res.string.pick_one_text), scene = Scene.Press)
             else key(selected) { AccountScreen(selected, actions, onClose = { selected = 0 }, beside = true) }
         }

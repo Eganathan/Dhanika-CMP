@@ -1,5 +1,18 @@
 package dev.eknath.dhanika.ui.budget
 
+import kotlinx.coroutines.flow.filterNotNull
+import org.koin.core.parameter.parametersOf
+import dev.eknath.dhanika.ui.write
+import dev.eknath.dhanika.ui.rememberFail
+import dev.eknath.dhanika.designsystem.AppIcons
+import dev.eknath.state.ContentState
+import dev.eknath.state.Answer
+import dev.eknath.dhanika.data.Budget
+import kotlinx.coroutines.flow.map
+import dev.eknath.dhanika.ui.categories.CategorySheet
+import dev.eknath.dhanika.ui.categories.CategoryForm
+import dev.eknath.dhanika.data.EntryKind
+import dev.eknath.components.SheetWhile
 import dev.eknath.dhanika.ui.periodName
 import dev.eknath.dhanika.util.Period
 import androidx.compose.ui.text.TextStyle
@@ -73,41 +86,68 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-data class BudgetData(val day: LocalDate, val month: MonthSummary, val categories: List<CategorySpend>) {
+data class BudgetData(val day: LocalDate, val month: MonthSummary, val categories: List<CategorySpend>, val budget: Budget, val budgets: List<Budget>) {
     /** True when a bigger part of the limit is used than of the month. */
     val tooFast: Boolean = month.limitMinor?.let { month.spentMinor.toDouble() / it > month.passed(day) } ?: false
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class BudgetViewModel(private val ledger: Ledger) : ViewModel() {
+/** This month against the limits of one budget, the one with [id], or the current one without it. */
+class BudgetViewModel(private val id: Long?, private val ledger: Ledger) : ViewModel() {
+    // The only budget has no row, so no id, until someone names it.
     val state = combine(currentDay(), ledger.monthStart) { day, start -> day to Period.of(day, start) }.flatMapLatest { (day, now) ->
-        combine(ledger.summary(now), ledger.spending(now)) { month, categories -> BudgetData(day, month, categories) }
+        combine(ledger.summary(now), ledger.spending(now), ledger.budgets) { month, categories, budgets ->
+            budgets.find { if (id == null || id == 0L) it.inUse else it.id == id }?.let { budget ->
+                BudgetData(day, month.copy(limitMinor = budget.limitMinor), categories.map { it.copy(limitMinor = budget.limits[it.id]) }, budget, budgets)
+            }
+        }.filterNotNull() // gone for a moment while its page closes after it was deleted
     }.asContent().stateFor(viewModelScope)
 
+    /** A category belongs to every budget, but its limit only to this one. */
+    fun add(form: CategoryForm, budget: Budget) = submit(form) { category ->
+        val added = ledger.save(category.copy(limitMinor = null))
+        if (added is Answer.Success && category.limitMinor != null) ledger.setLimit(budget, added.data, category.limitMinor) else added
+    }
+
     /** The limit of a category, or of everything for [TOTAL]. */
-    fun save(form: LimitForm, id: Long) = submit(form) { limit -> if (id == TOTAL) ledger.change { it.copy(monthlyLimitMinor = limit) } else ledger.setCategoryLimit(id, limit) }
+    fun save(form: LimitForm, budget: Budget, id: Long) = submit(form) { ledger.setLimit(budget, id.takeIf { it != TOTAL }, it) }
+    fun save(form: BudgetForm) = submit(form) { ledger.save(it) }
+    fun delete(budget: Budget, onFail: () -> Unit) = write(onFail) { ledger.delete(budget) }
 }
 
 private const val TOTAL = 0L
 
+/** The current budget as a main place, or with [id] any budget, opened from the list and closed with [onClose]. */
 @Composable
-fun BudgetScreen() {
-    val model = koinViewModel<BudgetViewModel>()
+fun BudgetScreen(id: Long? = null, onClose: () -> Unit = {}) {
+    val model = koinViewModel<BudgetViewModel>(key = "budget-$id") { parametersOf(id) }
     val state by model.state.collectAsStateWithLifecycle()
+    val fail = rememberFail()
     var editing by rememberSaveable { mutableStateOf<Long?>(null) } // a category, or TOTAL
+    var adds by rememberSaveable { mutableStateOf(false) }
+    var picks by rememberSaveable { mutableStateOf(false) }
+    var edits by rememberSaveable { mutableStateOf(false) }
+    var switching by rememberSaveable { mutableStateOf<Long?>(null) }
+    val budget = (state as? ContentState.Content<BudgetData>)?.data?.budget
     val wide = LocalWindowWidth.current == WindowWidth.Expanded
     Page(maxWidth = if (wide) 1080 else 640) {
-        ScreenTitle(stringResource(Res.string.budget))
+        if (id == null) ScreenTitle(nameOf(budget), menu = stringResource(Res.string.pick_budget) to { picks = true }, actions = { TextButton({ adds = true }) { Text(stringResource(Res.string.add_category)) } })
+        else ScreenTitle(nameOf(budget), back = AppIcons.Back to stringResource(Res.string.back), onBack = onClose, actions = {
+            TextButton({ edits = true }) { Text(stringResource(Res.string.edit)) }
+        })
+        SheetWhile(picks) { BudgetsSheet { picks = false } }
+        SwitchSheet(switching, onClose = { switching = null })
         ContentHost(state) { data ->
+            val onUse = { switching = data.budget.id }.takeIf { !data.budget.inUse }
             val (limited, free) = data.categories.partition { it.limitMinor != null }
             val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.xxl)) {
-                if (wide) Box(Modifier.weight(1f).padding(top = Space.xl)) { MonthRing(data) { editing = TOTAL } }
+                if (wide) Box(Modifier.weight(1f).padding(top = Space.xl)) { MonthRing(data, onUse) { editing = TOTAL } }
                 LazyVerticalGrid(
                     GridCells.Adaptive(150.dp), Modifier.weight(1.2f), contentPadding = PaddingValues(bottom = bottomRoom),
                     verticalArrangement = Arrangement.spacedBy(Space.m), horizontalArrangement = Arrangement.spacedBy(Space.m),
                 ) {
-                    if (!wide) item(span = full) { MonthRing(data) { editing = TOTAL } }
+                    if (!wide) item(span = full) { MonthRing(data, onUse) { editing = TOTAL } }
                     if (limited.isNotEmpty()) {
                         item(span = full) { SectionTitle(stringResource(Res.string.category_limits), Modifier.padding(top = Space.m)) }
                         items(limited, key = { it.id }) { LimitCard(it) { editing = it.id } }
@@ -120,7 +160,12 @@ fun BudgetScreen() {
                             }
                         }
                     }
+                    if (id != null) item(span = full) { Box { TextButton({ adds = true }) { Text(stringResource(Res.string.add_category)) } } } // the name needs the room at the top
                 }
+            }
+            SheetWhile(adds) { CategorySheet(null, onSave = { model.add(it, data.budget) }, onClose = { adds = false }, onlyKind = EntryKind.Expense, limits = true) }
+            SheetWhile(edits) {
+                BudgetSheet(data.budget, data.budgets, model::save, onClose = { edits = false }, onDelete = { edits = false; onClose(); model.delete(data.budget, fail) }.takeIf { !data.budget.inUse })
             }
             SheetFor(editing) { id ->
                 val category = data.categories.find { it.id == id }
@@ -128,7 +173,7 @@ fun BudgetScreen() {
                     title = category?.name ?: stringResource(Res.string.monthly_limit),
                     current = if (id == TOTAL) data.month.limitMinor else category?.limitMinor,
                     key = id,
-                    onSave = { model.save(it, id) },
+                    onSave = { model.save(it, data.budget, id) },
                     onClose = { editing = null },
                 )
             }
@@ -138,7 +183,7 @@ fun BudgetScreen() {
 
 /** The month as one ring: each category takes its part of the limit, and the empty part is what is left. */
 @Composable
-private fun MonthRing(data: BudgetData, onChange: () -> Unit) {
+private fun MonthRing(data: BudgetData, onUse: (() -> Unit)?, onChange: () -> Unit) {
     val month = data.month
     val left = month.leftMinor
     val over = left != null && left < 0
@@ -176,6 +221,7 @@ private fun MonthRing(data: BudgetData, onChange: () -> Unit) {
             )
             TextButton(onChange) { Text(stringResource(Res.string.change)) }
         }
+        if (onUse != null) PressButton(stringResource(Res.string.budget_use), onUse)
     }
 }
 

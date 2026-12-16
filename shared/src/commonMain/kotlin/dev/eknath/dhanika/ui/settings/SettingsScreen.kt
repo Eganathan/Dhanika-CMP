@@ -65,13 +65,17 @@ import org.koin.compose.getKoin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Unit, onCategories: () -> Unit, onWidgets: () -> Unit, onRepeats: () -> Unit, onData: () -> Unit) {
+fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> Unit)?, onCategories: () -> Unit, onTags: () -> Unit, onBudgets: () -> Unit, onWidgets: () -> Unit, onRepeats: () -> Unit, onData: () -> Unit) {
     var asksToDelete by rememberSaveable { mutableStateOf(false) }
     val fail = rememberFail()
     Page(maxWidth = 640) {
-        ScreenTitle(stringResource(Res.string.settings), back = AppIcons.Back to stringResource(Res.string.back), onBack = { onBack() })
+        ScreenTitle(stringResource(Res.string.settings), back = if (onBack == null) null else AppIcons.Back to stringResource(Res.string.back), onBack = { onBack?.invoke() })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.l)) {
-            ListRow(stringResource(Res.string.categories), null, onClick = onCategories) { Icon(AppIcons.Next, null) }
+            Panel {
+                ListRow(stringResource(Res.string.categories), stringResource(Res.string.categories_text), onClick = onCategories) { Icon(AppIcons.Next, null) }
+                ListRow(stringResource(Res.string.tags), stringResource(Res.string.tags_text), onClick = onTags) { Icon(AppIcons.Next, null) }
+                ListRow(stringResource(Res.string.budgets), stringResource(Res.string.budgets_text), onClick = onBudgets) { Icon(AppIcons.Next, null) }
+            }
             ListRow(stringResource(Res.string.repeats), stringResource(Res.string.repeats_text), onClick = onRepeats) { Icon(AppIcons.Next, null) }
             ListRow(stringResource(Res.string.data), stringResource(Res.string.data_text), onClick = onData) { Icon(AppIcons.Next, null) }
             MonthStart(preferences.monthStart) { app.startMonthOn(it, fail) }

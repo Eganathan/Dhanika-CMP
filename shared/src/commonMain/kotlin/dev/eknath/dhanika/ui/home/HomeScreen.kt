@@ -85,14 +85,14 @@ class HomeViewModel(private val ledger: Ledger, accounts: AccountFilter) : ViewM
 }
 
 @Composable
-fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: () -> Unit, onEndDemo: (() -> Unit)? = null) {
+fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: (() -> Unit)?, onEndDemo: (() -> Unit)? = null) {
     val model = koinViewModel<HomeViewModel>()
     val fail = rememberFail()
     val state by model.state.collectAsStateWithLifecycle()
     val wide = LocalWindowWidth.current == WindowWidth.Expanded
     Page(maxWidth = if (wide) 1080 else 640) {
         ScreenTitle(stringResource(Res.string.home), actions = {
-            IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
+            if (onSettings != null) IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
         })
         val shown = (state as? ContentState.Content<HomeData>)?.data
         if (shown != null && (shown.recent.isNotEmpty() || shown.account != null)) AccountFilterChip(Modifier.padding(bottom = Space.m)) // nothing to filter before the first transaction

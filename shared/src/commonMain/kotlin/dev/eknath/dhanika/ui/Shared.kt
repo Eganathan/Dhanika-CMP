@@ -172,7 +172,7 @@ fun EntryLine(row: EntryRow, showDay: Boolean, selected: Boolean = false, inAcco
     val arrives = entry.kind == EntryKind.Income || transfer && entry.toAccountId == inAccount
     ListRow(
         title = entry.note.ifEmpty { what },
-        subtitle = if (entry.note.isEmpty() || transfer) place else "$what, $place",
+        subtitle = (if (entry.note.isEmpty() || transfer) place else "$what, $place") + if (entry.tags.isEmpty()) "" else " • " + entry.tags.joinToString(),
         dot = row.categoryColor?.let(::dotColor) ?: MaterialTheme.colorScheme.outline,
         icon = iconOf(entry.kind, row.categoryIcon),
         selected = selected,

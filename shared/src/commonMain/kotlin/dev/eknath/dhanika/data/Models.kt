@@ -98,6 +98,8 @@ data class Entry(
     val note: String = "",
     /** To the minute. Null when nobody knows it, as for what repeats or was recorded for another day. */
     val time: LocalTime? = null,
+    /** What it belongs to besides its category, such as a trip. A tag lives as long as something has it. */
+    @ColumnInfo(defaultValue = "") val tags: List<String> = emptyList(),
 )
 
 /** How often something repeats. [months] is 0 when it isn't counted in months. */
@@ -172,6 +174,24 @@ data class Preferences(
     @ColumnInfo(defaultValue = "0") val locked: Boolean = false,
 )
 
+/**
+ * A set of limits to switch to, such as one for a vacation. Those of the one [inUse] are in [Preferences] and the categories,
+ * where everything reads them, and come back here when another one takes its place. An app with one budget has no row at all.
+ */
+@Entity(tableName = "budgets")
+@Serializable
+data class Budget(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Empty for the first one, until someone names it. */
+    val name: String,
+    val limitMinor: Long? = null,
+    /** The limit of each category that has one. */
+    val limits: Map<Long, Long> = emptyMap(),
+    val inUse: Boolean = false,
+)
+
+internal fun limitsOf(categories: List<Category>): Map<Long, Long> = categories.mapNotNull { category -> category.limitMinor?.let { category.id to it } }.toMap()
+
 /** An entry with the names a list shows. */
 data class EntryRow(
     @Embedded val entry: Entry,
@@ -186,6 +206,8 @@ data class EntryRow(
 data class RepeatRow(@Embedded val repeat: Repeat, val categoryName: String?, val categoryColor: Long?, val accountName: String, val toAccountName: String?, val categoryIcon: CategoryIcon? = null)
 
 data class CategorySpend(val id: Long, val name: String, val color: Long, val limitMinor: Long?, val spentMinor: Long, val icon: CategoryIcon? = null)
+
+data class CategoryUse(val id: Long, val times: Int)
 
 /** [paidInMinor] is worked out from the entries, so it can't disagree with them. */
 data class AccountBalance(@Embedded val account: Account, val paidInMinor: Long) {

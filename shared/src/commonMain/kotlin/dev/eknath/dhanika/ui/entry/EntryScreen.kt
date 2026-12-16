@@ -1,6 +1,11 @@
 package dev.eknath.dhanika.ui.entry
 
-import dev.eknath.dhanika.data.tagsOf
+import dev.eknath.dhanika.ui.TagSheet
+import dev.eknath.dhanika.data.CategoryIcon
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import dev.eknath.dhanika.ui.TimeField
 import kotlinx.datetime.LocalTime
 import dev.eknath.dhanika.ui.kindTints
@@ -112,6 +117,7 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
     val focus = LocalFocusManager.current
     val compact = LocalWindowWidth.current == WindowWidth.Compact
     var typing by rememberSaveable { mutableStateOf(isNew && !filled) } // adding starts with the amount
+    var addsTag by rememberSaveable { mutableStateOf(false) }
     var addsCategory by rememberSaveable { mutableStateOf(false) }
     val done = { typing = false } // the number keys are only there for the amount: anything else puts them away
     val pad = @Composable {
@@ -124,7 +130,7 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
     LaunchedEffect(asked) { if (asked != null) typing = asked == EntryField.Amount }
     LaunchedEffect(state.submit) { if (state.submit == Submit.Done) onClose() }
 
-    Page(Modifier.typesAmount(typing, state[EntryField.Amount]) { form.change(EntryField.Amount, it) }, maxWidth = 560) {
+    Page(Modifier.typesAmount(typing, { form.state.value[EntryField.Amount] }) { form.change(EntryField.Amount, it) }, maxWidth = 560) {
         ScreenTitle(
             stringResource(if (isNew) Res.string.add_transaction else Res.string.edit_transaction),
             back = if (beside) AppIcons.Close to stringResource(Res.string.close) else AppIcons.Back to stringResource(Res.string.back),
@@ -185,17 +191,28 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
                 form, state, EntryField.Note, stringResource(Res.string.note), Modifier.onFocusChanged { if (it.isFocused) done() },
                 keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), longest = 120,
             )
-            if (data.tags.isEmpty()) Text(stringResource(Res.string.tag_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                val used = tagsOf(state[EntryField.Note])
-                data.tags.forEach { tag -> InkChip(tag in used, "#$tag", { done(); form.toggleTag(tag) }, role = Role.Checkbox) }
-            }
+            Tags(state[EntryField.Tags].toTags(), data.tags, onToggle = { done(); form.toggleTag(it) }) { done(); addsTag = true }
         }
         AnimatedVisibility(typing && compact, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { pad() }
         SaveButton(state.submit) { model.save(form) }
     }
+    SheetWhile(addsTag) {
+        TagSheet(onAdd = { addsTag = false; form.addTag(it, data.tags) }, onClose = { addsTag = false })
+    }
     SheetWhile(addsCategory) {
         CategorySheet(null, onSave = { model.addCategory(form, it) }, onClose = { addsCategory = false }, onlyKind = EntryKind.valueOf(state[EntryField.Kind]))
+    }
+}
+
+/** What was used before can be picked again. Any number of them fits. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Tags(chosen: List<String>, known: List<String>, onToggle: (String) -> Unit, onAdd: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+    val label = stringResource(Res.string.add_tag)
+    Text(stringResource(Res.string.tags_optional), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        (known + (chosen - known.toSet())).forEach { InkChip(it in chosen, it, { onToggle(it) }, icon = CategoryIcon.Tag.vector, role = Role.Checkbox) }
+        InkChip(false, stringResource(Res.string.add_new), onAdd, Modifier.semantics { contentDescription = label }, trailing = AppIcons.Add, role = Role.Button)
     }
 }
 
@@ -213,14 +230,14 @@ private fun Amount(value: String, message: String?, typing: Boolean, modifier: M
 
 /** A real keyboard types into the amount too, while the number keys are shown. */
 @Composable
-private fun Modifier.typesAmount(on: Boolean, value: String, onChange: (String) -> Unit): Modifier {
+private fun Modifier.typesAmount(on: Boolean, value: () -> String, onChange: (String) -> Unit): Modifier {
     if (!on) return this
     val here = remember { FocusRequester() }
     LaunchedEffect(Unit) { here.requestFocus() }
     return onKeyEvent { event ->
         val key = if (event.key == Key.Backspace) DELETE_KEY else event.utf16CodePoint.toChar().let { if (it == ',') '.' else it }
         val known = key == DELETE_KEY || key == '.' || key in '0'..'9'
-        if (known && event.type == KeyEventType.KeyDown) onChange(typeAmount(value, key))
+        if (known && event.type == KeyEventType.KeyDown) onChange(typeAmount(value(), key)) // asked for now, because two quick keys can come before the screen is drawn again
         known
     }.focusRequester(here).focusable()
 }

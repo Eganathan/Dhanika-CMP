@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui
 
+import dev.eknath.dhanika.ui.budget.BudgetsScreen
 import dev.eknath.dhanika.ui.transactions.TransactionsActions
 import dev.eknath.dhanika.ui.analysis.AnalysisScreen
 import dev.eknath.dhanika.ui.entry.EntryDetail
@@ -45,6 +46,7 @@ import dev.eknath.dhanika.ui.accounts.AccountScreen
 import dev.eknath.dhanika.ui.accounts.AccountsScreen
 import dev.eknath.dhanika.ui.budget.BudgetScreen
 import dev.eknath.dhanika.ui.categories.CategoriesScreen
+import dev.eknath.dhanika.ui.categories.TagsScreen
 import dev.eknath.dhanika.ui.data.DataScreen
 import dev.eknath.dhanika.ui.entry.EntryScreen
 import dev.eknath.dhanika.ui.home.HomeScreen
@@ -61,6 +63,7 @@ import dhanika.shared.generated.resources.add_transaction
 import dhanika.shared.generated.resources.app_name
 import dhanika.shared.generated.resources.budget
 import dhanika.shared.generated.resources.home
+import dhanika.shared.generated.resources.settings
 import dhanika.shared.generated.resources.transactions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -72,6 +75,9 @@ import org.jetbrains.compose.resources.stringResource
 @Serializable object BudgetRoute
 @Serializable object AccountsRoute
 @Serializable object CategoriesRoute
+@Serializable object TagsRoute
+@Serializable object BudgetsRoute
+@Serializable data class BudgetDetailRoute(val id: Long)
 @Serializable object SettingsRoute
 @Serializable object WidgetsRoute
 @Serializable object RepeatsRoute
@@ -110,6 +116,8 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
     val scope = rememberCoroutineScope()
     val asked by FormRequest.pending.collectAsStateWithLifecycle()
     val leaving = remember { Leaving() }
+    val trail = remember(nav) { Trail(nav, leaving) }
+    val wide = LocalWindowWidth.current != WindowWidth.Compact
     val destination = current?.destination
     val motion = rememberScreenMotion()
     val touch = remember { LastTouch() }
@@ -157,13 +165,14 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
 
     @Composable
     fun place(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, route: Any) =
-        Place(label, icon, destination?.hasRoute(route::class) == true) { goTo(route) }
+        Place(label, icon, (if (wide) trail.place?.destination else destination)?.hasRoute(route::class) == true) { goTo(route) } // beside a page, the menu says where it belongs
 
-    val places = listOf(
+    val places = listOfNotNull(
         place(stringResource(Res.string.home), AppIcons.Home, HomeRoute),
         place(stringResource(Res.string.transactions), AppIcons.List, TransactionsRoute),
         place(stringResource(Res.string.budget), AppIcons.Budget, BudgetRoute),
         place(stringResource(Res.string.accounts), AppIcons.Accounts, AccountsRoute),
+        if (wide) place(stringResource(Res.string.settings), AppIcons.Settings, SettingsRoute) else null, // on a phone it is on Home
     )
     val addsAccount = destination?.hasRoute<AccountsRoute>() == true // the add button adds what the screen lists
     CompositionLocalProvider(
@@ -171,10 +180,11 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
         LocalHours24 provides preferences.hours24,
         LocalMessages provides remember { Messages(host, scope) },
         LocalLeaving provides leaving,
+        LocalTrail provides trail,
     ) {
         Box(Modifier.fillMaxSize().tracksTouch(touch)) { AppFrame(
             places = places,
-            showPlaces = places.any { it.selected } || LocalWindowWidth.current != WindowWidth.Compact,
+            showPlaces = wide || places.any { it.selected },
             appName = stringResource(Res.string.app_name),
             addLabel = stringResource(if (addsAccount) Res.string.add_account else Res.string.add_transaction),
             addIcon = AppIcons.Add,
@@ -195,7 +205,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                         onOpen = { nav.navigate(EntryDetailRoute(it)) },
                         onSeeAll = { nav.openPlace(TransactionsRoute) },
                         onBudget = { nav.openPlace(BudgetRoute) },
-                        onSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                        onSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }.takeIf { !wide },
                     )
                 }
                 page<TransactionsRoute> { TransactionsScreen(list, onOpen = { nav.navigate(EntryDetailRoute(it)) }) }
@@ -209,19 +219,20 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                     val id = entry.toRoute<EntryDetailRoute>().id
                     EntryDetail(id, onEdit = { nav.navigate(EntryRoute(id)) }, onCopy = { nav.navigate(EntryRoute(copy = id)) }, onOpen = { nav.navigate(EntryDetailRoute(it)) }, onClose = { nav.navigateUp() })
                 }
-                composable<AccountFormRoute> { InkReveal(touch) { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) } }
+                composable<AccountFormRoute> { InkReveal(touch) { trail.Around(it) { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) } } }
                 page<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
+                page<TagsRoute> { TagsScreen(onBack = nav::navigateUp) }
+                page<BudgetsRoute> { BudgetsScreen(onOpen = { nav.navigate(BudgetDetailRoute(it)) }, onBack = nav::navigateUp) }
+                page<BudgetDetailRoute> { BudgetScreen(it.toRoute<BudgetDetailRoute>().id, onClose = { nav.navigateUp() }) }
                 page<SettingsRoute> {
-                    SettingsScreen(preferences, app, onBack = nav::navigateUp, onCategories = { nav.navigate(CategoriesRoute) }, onWidgets = { nav.navigate(WidgetsRoute) }, onRepeats = { nav.navigate(RepeatsRoute) }, onData = { nav.navigate(DataRoute) })
+                    SettingsScreen(preferences, app, onBack = if (wide) null else ({ nav.navigateUp() }), onCategories = { nav.navigate(CategoriesRoute) }, onTags = { nav.navigate(TagsRoute) }, onBudgets = { nav.navigate(BudgetsRoute) }, onWidgets = { nav.navigate(WidgetsRoute) }, onRepeats = { nav.navigate(RepeatsRoute) }, onData = { nav.navigate(DataRoute) })
                 }
                 page<RepeatsRoute> { RepeatsScreen(onBack = { nav.navigateUp() }) }
                 page<DataRoute> { DataScreen(onBack = { nav.navigateUp() }) }
                 page<WidgetsRoute> { WidgetsScreen(onBack = { nav.navigateUp() }, onEdit = { nav.navigate(WidgetEditorRoute(it)) }) }
                 page<WidgetEditorRoute> { WidgetEditorScreen(it.toRoute<WidgetEditorRoute>().id, onClose = { nav.navigateUp() }) }
                 composable<EntryRoute> { entry ->
-                    InkReveal(touch) { EntryScreen(
-                        entry.toRoute<EntryRoute>(), onClose = { nav.navigateUp() },
-                    ) }
+                    InkReveal(touch) { trail.Around(entry) { EntryScreen(entry.toRoute<EntryRoute>(), onClose = { nav.navigateUp() }) } }
                 }
             }
         } }
@@ -230,7 +241,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
 
 /** A screen with paper of its own, so the one below doesn't show through while it is dragged away. A form gets its paper from InkReveal. */
 private inline fun <reified T : Any> NavGraphBuilder.page(crossinline content: @Composable (NavBackStackEntry) -> Unit) = composable<T> { entry ->
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content(entry) }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { LocalTrail.current.Around(entry) { content(entry) } }
 }
 
 /** Opens a main place. Each one keeps its own state, and Back always leads to Home. */

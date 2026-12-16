@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.transactions
 
+import dev.eknath.dhanika.designsystem.Beside
 import dev.eknath.dhanika.ui.color
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,7 +82,7 @@ fun TransactionsScreen(to: TransactionsActions, onOpen: (Long) -> Unit) {
     Row {
         Box(Modifier.weight(1f)) { PeriodPane(selected, to) { leaving.leave { selected = it; edits = false } } }
         VerticalDivider()
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        Beside {
             if (selected == 0L) {
                 EmptyMessage(stringResource(Res.string.pick_one), stringResource(Res.string.pick_one_text), scene = Scene.Press)
             } else if (edits) {

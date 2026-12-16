@@ -26,9 +26,9 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 
 typealias ScreenChange = AnimatedContentTransitionScope<NavBackStackEntry>
 
-private val places = listOf(HomeRoute::class, TransactionsRoute::class, BudgetRoute::class, AccountsRoute::class)
+private val places = listOf(HomeRoute::class, TransactionsRoute::class, BudgetRoute::class, AccountsRoute::class, SettingsRoute::class)
 
-/** One of the main places in the menu, not something opened on top of one. */
+/** One of the main places in the menu, also Settings, which is only in a wide one. Not something opened on top of one. */
 internal fun NavDestination.isPlace(): Boolean = places.any { hasRoute(it) }
 
 /**

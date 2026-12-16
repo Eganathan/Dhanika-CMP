@@ -78,10 +78,7 @@ interface LedgerDao {
     )
     suspend fun often(since: LocalDate): List<EntryRow>
 
-    /** The notes that may have a tag, newest first. */
-    @Query("SELECT note FROM entries WHERE note LIKE '%#%' ORDER BY day DESC, id DESC LIMIT 200") fun notesWithTags(): Flow<List<String>>
-
-    @Query("$ROWS WHERE e.note LIKE '%#%' ORDER BY e.day DESC, e.time DESC, e.id DESC") fun rowsWithTags(): Flow<List<EntryRow>>
+    @Query("$ROWS WHERE e.tags != '' ORDER BY e.day DESC, e.time DESC, e.id DESC") fun rowsWithTags(): Flow<List<EntryRow>>
 
     /** False only while nothing was ever recorded. */
     @Query("SELECT EXISTS(SELECT 1 FROM entries)") fun hasEntries(): Flow<Boolean>
@@ -124,6 +121,38 @@ interface LedgerDao {
     @Query("UPDATE categories SET limitMinor = :limitMinor WHERE id = :id")
     suspend fun setCategoryLimit(id: Long, limitMinor: Long?)
 
+    @Query("SELECT * FROM budgets ORDER BY id") fun budgets(): Flow<List<Budget>>
+    @Query("SELECT * FROM budgets ORDER BY id") suspend fun allBudgets(): List<Budget>
+    @Upsert suspend fun upsert(budget: Budget)
+    @Upsert suspend fun saveBudgets(budgets: List<Budget>)
+    @Delete suspend fun delete(budget: Budget)
+
+    suspend fun setMonthlyLimit(limitMinor: Long?) = save((nowPreferences() ?: Preferences()).copy(monthlyLimitMinor = limitMinor))
+
+    suspend fun setLimits(from: Budget) {
+        setMonthlyLimit(from.limitMinor)
+        saveCategories(allCategories().map { it.copy(limitMinor = from.limits[it.id]) })
+    }
+
+    /** The first budget gets its row when there is a second one. */
+    @Transaction
+    suspend fun save(budget: Budget) {
+        if (!budget.inUse && allBudgets().isEmpty()) upsert(Budget(name = "", inUse = true))
+        if (budget.inUse) setLimits(budget)
+        upsert(if (budget.inUse) budget.copy(limitMinor = null, limits = emptyMap()) else budget)
+    }
+
+    /** Puts the limits in use away and takes out those of another budget. */
+    @Transaction
+    suspend fun use(id: Long) {
+        val budgets = allBudgets()
+        val next = budgets.find { it.id == id && !it.inUse } ?: return
+        val limits = limitsOf(allCategories())
+        budgets.filter { it.inUse }.forEach { upsert(it.copy(inUse = false, limitMinor = nowPreferences()?.monthlyLimitMinor, limits = limits)) }
+        setLimits(next)
+        upsert(next.copy(inUse = true, limitMinor = null, limits = emptyMap()))
+    }
+
     @Query("UPDATE accounts SET adjustMinor = :adjustMinor WHERE id = :id")
     suspend fun setAdjustment(id: Long, adjustMinor: Long)
 
@@ -133,6 +162,30 @@ interface LedgerDao {
     /** Puts categories in the order of [ids]. */
     @Transaction
     suspend fun arrange(ids: List<Long>) = ids.forEachIndexed { index, id -> setPlace(id, index + 1) }
+
+    /** How often each category is used, in transactions and in those that repeat. */
+    @Query(
+        "SELECT categoryId AS id, COUNT(*) AS times FROM (SELECT categoryId FROM entries UNION ALL SELECT categoryId FROM repeats) WHERE categoryId IS NOT NULL GROUP BY categoryId"
+    )
+    fun categoryUses(): Flow<List<CategoryUse>>
+
+    @Query("UPDATE entries SET categoryId = :to WHERE categoryId = :from") suspend fun moveEntries(from: Long, to: Long)
+    @Query("UPDATE repeats SET categoryId = :to WHERE categoryId = :from") suspend fun moveRepeats(from: Long, to: Long)
+    @Query("DELETE FROM categories WHERE id = :id") suspend fun deleteCategory(id: Long)
+
+    /** What uses the category moves [to] another one first. Without that, the database refuses to delete one that is used. */
+    @Transaction
+    suspend fun deleteCategory(id: Long, to: Long?) {
+        if (to != null) { moveEntries(id, to); moveRepeats(id, to) }
+        deleteCategory(id)
+    }
+
+    @Query("SELECT * FROM entries WHERE tags != ''") suspend fun tagged(): List<Entry>
+
+    /** Gives a tag another name on everything that has it, or takes it off when [to] is null. */
+    @Transaction
+    suspend fun changeTag(from: String, to: String?) =
+        saveEntries(tagged().filter { from in it.tags }.map { entry -> entry.copy(tags = entry.tags.mapNotNull { if (it == from) to else it }.distinct()) })
 
     @Query("SELECT * FROM entries ORDER BY day, id") suspend fun allEntries(): List<Entry>
     @Query("SELECT * FROM categories") suspend fun allCategories(): List<Category>
@@ -149,14 +202,14 @@ interface LedgerDao {
 
     /** Everything at one moment. */
     @Transaction
-    suspend fun all(): Backup = Backup(allCategories(), allAccounts(), allEntries(), allRepeats(), nowPreferences() ?: Preferences(), allDesigns())
+    suspend fun all(): Backup = Backup(allCategories(), allAccounts(), allEntries(), allRepeats(), nowPreferences() ?: Preferences(), allDesigns(), allBudgets())
 
     /** All of it or none of it: when one row doesn't fit, what was there stays. */
     @Transaction
     suspend fun replaceWith(backup: Backup) {
         clear()
         saveCategories(backup.categories); saveAccounts(backup.accounts); saveEntries(backup.entries); saveRepeats(backup.repeats)
-        save(backup.preferences); saveDesigns(backup.designs)
+        save(backup.preferences); saveDesigns(backup.designs); saveBudgets(backup.budgets)
     }
 
     /** Only into an empty app, so that made-up money never takes the place of real money. */
@@ -182,8 +235,10 @@ interface LedgerDao {
 
     @Query("DELETE FROM widget_designs") suspend fun clearDesigns()
 
+    @Query("DELETE FROM budgets") suspend fun clearBudgets()
+
     /** Only inside a transaction. Rows that point to others go first. */
-    suspend fun clear() { clearRepeats(); clearEntries(); clearCategories(); clearAccounts(); clearPreferences(); clearDesigns() }
+    suspend fun clear() { clearRepeats(); clearEntries(); clearCategories(); clearAccounts(); clearPreferences(); clearDesigns(); clearBudgets() }
 
     /** Back to a new app, in one step. */
     @Transaction

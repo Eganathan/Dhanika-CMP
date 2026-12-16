@@ -1,8 +1,8 @@
 package dev.eknath.dhanika.ui.entry
 
+import dev.eknath.dhanika.ui.vector
+import dev.eknath.dhanika.data.CategoryIcon
 import dev.eknath.dhanika.ui.RowsSheet
-import dev.eknath.dhanika.data.withoutTags
-import dev.eknath.dhanika.data.tagsOf
 import dev.eknath.components.SheetFor
 import dev.eknath.components.InkChip
 import androidx.compose.ui.semantics.Role
@@ -99,10 +99,9 @@ fun EntryDetail(id: Long, onEdit: () -> Unit, onCopy: () -> Unit, onOpen: (Long)
                     (if (income) "+" else "") + money(entry.amountMinor),
                     MaterialTheme.typography.displayLarge.forMoney().copy(color = entry.kind.color ?: MaterialTheme.colorScheme.onBackground),
                 )
-                withoutTags(entry.note).let { if (it.isNotEmpty()) Text(it, style = MaterialTheme.typography.titleLarge) }
-                val tags = tagsOf(entry.note)
-                if (tags.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                    tags.forEach { InkChip(false, "#$it", { tag = it }, role = Role.Button) }
+                if (entry.note.isNotEmpty()) Text(entry.note, style = MaterialTheme.typography.titleLarge)
+                if (entry.tags.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                    entry.tags.forEach { InkChip(false, it, { tag = it }, icon = CategoryIcon.Tag.vector, role = Role.Button) }
                 }
                 Panel {
                     Fact(stringResource(Res.string.date), dayName(entry.day))
@@ -120,7 +119,7 @@ fun EntryDetail(id: Long, onEdit: () -> Unit, onCopy: () -> Unit, onOpen: (Long)
         }
         SheetFor(tag) { shown ->
             val rows by remember(shown) { model.tagged(shown) }.collectAsStateWithLifecycle(emptyList())
-            RowsSheet("#$shown", rows, onOpen = { tag = null; if (it != id) onOpen(it) }, onClose = { tag = null })
+            RowsSheet(shown, rows, onOpen = { tag = null; if (it != id) onOpen(it) }, onClose = { tag = null })
         }
     }
 }

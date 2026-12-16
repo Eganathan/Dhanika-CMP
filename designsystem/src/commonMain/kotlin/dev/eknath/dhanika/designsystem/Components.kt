@@ -1,5 +1,8 @@
 package dev.eknath.dhanika.designsystem
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import dev.eknath.components.InkScene
 import dev.eknath.components.Scene
@@ -70,6 +73,18 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     }
 }
 
+/** A screen below this one, to go back to in one step. */
+class Crumb(val name: String, val onClick: () -> Unit)
+
+/** The way to this screen, drawn before its title where the window has room. [named] hears what the screen calls itself, for the screens above it. */
+class Crumbs(val before: List<Crumb>, val named: (String) -> Unit)
+
+val LocalCrumbs = compositionLocalOf<Crumbs?> { null }
+
+/** The right half of a wide screen. What opens here is part of that screen, so it has no way of its own and doesn't name it. */
+@Composable
+fun RowScope.Beside(content: @Composable () -> Unit) = Box(Modifier.weight(1f).fillMaxHeight()) { CompositionLocalProvider(LocalCrumbs provides null, content) }
+
 /** The top of a screen: an optional way back, the title, and actions. With [menu], its label for a screen reader and what it does, the title itself can be pressed. */
 @Composable
 fun ScreenTitle(
@@ -80,9 +95,18 @@ fun ScreenTitle(
     menu: Pair<String, () -> Unit>? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val crumbs = LocalCrumbs.current
+    LaunchedEffect(text, crumbs?.named) { crumbs?.named?.invoke(text) }
     Row(modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
         if (back != null) IconButton(onBack) { Icon(back.first, back.second) }
-        Row(Modifier.weight(1f).padding(start = if (back != null) Space.xs else 0.dp)) {
+        Row(Modifier.weight(1f).padding(start = if (back != null) Space.xs else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (LocalWindowWidth.current != WindowWidth.Compact) crumbs?.before?.forEach { crumb ->
+                Text(
+                    crumb.name, Modifier.highlightPast().clip(MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = crumb.onClick).padding(horizontal = Space.s, vertical = Space.m).widthIn(max = 140.dp),
+                    style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Icon(AppIcons.Next, null, Modifier.padding(end = Space.xs), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Row(
                 if (menu == null) Modifier else Modifier.highlightPast().clip(MaterialTheme.shapes.medium)
                     .clickable(onClickLabel = menu.first, role = Role.DropdownList, onClick = menu.second).heightIn(min = 48.dp).padding(horizontal = Space.s),
