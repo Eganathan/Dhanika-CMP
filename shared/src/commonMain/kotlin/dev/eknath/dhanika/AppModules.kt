@@ -1,6 +1,6 @@
 package dev.eknath.dhanika
 
-import androidx.room.RoomDatabase
+import androidx.room3.RoomDatabase
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.WidgetStore

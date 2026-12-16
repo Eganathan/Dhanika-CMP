@@ -1,7 +1,7 @@
 package dev.eknath.dhanika
 
 import android.content.Context
-import androidx.room.Room
+import androidx.room3.Room
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.DATABASE_FILE
 import org.koin.core.module.Module

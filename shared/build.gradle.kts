@@ -61,6 +61,6 @@ dependencies {
     listOf("kspAndroid", "kspDesktop", "kspIosArm64", "kspIosSimulatorArm64").forEach { add(it, libs.room.compiler) }
 }
 
-room {
+room3 {
     schemaDirectory("$projectDir/schemas")
 }
