@@ -38,8 +38,8 @@ internal const val DATABASE_FILE = "ledger.db"
 
 /** The driver comes from the platform, see platformModule. */
 internal fun RoomDatabase.Builder<AppDatabase>.open(): AppDatabase = this
-    // No one has data to keep yet. Before the first release this line goes and real migrations start.
-    .fallbackToDestructiveMigration(dropAllTables = true)
+    // Only the first version, which nobody but the developer had, starts again. From 2 on a missing migration is an error, and never deletes anything.
+    .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
     .addCallback(FirstRows)
     .build()
 

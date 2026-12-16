@@ -82,6 +82,16 @@ class DatabaseTest {
         assertEquals("Cash", ledger.accounts.first().single().name)
     }
 
+    @Test fun aDatabaseThatCannotBeUpgradedIsNeverDeleted() = runBlocking {
+        ledger().save(expense(100_00, day = 1))
+        open?.close()
+        fun version(number: Int) = BundledSQLiteDriver().open(file.absolutePath).apply { execSQL("PRAGMA user_version = $number"); close() }
+        version(99)
+        assertTrue(runCatching { ledger().recent(1).first() }.isFailure)
+        version(4)
+        assertEquals(100_00, ledger().recent(1).first().single().entry.amountMinor)
+    }
+
     @Test fun balancesFollowEntries() = runBlocking {
         val ledger = ledger()
         ledger.save(Account(1, "Cash", openingMinor = 1000_00))
