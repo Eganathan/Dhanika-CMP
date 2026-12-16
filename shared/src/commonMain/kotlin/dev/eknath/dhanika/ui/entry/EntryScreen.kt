@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.entry
 
+import dev.eknath.dhanika.designsystem.ChipRow
 import dev.eknath.dhanika.ui.TagSheet
 import dev.eknath.dhanika.data.CategoryIcon
 import androidx.compose.ui.semantics.semantics
@@ -15,7 +16,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Alignment
 import dev.eknath.dhanika.ui.money
 import dev.eknath.components.InkChip
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import dev.eknath.dhanika.ui.vector
 import dev.eknath.dhanika.ui.icon
@@ -144,7 +144,7 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
             )
             Amount(state[EntryField.Amount], messageOf(state, EntryField.Amount), typing, Modifier.formField(form, EntryField.Amount)) { if (!typing) focus.clearFocus(); typing = true }
             AnimatedVisibility(data.often.isNotEmpty() && state[EntryField.Amount].isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                ChipRow {
                     data.often.forEach { row ->
                         InkChip(
                             false, "${row.entry.note.ifEmpty { row.categoryName.orEmpty() }} ${money(row.entry.amountMinor)}", { done(); form.fillIn(row.entry) },

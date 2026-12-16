@@ -59,7 +59,7 @@
     <string name="month_empty">Nothing in %1$s</string>
     <string name="month_empty_text">Transactions you add for this month show up here.</string>
     <string name="no_match">No match</string>
-    <string name="no_match_text">Try another word or another month.</string>
+    <string name="no_match_text">Try another word, type or time.</string>
     <string name="pick_one">Pick a transaction</string>
     <string name="pick_one_text">Its details open here.</string>
     <string name="today">Today</string>
@@ -142,6 +142,7 @@
     <string name="this_month">This month</string>
     <string name="last_month">Last month</string>
     <string name="this_year">This year</string>
+    <string name="week">Week %1$d</string>
     <string name="pick_period">Show which time?</string>
     <string name="whole_year">Whole %1$s</string>
     <string name="earlier">Earlier</string>

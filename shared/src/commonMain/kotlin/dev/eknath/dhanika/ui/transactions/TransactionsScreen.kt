@@ -1,10 +1,6 @@
 package dev.eknath.dhanika.ui.transactions
 
 import dev.eknath.dhanika.designsystem.Beside
-import dev.eknath.dhanika.ui.color
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
-import dev.eknath.dhanika.ui.icon
 import dev.eknath.dhanika.ui.entry.EntryDetail
 import dev.eknath.dhanika.ui.LocalLeaving
 import org.koin.compose.koinInject
@@ -14,21 +10,11 @@ import dev.eknath.dhanika.ui.AccountFilter
 import dev.eknath.dhanika.data.Account
 import dev.eknath.components.SheetWhile
 import dev.eknath.components.Sheet
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.LocalContentColor
 import dev.eknath.state.ContentState
 import dev.eknath.components.Scene
-import dev.eknath.dhanika.ui.EntryItem
-import dev.eknath.components.InkField
-import dev.eknath.dhanika.designsystem.bottomRoom
-import dev.eknath.components.InkChip
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,10 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.eknath.dhanika.data.EntryKind
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.mutableStateOf
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.util.Period
@@ -54,7 +36,6 @@ import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.LocalWindowWidth
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.ScreenTitle
-import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.designsystem.WindowWidth
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.EntryRoute
@@ -104,7 +85,6 @@ private fun PeriodPane(selected: Long, to: TransactionsActions, onOpen: (Long) -
     var picksTime by rememberSaveable { mutableStateOf(false) }
     val accounts = koinInject<AccountFilter>()
     val account by accounts.chosen.collectAsStateWithLifecycle(null)
-    val showsMonth = period.month == null || period.startsOn != 1
     val name = periodName(period)
 
     val shown = (state as? ContentState.Content<TransactionsData>)?.data
@@ -120,51 +100,23 @@ private fun PeriodPane(selected: Long, to: TransactionsActions, onOpen: (Long) -
             IconButton({ to.onAnalyse(period) }) { Icon(AppIcons.Chart, stringResource(Res.string.analysis)) }
         })
         ContentHost(state) { data ->
-            val list = rememberLazyListState()
-            Box {
-                LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottomRoom)) {
-                    if (!data.emptyTime || account != null) item(key = "filters") { Filters(search, model::search, kind, model::show, accounts, account, canSearch = !data.emptyTime) }
-                    if (data.list.groups.isEmpty()) item(key = "empty") {
-                        if (data.list.filtered && !data.emptyTime) EmptyMessage(stringResource(Res.string.no_match), stringResource(Res.string.no_match_text), scene = Scene.Search)
-                        else EmptyMessage(stringResource(Res.string.month_empty, name), stringResource(Res.string.month_empty_text), scene = Scene.Receipt)
-                    }
-                    days(data.list.groups, showsMonth) { row -> EntryItem(row, showDay = false, selected = row.entry.id == selected, inAccount = data.account) { onOpen(row.entry.id) } }
-                }
-                PinnedDay(list, data.list.groups, showsMonth)
-            }
+            TransactionList(
+                data.rows, ListFilter(search, kind), model::find, period, period.startsOn, onOpen, selected = selected, inAccount = data.account, narrowed = account != null,
+                emptyTitle = stringResource(Res.string.month_empty, name), emptyText = stringResource(Res.string.month_empty_text),
+                button = { AccountButton(accounts, account) }, chips = { account?.let { FilterChip(it.name) { accounts.choose(null) } } },
+            )
         }
     }
     SheetWhile(picksTime) { PeriodSheet(period, onPick = { picksTime = false; model.show(it) }, onClose = { picksTime = false }) }
 }
 
-/** Search, and the types below it. With more than one account a button picks one, which then shows as a chip that removes it. */
+/** Limits the list to one account. Only there with more than one. */
 @Composable
-private fun Filters(
-    search: String, onSearch: (String) -> Unit, kind: EntryKind?, onKind: (EntryKind?) -> Unit, accounts: AccountFilter, account: Account?, canSearch: Boolean,
-) {
+private fun AccountButton(accounts: AccountFilter, account: Account?) {
     var open by rememberSaveable { mutableStateOf(false) }
     val all by accounts.accounts.collectAsStateWithLifecycle(emptyList())
-    Column(Modifier.padding(bottom = Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        if (canSearch) InkField(
-            stringResource(Res.string.search), search, onSearch, leading = AppIcons.Search,
-            trailing = {
-                Row {
-                    if (search.isNotEmpty()) IconButton({ onSearch("") }) { Icon(AppIcons.Close, stringResource(Res.string.clear_search)) }
-                    if (all.size > 1) IconButton({ open = true }) {
-                        Icon(AppIcons.Accounts, stringResource(Res.string.pick_account), tint = if (account == null) LocalContentColor.current else MaterialTheme.colorScheme.primary)
-                    }
-                }
-            },
-        )
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            if (account != null) {
-                val label = stringResource(Res.string.remove_filter, account.name)
-                InkChip(true, account.name, { accounts.choose(null) }, Modifier.semantics { contentDescription = label }, trailing = AppIcons.Close, role = Role.Button)
-            }
-            if (canSearch) listOf(null to Res.string.all, EntryKind.Expense to Res.string.expenses, EntryKind.Income to Res.string.income, EntryKind.Transfer to Res.string.transfers)
-                .forEach { (value, label) -> InkChip(kind == value, stringResource(label), { onKind(value) }, color = value?.color, icon = value?.icon) }
-        }
-    }
+    if (all.size < 2) return
+    IconButton({ open = true }) { Icon(AppIcons.Accounts, stringResource(Res.string.pick_account), tint = if (account == null) LocalContentColor.current else MaterialTheme.colorScheme.primary) }
     SheetWhile(open) {
         Sheet({ open = false }) {
             SheetTitle(stringResource(Res.string.pick_account))

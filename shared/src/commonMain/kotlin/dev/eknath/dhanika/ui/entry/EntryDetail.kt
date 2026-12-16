@@ -1,12 +1,12 @@
 package dev.eknath.dhanika.ui.entry
 
+import dev.eknath.dhanika.designsystem.ChipRow
 import dev.eknath.dhanika.ui.vector
 import dev.eknath.dhanika.data.CategoryIcon
 import dev.eknath.dhanika.ui.RowsSheet
 import dev.eknath.components.SheetFor
 import dev.eknath.components.InkChip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -100,7 +100,7 @@ fun EntryDetail(id: Long, onEdit: () -> Unit, onCopy: () -> Unit, onOpen: (Long)
                     MaterialTheme.typography.displayLarge.forMoney().copy(color = entry.kind.color ?: MaterialTheme.colorScheme.onBackground),
                 )
                 if (entry.note.isNotEmpty()) Text(entry.note, style = MaterialTheme.typography.titleLarge)
-                if (entry.tags.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                if (entry.tags.isNotEmpty()) ChipRow {
                     entry.tags.forEach { InkChip(false, it, { tag = it }, icon = CategoryIcon.Tag.vector, role = Role.Button) }
                 }
                 Panel {

@@ -45,8 +45,13 @@ import org.jetbrains.compose.resources.stringArrayResource
 
 private const val DAY = "day"
 
-/** Each day as a card of its own, with a strip on top that names it. With [showsMonth] for lists longer than a month. Goes with [PinnedDay]. */
-fun LazyListScope.days(groups: List<DayGroup>, showsMonth: Boolean, row: @Composable (EntryRow) -> Unit) = groups.forEach { group ->
+/** Each day as a card of its own, with a strip on top that names it. [showsMonth] is for when the part above doesn't say the month. Goes with [PinnedDay]. */
+fun LazyListScope.days(parts: List<Part>, showsMonth: Boolean, row: @Composable (EntryRow) -> Unit) = parts.forEach { part ->
+    item(key = part.key, contentType = PART) { PartHeader(part) }
+    days(part.groups, showsMonth, row)
+}
+
+private fun LazyListScope.days(groups: List<DayGroup>, showsMonth: Boolean, row: @Composable (EntryRow) -> Unit) = groups.forEach { group ->
     item(key = "day-${group.day}", contentType = DAY) { DayHeader(group, showsMonth) }
     itemsIndexed(group.rows, key = { _, it -> it.entry.id }, contentType = { _, _ -> "entry" }) { index, it ->
         val last = index == group.rows.lastIndex
@@ -60,13 +65,17 @@ fun LazyListScope.days(groups: List<DayGroup>, showsMonth: Boolean, row: @Compos
 
 private val square = CornerSize(0.dp)
 
-/** The day that is being scrolled through, on top of the list. */
+/** The part and the day that are being scrolled through, on top of the list. */
 @Composable
-fun PinnedDay(state: LazyListState, groups: List<DayGroup>, showsMonth: Boolean) {
-    val parts = remember(groups) {
-        buildMap<Any, DayGroup> { groups.forEach { group -> put("day-${group.day}", group); group.rows.forEach { put(it.entry.id, group) } } }
+fun PinnedDay(state: LazyListState, parts: List<Part>, showsMonth: Boolean) {
+    val days = remember(parts) {
+        buildMap<Any, DayGroup> { parts.flatMap { it.groups }.forEach { group -> put("day-${group.day}", group); group.rows.forEach { put(it.entry.id, group) } } }
     }
-    PinnedHeader(state, parts, DAY) { DayHeader(it, showsMonth) }
+    val larger = remember(parts) {
+        buildMap<Any, Part> { parts.forEach { part -> put(part.key, part); part.groups.forEach { group -> put("day-${group.day}", part); group.rows.forEach { put(it.entry.id, part) } } } }
+    }
+    PinnedHeader(state, days, setOf(DAY, PART), below = PART_HEIGHT) { DayHeader(it, showsMonth) }
+    PinnedHeader(state, larger, setOf(PART)) { PartHeader(it) }
 }
 
 /** The strip on top of a day. What the day adds up to is only there when it says more than the single row below. */

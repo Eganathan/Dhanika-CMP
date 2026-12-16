@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.designsystem
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -255,3 +257,14 @@ fun Page(modifier: Modifier = Modifier, maxWidth: Int = 720, content: @Composabl
         Column(Modifier.widthIn(max = maxWidth.dp).fillMaxSize().padding(horizontal = Space.l), content = content)
     }
 }
+
+/** One line of chips that scrolls sideways. It goes through the margins of a [Page], so a chip leaves at the edge of the screen and isn't cut off before it. */
+@Composable
+fun ChipRow(content: @Composable RowScope.() -> Unit) = Row(
+    Modifier.layout { measurable, constraints ->
+        val margin = Space.l.roundToPx()
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth + 2 * margin))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-margin, 0) }
+    }.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Space.l),
+    horizontalArrangement = Arrangement.spacedBy(Space.s), content = content,
+)

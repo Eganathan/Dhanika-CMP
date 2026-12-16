@@ -1,18 +1,19 @@
 package dev.eknath.dhanika.ui.accounts
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import dev.eknath.dhanika.ui.transactions.ListFilter
+import dev.eknath.dhanika.ui.transactions.TransactionList
+import dev.eknath.dhanika.ui.transactions.PeriodSheet
+import dev.eknath.dhanika.ui.transactions.FilterChip
+import androidx.compose.runtime.remember
 import dev.eknath.dhanika.util.Period
 import dev.eknath.dhanika.ui.periodName
 import dev.eknath.dhanika.designsystem.PairBars
 import dev.eknath.dhanika.designsystem.BarPair
 import dev.eknath.dhanika.data.EntryKind
 import androidx.compose.runtime.mutableIntStateOf
-import dev.eknath.dhanika.ui.transactions.days
-import dev.eknath.dhanika.ui.transactions.PinnedDay
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.lazy.rememberLazyListState
-import dev.eknath.dhanika.ui.transactions.byDay
-import dev.eknath.components.Scene
-import dev.eknath.dhanika.ui.EntryItem
 import dev.eknath.state.compose.submit
 import dev.eknath.dhanika.ui.BalanceSheet
 import dev.eknath.dhanika.ui.BalanceForm
@@ -23,11 +24,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +49,6 @@ import dev.eknath.dhanika.data.Payout
 import dev.eknath.dhanika.data.depositPlan
 import dev.eknath.dhanika.data.loanPlan
 import dev.eknath.dhanika.designsystem.AppIcons
-import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.Panel
@@ -87,7 +85,6 @@ fun monthFlows(account: Long, rows: List<EntryRow>, now: Period): List<MonthFlow
 }
 
 data class AccountData(val balance: AccountBalance, val rows: List<EntryRow>, val now: Period) {
-    val days = byDay(rows)
     val months = monthFlows(balance.account.id, rows, now)
 }
 
@@ -117,9 +114,20 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
                 onBack = onClose,
                 actions = { TextButton({ actions.onForm(id) }) { Text(stringResource(Res.string.edit)) } },
             )
-            val list = rememberLazyListState()
-            Box {
-                LazyColumn(state = list, contentPadding = PaddingValues(bottom = Space.xl)) {
+            var search by rememberSaveable { mutableStateOf("") }
+            var kind by rememberSaveable { mutableStateOf<EntryKind?>(null) }
+            var time by rememberSaveable { mutableStateOf("") } // a Period as text, or empty for all of it
+            var picksTime by rememberSaveable { mutableStateOf(false) }
+            val period = if (time.isEmpty()) null else Period.parse(time, data.now.startsOn)
+            val rows = remember(data.rows, period) { if (period == null) data.rows else data.rows.filter { it.entry.day in period.firstDay..period.lastDay } }
+            TransactionList(
+                rows, ListFilter(search, kind), { search = it.search; kind = it.kind }, period, data.now.startsOn, onOpen = actions.onEntry, inAccount = id, narrowed = period != null,
+                emptyTitle = if (period == null) stringResource(Res.string.account_empty) else stringResource(Res.string.month_empty, periodName(period)), emptyText = "",
+                button = {
+                    IconButton({ picksTime = true }) { Icon(AppIcons.Date, stringResource(Res.string.pick_period), tint = if (period == null) LocalContentColor.current else MaterialTheme.colorScheme.primary) }
+                },
+                chips = { if (period != null) FilterChip(periodName(period)) { time = "" } },
+                above = {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
                             Text(
@@ -144,11 +152,9 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
                         }
                     }
                     item { SectionTitle(stringResource(Res.string.transactions), Modifier.padding(top = Space.xl)) }
-                    if (data.rows.isEmpty()) item { EmptyMessage(stringResource(Res.string.account_empty), "", scene = Scene.Receipt) }
-                    days(data.days, showsMonth = true) { EntryItem(it, showDay = false, inAccount = id) { actions.onEntry(it.entry.id) } }
-                }
-                PinnedDay(list, data.days, showsMonth = true)
-            }
+                },
+            )
+            SheetWhile(picksTime) { PeriodSheet(period ?: data.now, onPick = { picksTime = false; time = it.toString() }, onClose = { picksTime = false }) }
         }
         SheetWhile(corrects) {
             BalanceSheet(balance, onSave = { model.correct(balance, it) }, onClose = { corrects = false })

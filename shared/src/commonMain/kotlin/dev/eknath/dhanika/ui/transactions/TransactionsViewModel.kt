@@ -24,14 +24,11 @@ data class DayGroup(val day: LocalDate, val rows: List<EntryRow>) {
     val earnedMinor: Long = rows.total(EntryKind.Income)
 }
 
-/** [filtered] tells "nothing matches" from "nothing in this time". */
-data class EntryList(val groups: List<DayGroup>, val filtered: Boolean)
+/** What someone looks for in a list. */
+data class ListFilter(val search: String = "", val kind: EntryKind? = null)
 
-/**
- * [account] is the one everything is about, or null for all. What can't do anything yet isn't shown: with [noneYet], because nothing was
- * ever recorded, neither filters nor times; with [emptyTime] nothing to search in that time.
- */
-data class TransactionsData(val list: EntryList, val account: Long?, val noneYet: Boolean = false, val emptyTime: Boolean = false)
+/** [account] is the one everything is about, or null for all. With [noneYet], because nothing was ever recorded, there are no filters and no times. */
+data class TransactionsData(val rows: List<EntryRow>, val account: Long?, val noneYet: Boolean = false)
 
 /** Entries from or to [account]. */
 fun List<EntryRow>.of(account: Long?) = if (account == null) this else filter { it.entry.accountId == account || it.entry.toAccountId == account }
@@ -40,13 +37,12 @@ private fun List<EntryRow>.total(kind: EntryKind) = filter { it.entry.kind == ki
 
 fun byDay(rows: List<EntryRow>): List<DayGroup> = rows.groupBy { it.entry.day }.map { (day, list) -> DayGroup(day, list) }
 
-fun entryList(rows: List<EntryRow>, search: String, kind: EntryKind?, inAccount: Boolean = false): EntryList {
-    val word = search.trim()
-    val shown = rows.filter { row ->
-        (kind == null || row.entry.kind == kind) && (word.isEmpty() ||
+fun List<EntryRow>.matching(filter: ListFilter): List<EntryRow> {
+    val word = filter.search.trim()
+    return filter { row ->
+        (filter.kind == null || row.entry.kind == filter.kind) && (word.isEmpty() ||
             (listOfNotNull(row.entry.note, row.categoryName, row.accountName, row.toAccountName) + row.entry.tags).any { it.contains(word, ignoreCase = true) })
     }
-    return EntryList(byDay(shown), word.isNotEmpty() || kind != null || inAccount)
 }
 
 /** The time shown and the filters survive rotation and the app being closed by the system. */
@@ -59,13 +55,9 @@ class TransactionsViewModel(ledger: Ledger, accounts: AccountFilter, private val
     val kind = kindName.map { name -> EntryKind.entries.find { it.name == name } }
 
     val state: StateFlow<ContentState<TransactionsData>> =
-        combine(period.flatMapLatest(ledger::entries), search, kind, accounts.chosen, ledger.hasEntries) { all, search, kind, account, any ->
-            val rows = all.of(account?.id)
-            TransactionsData(entryList(rows, search, kind, account != null), account?.id, noneYet = !any, emptyTime = all.isEmpty())
-        }
+        combine(period.flatMapLatest(ledger::entries), accounts.chosen, ledger.hasEntries) { all, account, any -> TransactionsData(all.of(account?.id), account?.id, noneYet = !any) }
             .asContent().stateFor(viewModelScope)
 
     fun show(period: Period) { saved["period"] = period.toString() }
-    fun search(text: String) { saved["search"] = text }
-    fun show(kind: EntryKind?) { saved["kind"] = kind?.name.orEmpty() }
+    fun find(filter: ListFilter) { saved["search"] = filter.search; saved["kind"] = filter.kind?.name.orEmpty() }
 }
