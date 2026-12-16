@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.designsystem
 
+import dev.eknath.components.KitStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -68,4 +70,10 @@ internal fun Palette.toScheme(dark: Boolean): ColorScheme = (if (dark) darkColor
     surfaceContainerHigh = panel, surfaceContainerHighest = raised,
     error = bad, onError = onBad, outline = quietInk, outlineVariant = line,
     inverseSurface = ink, inverseOnSurface = paper, inversePrimary = accentSoft,
+)
+
+/** The same colours for our own components. */
+internal fun Palette.toKit(label: TextStyle) = KitStyle(
+    page = paper, surface = panel, raised = raised, ink = ink, quietInk = quietInk, line = line,
+    accent = accent, onAccent = onAccent, soft = accentSoft, onSoft = onAccentSoft, label = label,
 )

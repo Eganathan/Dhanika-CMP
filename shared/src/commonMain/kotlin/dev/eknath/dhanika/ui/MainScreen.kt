@@ -1,5 +1,11 @@
 package dev.eknath.dhanika.ui
 
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import dev.eknath.components.tracksTouch
+import dev.eknath.components.LastTouch
+import dev.eknath.components.InkReveal
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarDuration
@@ -90,6 +96,8 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
     val asked by FormRequest.pending.collectAsStateWithLifecycle()
     var untouchedForm by remember { mutableStateOf<String?>(null) }
     val destination = current?.destination
+    val motion = rememberScreenMotion()
+    val touch = remember { LastTouch() }
 
     /** Opens a new form on top. A form with changes stays below it, and Back returns to it. */
     fun openNew(form: EntryRoute) {
@@ -133,7 +141,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
         LocalCurrency provides preferences.currency,
         LocalMessages provides remember { Messages(host, scope) },
     ) {
-        AppFrame(
+        Box(Modifier.fillMaxSize().tracksTouch(touch)) { AppFrame(
             places = places,
             showPlaces = places.any { it.selected } || LocalWindowWidth.current != WindowWidth.Compact,
             appName = stringResource(Res.string.app_name),
@@ -142,7 +150,11 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
             onAdd = { if (addsAccount) nav.navigate(AccountFormRoute()) else openNew(EntryRoute()) },
             messages = host,
         ) {
-            NavHost(nav, startDestination = HomeRoute) {
+            NavHost(
+                nav, startDestination = HomeRoute,
+                enterTransition = { motion.enter(this, back = false) }, exitTransition = { motion.exit(this, back = false) },
+                popEnterTransition = { motion.enter(this, back = true) }, popExitTransition = { motion.exit(this, back = true) },
+            ) {
                 composable<HomeRoute> {
                     HomeScreen(
                         onAdd = { nav.navigate(EntryRoute()) },
@@ -158,7 +170,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                     AccountsScreen(preferences.safetyMonths, app::coverMonths, actions, onOpen = { nav.navigate(AccountRoute(it)) })
                 }
                 composable<AccountRoute> { AccountScreen(it.toRoute<AccountRoute>().id, actions, onClose = { nav.navigateUp() }) }
-                composable<AccountFormRoute> { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) }
+                composable<AccountFormRoute> { InkReveal(touch) { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) } }
                 composable<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
                 composable<SettingsRoute> {
                     SettingsScreen(preferences, app, onBack = nav::navigateUp, onCategories = { nav.navigate(CategoriesRoute) }, onWidgets = { nav.navigate(WidgetsRoute) })
@@ -166,13 +178,13 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 composable<WidgetsRoute> { WidgetsScreen(onBack = { nav.navigateUp() }, onEdit = { nav.navigate(WidgetEditorRoute(it)) }) }
                 composable<WidgetEditorRoute> { WidgetEditorScreen(it.toRoute<WidgetEditorRoute>().id, onClose = { nav.navigateUp() }) }
                 composable<EntryRoute> { entry ->
-                    EntryScreen(
+                    InkReveal(touch) { EntryScreen(
                         entry.toRoute<EntryRoute>(), onClose = { nav.navigateUp() },
                         onChanged = { changed -> if (!changed) untouchedForm = entry.id else if (untouchedForm == entry.id) untouchedForm = null },
-                    )
+                    ) }
                 }
             }
-        }
+        } }
     }
 }
 

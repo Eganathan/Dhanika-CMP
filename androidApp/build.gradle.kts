@@ -43,6 +43,12 @@ android {
         release {
             isMinifyEnabled = false
         }
+        // The speed of a release, installable with the debug key: for judging how smooth the app is.
+        create("fast") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

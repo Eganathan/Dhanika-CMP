@@ -1,32 +1,43 @@
 package dev.eknath.dhanika.designsystem
 
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.ui.unit.Dp
+import androidx.compose.material3.FabPosition
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Alignment
+import dev.eknath.components.SideDock
+import dev.eknath.components.PressButton
+import dev.eknath.components.DockItem
+import dev.eknath.components.Dock
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -38,7 +49,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /** How much room the window has. Never ask which device it is: windows are split and resized. */
 enum class WindowWidth { Compact, Medium, Expanded }
@@ -57,6 +67,9 @@ fun MeasureWindow(content: @Composable () -> Unit) {
     }
 }
 
+/** The space a main screen's list leaves at its end, so its last line can be scrolled clear of what floats over it. */
+val bottomRoom: Dp @Composable get() = if (LocalWindowWidth.current == WindowWidth.Compact) 176.dp else Space.xl
+
 class Place(val label: String, val icon: ImageVector, val selected: Boolean, val onClick: () -> Unit)
 
 /** A bottom bar, a rail or a sidebar around [content], by window width. */
@@ -72,62 +85,38 @@ fun AppFrame(
     content: @Composable () -> Unit,
 ) {
     val width = LocalWindowWidth.current
+    val docked = places.map { DockItem(it.label, it.icon, it.selected, it.onClick) }
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    val floats = showPlaces && width == WindowWidth.Compact && !typing
     Scaffold(
         snackbarHost = { SnackbarHost(messages) },
         contentWindowInsets = WindowInsets.safeDrawing,
+        floatingActionButtonPosition = FabPosition.Center,
+        // Both float over the page, so it keeps its size while they come and go. Lists leave [bottomRoom] for them.
         floatingActionButton = {
-            if (showPlaces && width == WindowWidth.Compact) {
-                ExtendedFloatingActionButton(
-                    onClick = onAdd,
-                    icon = { Icon(addIcon, addLabel) }, // named here: Material hides the text from screen readers
-                    text = { Text(addLabel) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
-        },
-        bottomBar = {
-            if (showPlaces && width == WindowWidth.Compact) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    places.forEach {
-                        NavigationBarItem(it.selected, it.onClick, icon = { Icon(it.icon, null) }, label = {
-                            // Shrinks in place of being cut off when someone uses very large text.
-                            Text(it.label, maxLines = 1, autoSize = TextAutoSize.StepBased(6.sp, 12.sp))
-                        })
-                    }
+            if (width == WindowWidth.Compact) Column(Modifier.padding(horizontal = Space.m), Arrangement.spacedBy(Space.m), Alignment.End) {
+                AnimatedVisibility(floats, enter = scaleIn(spring(dampingRatio = 0.6f, stiffness = 400f)) + fadeIn(), exit = scaleOut() + fadeOut()) {
+                    AnimatedContent(addLabel, transitionSpec = { fadeIn() togetherWith fadeOut() }) { PressButton(it, onAdd, icon = addIcon) }
                 }
+                AnimatedVisibility(floats, enter = slideInVertically { it * 2 } + fadeIn(), exit = slideOutVertically { it * 2 } + fadeOut()) { Dock(docked) }
             }
         },
     ) { insets ->
         Row(Modifier.fillMaxSize().padding(insets)) {
             if (showPlaces && width == WindowWidth.Medium) {
-                NavigationRail(
-                    modifier = Modifier.widthIn(min = 104.dp),
-                    containerColor = MaterialTheme.colorScheme.background,
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                    header = { FloatingActionButton(onAdd, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(addIcon, addLabel) } },
-                ) {
-                    Spacer(Modifier.height(Space.l))
-                    places.forEach {
-                        NavigationRailItem(it.selected, it.onClick, icon = { Icon(it.icon, null) }, label = { Text(it.label) })
-                    }
+                Column(Modifier.width(104.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(Space.s), Arrangement.spacedBy(Space.l), Alignment.CenterHorizontally) {
+                    PressButton(onAdd) { color -> Icon(addIcon, addLabel, tint = color) }
+                    SideDock(docked)
                 }
                 VerticalDivider()
             }
             if (showPlaces && width == WindowWidth.Expanded) {
                 Column(Modifier.width(232.dp).fillMaxHeight().padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text(appName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(Space.m))
-                    ExtendedFloatingActionButton(
-                        onClick = onAdd,
-                        icon = { Icon(addIcon, addLabel) }, // named here: Material hides the text from screen readers
-                        text = { Text(addLabel) },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.padding(vertical = Space.m),
-                    )
-                    places.forEach {
-                        NavigationDrawerItem(label = { Text(it.label) }, selected = it.selected, onClick = it.onClick, icon = { Icon(it.icon, null) })
-                    }
+                    PressButton(addLabel, onAdd, Modifier.fillMaxWidth().padding(vertical = Space.m), icon = addIcon)
+                    SideDock(docked, beside = true)
                 }
                 VerticalDivider()
             }

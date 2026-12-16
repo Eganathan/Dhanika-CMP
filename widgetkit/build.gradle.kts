@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 // The widget library. It must never depend on Dhanika: it moves to its own repository later.
 plugins {
@@ -17,6 +18,7 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
+    @OptIn(ExperimentalWasmDsl::class) wasmJs { browser() }
     android {
         namespace = "dev.eknath.widgetkit"
         compileSdk { version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt() } }

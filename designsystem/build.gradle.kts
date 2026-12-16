@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 // Look and shared components. It knows nothing about money or Dhanika screens.
 plugins {
@@ -14,6 +15,7 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
+    @OptIn(ExperimentalWasmDsl::class) wasmJs { browser() }
     android {
         namespace = "dev.eknath.dhanika.designsystem"
         compileSdk { version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt() } }
@@ -24,6 +26,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(projects.components)
             api(libs.compose.runtime)
             api(libs.compose.foundation)
             api(libs.compose.material3)

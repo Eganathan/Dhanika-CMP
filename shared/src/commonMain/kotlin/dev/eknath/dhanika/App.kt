@@ -15,7 +15,7 @@ import dev.eknath.dhanika.data.Preferences
 import dev.eknath.dhanika.data.ThemeChoice
 import dev.eknath.dhanika.designsystem.DhanikaTheme
 import dev.eknath.dhanika.designsystem.MeasureWindow
-import dev.eknath.dhanika.state.ContentState
+import dev.eknath.state.ContentState
 import dev.eknath.dhanika.ui.AppViewModel
 import dev.eknath.dhanika.ui.LoadFailed
 import dev.eknath.dhanika.ui.MainScreen

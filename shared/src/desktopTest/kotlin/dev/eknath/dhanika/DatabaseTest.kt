@@ -1,6 +1,7 @@
 package dev.eknath.dhanika
 
 import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dev.eknath.dhanika.data.Account
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.Category
@@ -11,12 +12,16 @@ import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.WidgetStore
 import dev.eknath.dhanika.data.open
 import dev.eknath.dhanika.data.AccountType
-import dev.eknath.dhanika.state.Answer
-import dev.eknath.dhanika.state.ContentState
+import dev.eknath.state.Answer
+import dev.eknath.state.ContentState
 import dev.eknath.dhanika.ui.AccountFilter
 import dev.eknath.dhanika.ui.EntryRoute
+import dev.eknath.dhanika.ui.accounts.AccountField
+import dev.eknath.dhanika.ui.accounts.AccountForm
+import dev.eknath.dhanika.ui.categories.CategoryField
+import dev.eknath.dhanika.ui.categories.CategoryForm
 import dev.eknath.dhanika.ui.entry.EntryField
-import dev.eknath.dhanika.ui.entry.EntryForm
+import dev.eknath.dhanika.ui.entry.EntryData
 import dev.eknath.dhanika.ui.entry.EntryViewModel
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.flow.filterIsInstance
@@ -41,7 +46,7 @@ class DatabaseTest {
 
     private fun ledger(): Ledger {
         open?.close()
-        return Room.databaseBuilder<AppDatabase>(file.absolutePath).open().also { open = it }.let { Ledger(it.ledger()) }
+        return Room.databaseBuilder<AppDatabase>(file.absolutePath).setDriver(BundledSQLiteDriver()).open().also { open = it }.let { Ledger(it.ledger()) }
     }
 
     @AfterTest fun clean() {
@@ -108,12 +113,25 @@ class DatabaseTest {
         ledger.save(Account(2, "Bank", AccountType.Bank)); ledger.save(Account(3, "Card", AccountType.Card))
         val filter = AccountFilter(ledger)
         suspend fun startsIn(route: EntryRoute) = EntryViewModel(route, ledger, filter, SavedStateHandle()).state
-            .filterIsInstance<ContentState.Content<EntryForm>>().first().data.handler.state.value[EntryField.Account]
+            .filterIsInstance<ContentState.Content<EntryData>>().first().data.form.state.value[EntryField.Account]
         assertEquals("1", startsIn(EntryRoute()))
         filter.choose(2)
         assertEquals("2", startsIn(EntryRoute()))
         assertEquals("3", startsIn(EntryRoute(account = 3)))
         assertEquals("1", startsIn(EntryRoute(to = 2))) // never from an account to itself
+    }
+
+    @Test fun anAccountAddedFromATransactionIsPickedInIt() = runBlocking {
+        val ledger = ledger()
+        val model = EntryViewModel(EntryRoute(), ledger, AccountFilter(ledger), SavedStateHandle())
+        val form = model.state.filterIsInstance<ContentState.Content<EntryData>>().first().data.form
+        model.addAccount(form, EntryField.Account, AccountForm().apply { change(AccountField.Name, "Wallet") })
+        val picked = form.state.first { it[EntryField.Account] != "1" }[EntryField.Account].toLong()
+        assertEquals("Wallet", ledger.accounts.first().single { it.id == picked }.name)
+        model.state.filterIsInstance<ContentState.Content<EntryData>>().first { data -> data.data.accounts.any { it.account.id == picked } } // and it is offered
+        model.addCategory(form, CategoryForm(null, EntryKind.Expense).apply { change(CategoryField.Name, "Pets") })
+        val category = form.state.first { it[EntryField.Category].isNotEmpty() }[EntryField.Category].toLong()
+        assertEquals("Pets", ledger.categories.first().single { it.id == category }.name)
     }
 
     @Test fun anArchivedCategoryStaysWhereItWasUsed() = runBlocking {

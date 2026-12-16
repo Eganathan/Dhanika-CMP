@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.settings
 
+import dev.eknath.components.InkChip
+import dev.eknath.components.SheetWhile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -7,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -60,7 +61,7 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Un
                 SectionTitle(stringResource(Res.string.theme))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                     listOf(ThemeChoice.System to Res.string.theme_system, ThemeChoice.Light to Res.string.theme_light, ThemeChoice.Dark to Res.string.theme_dark).forEach { (value, label) ->
-                        FilterChip(preferences.theme == value, { app.choose(value, fail) }, label = { Text(stringResource(label)) })
+                        InkChip(preferences.theme == value, stringResource(label), { app.choose(value, fail) })
                     }
                 }
             }
@@ -72,7 +73,7 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Un
             }
         }
     }
-    if (asksToDelete) {
+    SheetWhile(asksToDelete) {
         ConfirmDialog(
             stringResource(Res.string.start_again_title), stringResource(Res.string.start_again_text),
             stringResource(Res.string.start_again), stringResource(Res.string.cancel),
@@ -92,8 +93,8 @@ private fun ShortcutChoice(chosen: Long?, app: AppViewModel, fail: () -> Unit) {
         Text(stringResource(Res.string.shortcuts_pay), style = MaterialTheme.typography.bodyMedium)
         val current = chosen?.takeIf { id -> accounts.any { it.id == id } }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            FilterChip(current == null, { app.nameInShortcut(null, fail) }, label = { Text(stringResource(Res.string.none)) })
-            accounts.forEach { FilterChip(current == it.id, { app.nameInShortcut(it.id, fail) }, label = { Text(it.name) }) }
+            InkChip(current == null, stringResource(Res.string.none), { app.nameInShortcut(null, fail) })
+            accounts.forEach { InkChip(current == it.id, it.name, { app.nameInShortcut(it.id, fail) }) }
         }
         Text(stringResource(Res.string.shortcuts_private), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -102,10 +103,10 @@ private fun ShortcutChoice(chosen: Long?, app: AppViewModel, fail: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CurrencyChoice(chosen: Currency, onChoose: (Currency) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Currency.entries.forEach {
             val label = if (it.symbol.startsWith(it.name)) it.name else "${it.symbol} ${it.name}"
-            FilterChip(chosen == it, { onChoose(it) }, label = { Text(label) })
+            InkChip(chosen == it, label, { onChoose(it) })
         }
     }
 }

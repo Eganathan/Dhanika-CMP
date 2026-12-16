@@ -1,5 +1,11 @@
 package dev.eknath.dhanika.ui.budget
 
+import dev.eknath.state.compose.submit
+import dev.eknath.dhanika.ui.LimitForm
+import dev.eknath.dhanika.ui.LimitSheet
+import dev.eknath.dhanika.designsystem.bottomRoom
+import dev.eknath.components.SheetFor
+import dev.eknath.components.PressButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,15 +55,12 @@ import dev.eknath.dhanika.designsystem.Slice
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.designsystem.WindowWidth
 import dev.eknath.dhanika.designsystem.forMoney
-import dev.eknath.dhanika.state.asContent
-import dev.eknath.dhanika.state.stateFor
+import dev.eknath.state.asContent
+import dev.eknath.state.stateFor
 import dev.eknath.dhanika.ui.ContentHost
-import dev.eknath.dhanika.ui.LimitDialog
 import dev.eknath.dhanika.ui.dotColor
 import dev.eknath.dhanika.ui.money
 import dev.eknath.dhanika.ui.monthName
-import dev.eknath.dhanika.ui.rememberFail
-import dev.eknath.dhanika.ui.write
 import dev.eknath.dhanika.util.currentDay
 import dhanika.shared.generated.resources.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -80,8 +82,8 @@ class BudgetViewModel(private val ledger: Ledger) : ViewModel() {
         combine(ledger.summary(day.yearMonth), ledger.spending(day.yearMonth)) { month, categories -> BudgetData(day, month, categories) }
     }.asContent().stateFor(viewModelScope)
 
-    fun setTotal(limitMinor: Long?, onFail: () -> Unit) = write(onFail) { ledger.change { it.copy(monthlyLimitMinor = limitMinor) } }
-    fun setCategory(id: Long, limitMinor: Long?, onFail: () -> Unit) = write(onFail) { ledger.setCategoryLimit(id, limitMinor) }
+    /** The limit of a category, or of everything for [TOTAL]. */
+    fun save(form: LimitForm, id: Long) = submit(form) { limit -> if (id == TOTAL) ledger.change { it.copy(monthlyLimitMinor = limit) } else ledger.setCategoryLimit(id, limit) }
 }
 
 private const val TOTAL = 0L
@@ -91,7 +93,6 @@ fun BudgetScreen() {
     val model = koinViewModel<BudgetViewModel>()
     val state by model.state.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf<Long?>(null) } // a category, or TOTAL
-    val fail = rememberFail()
     val wide = LocalWindowWidth.current == WindowWidth.Expanded
     Page(maxWidth = if (wide) 1080 else 640) {
         ScreenTitle(stringResource(Res.string.budget))
@@ -101,7 +102,7 @@ fun BudgetScreen() {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.xxl)) {
                 if (wide) Box(Modifier.weight(1f).padding(top = Space.xl)) { MonthRing(data) { editing = TOTAL } }
                 LazyVerticalGrid(
-                    GridCells.Adaptive(150.dp), Modifier.weight(1.2f), contentPadding = PaddingValues(bottom = 96.dp),
+                    GridCells.Adaptive(150.dp), Modifier.weight(1.2f), contentPadding = PaddingValues(bottom = bottomRoom),
                     verticalArrangement = Arrangement.spacedBy(Space.m), horizontalArrangement = Arrangement.spacedBy(Space.m),
                 ) {
                     if (!wide) item(span = full) { MonthRing(data) { editing = TOTAL } }
@@ -119,12 +120,13 @@ fun BudgetScreen() {
                     }
                 }
             }
-            editing?.let { id ->
+            SheetFor(editing) { id ->
                 val category = data.categories.find { it.id == id }
-                LimitDialog(
+                LimitSheet(
                     title = category?.name ?: stringResource(Res.string.monthly_limit),
                     current = if (id == TOTAL) data.month.limitMinor else category?.limitMinor,
-                    onSave = { if (id == TOTAL) model.setTotal(it, fail) else model.setCategory(id, it, fail) },
+                    key = id,
+                    onSave = { model.save(it, id) },
                     onClose = { editing = null },
                 )
             }
@@ -157,7 +159,7 @@ private fun MonthRing(data: BudgetData, onChange: () -> Unit) {
         val limit = month.limitMinor
         if (limit == null) {
             Text(stringResource(Res.string.limit_hint), style = MaterialTheme.typography.bodyMedium, color = quiet, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 320.dp))
-            FilledTonalButton(onChange) { Text(stringResource(Res.string.set_limit)) }
+            PressButton(stringResource(Res.string.set_limit), onChange)
         } else {
             Text(stringResource(Res.string.spent_of, money(month.spentMinor), money(limit)), style = MaterialTheme.typography.titleMedium)
             val days = month.daysLeft(data.day)

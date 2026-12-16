@@ -1,0 +1,74 @@
+package dev.eknath.dhanika.ui
+
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
+
+typealias ScreenChange = AnimatedContentTransitionScope<NavBackStackEntry>
+
+/**
+ * How screens follow each other, so that movement says where you are going:
+ * main places move sideways in the order of the bar, details come in from the side, and a form spreads from where it was
+ * pressed (InkReveal) while the page below steps back.
+ */
+class ScreenMotion(private val step: Int, private val forward: Int) {
+    private val places = listOf(HomeRoute::class, TransactionsRoute::class, BudgetRoute::class, AccountsRoute::class)
+
+    private fun NavBackStackEntry.place() = places.indexOfFirst { destination.hasRoute(it) }
+    private fun NavBackStackEntry.isForm() = destination.hasRoute<EntryRoute>() || destination.hasRoute<AccountFormRoute>()
+
+    /** 1 towards the next screen, -1 back. Between main places it follows the bar, also for Back. */
+    private fun ScreenChange.way(back: Boolean): Int {
+        val from = initialState.place()
+        val to = targetState.place()
+        val next = if (from >= 0 && to >= 0) to > from else !back
+        return if (next) forward else -forward
+    }
+
+    fun enter(change: ScreenChange, back: Boolean): EnterTransition = with(change) {
+        when {
+            targetState.isForm() -> EnterTransition.None // InkReveal draws it
+            initialState.isForm() -> scaleIn(tween(TIME, easing = FastOutSlowInEasing), 0.94f) + fadeIn(tween(TIME), 0.4f)
+            else -> way(back).let { way -> slideInHorizontally(tween(TIME, easing = FastOutSlowInEasing)) { travel(it) * way } + fadeIn(tween(TIME)) }
+        }
+    }
+
+    fun exit(change: ScreenChange, back: Boolean): ExitTransition = with(change) {
+        when {
+            initialState.isForm() -> fadeOut(tween(TIME), 0.99f) // stays while InkReveal draws it back
+            targetState.isForm() -> scaleOut(tween(FORM_TIME, easing = FastOutSlowInEasing), 0.94f) + fadeOut(tween(FORM_TIME), 0.4f)
+            else -> way(back).let { way -> slideOutHorizontally(tween(TIME, easing = FastOutSlowInEasing)) { -travel(it) * way } + fadeOut(tween(TIME / 2)) }
+        }
+    }
+
+    /** A part of a phone's width, but never a long way across a large window. */
+    private fun travel(width: Int) = minOf(width / 3, step)
+
+    private companion object {
+        const val TIME = 340
+        const val FORM_TIME = 480
+    }
+}
+
+@Composable
+fun rememberScreenMotion(): ScreenMotion {
+    val step = with(LocalDensity.current) { 120.dp.roundToPx() }
+    val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    return remember(step, forward) { ScreenMotion(step, forward) }
+}

@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.designsystem
 
+import dev.eknath.components.KitTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -26,9 +27,11 @@ object Space {
 
 @Composable
 fun DhanikaTheme(dark: Boolean, content: @Composable () -> Unit) {
+    val palette = if (dark) Palette.Dark else Palette.Light
+    val type = typography()
     MaterialTheme(
-        colorScheme = (if (dark) Palette.Dark else Palette.Light).toScheme(dark),
-        typography = typography(),
+        colorScheme = palette.toScheme(dark),
+        typography = type,
         shapes = Shapes(
             extraSmall = RoundedCornerShape(8.dp),
             small = RoundedCornerShape(10.dp),
@@ -36,7 +39,7 @@ fun DhanikaTheme(dark: Boolean, content: @Composable () -> Unit) {
             large = RoundedCornerShape(20.dp),
             extraLarge = RoundedCornerShape(28.dp),
         ),
-        content = content,
+        content = { KitTheme(palette.toKit(type.labelLarge), content) },
     )
 }
 

@@ -1,18 +1,21 @@
 package dev.eknath.dhanika.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import dhanika.shared.generated.resources.chosen
+import dhanika.shared.generated.resources.pick_account
+import dev.eknath.dhanika.ui.accounts.label
+import dev.eknath.dhanika.designsystem.ListRow
+import androidx.compose.foundation.layout.Column
+import dev.eknath.components.SheetWhile
+import dev.eknath.components.Sheet
+import androidx.compose.ui.semantics.Role
+import dev.eknath.components.InkChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.eknath.dhanika.data.Account
 import dev.eknath.dhanika.data.Ledger
@@ -44,19 +47,17 @@ fun AccountFilterChip(modifier: Modifier = Modifier) {
     val chosen by filter.chosen.collectAsStateWithLifecycle(null)
     var open by remember { mutableStateOf(false) }
     if (accounts.size < 2) return
-    Box(modifier) {
-        FilterChip(
-            chosen != null, { open = true },
-            label = { Text(chosen?.name ?: stringResource(Res.string.all_accounts), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            leadingIcon = { Icon(AppIcons.Accounts, null) }, trailingIcon = { Icon(AppIcons.Down, null) },
-        )
-        DropdownMenu(open, { open = false }) {
-            (listOf(null) + accounts).forEach { account ->
-                DropdownMenuItem(
-                    text = { Text(account?.name ?: stringResource(Res.string.all_accounts)) },
-                    trailingIcon = if (account?.id == chosen?.id) { { Icon(AppIcons.Check, null) } } else null,
-                    onClick = { filter.choose(account?.id); open = false },
-                )
+    InkChip(chosen != null, chosen?.name ?: stringResource(Res.string.all_accounts), { open = true }, modifier, trailing = AppIcons.Down, role = Role.DropdownList)
+    SheetWhile(open) {
+        Sheet({ open = false }) {
+            SheetTitle(stringResource(Res.string.pick_account))
+            Column {
+                (listOf(null) + accounts).forEach { account ->
+                    ListRow(
+                        account?.name ?: stringResource(Res.string.all_accounts), account?.let { stringResource(it.type.label) },
+                        selected = account?.id == chosen?.id, onClick = { filter.choose(account?.id); open = false },
+                    ) { if (account?.id == chosen?.id) Icon(AppIcons.Check, stringResource(Res.string.chosen)) }
+                }
             }
         }
     }
