@@ -32,4 +32,4 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-include(":androidApp", ":desktopApp", ":shared", ":designsystem", ":widgetkit", ":widgetkit-editor", ":shortcuts")
+include(":androidApp", ":desktopApp", ":shared", ":components", ":designsystem", ":widgetkit", ":widgetkit-editor", ":shortcuts")
