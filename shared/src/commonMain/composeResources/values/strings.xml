@@ -99,7 +99,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="your_data">Your data</string>
-    <string name="your_data_text">Everything stays on this device. There is no account and nothing is sent anywhere.</string>
+    <string name="your_data_text">Everything stays on this device. There is no account and nothing is sent anywhere. If you lose the device or clear it, only a backup brings it back.</string>
     <string name="start_again">Delete everything</string>
     <string name="start_again_title">Delete everything?</string>
     <string name="start_again_text">All transactions, accounts, categories and limits are deleted. This can't be undone.</string>
@@ -178,6 +178,7 @@
     <string name="starts">Starts</string>
     <string name="ends">Ends</string>
     <string name="pick_day">Pick a day</string>
+    <string name="pick_month">Pick a month</string>
     <string name="need_end">Pick an end after the start</string>
     <string name="monthly_in">Paid in each month</string>
     <string name="monthly_pay">Monthly payment</string>
@@ -230,6 +231,10 @@
     <string name="widget_month">Left this month</string>
     <string name="widget_spent">Spent this month</string>
     <string name="widget_over">Over this month</string>
+    <string name="widget_bar">Limit as a bar</string>
+    <string name="widget_per_day">Left to spend each day</string>
+    <string name="widget_pick">Pick a widget</string>
+    <string name="widget_use">Use this one</string>
     <string name="widget_recent">Last 3 transactions</string>
     <string name="widget_nothing_yet">Nothing here yet</string>
     <string name="widget_months_covered">%1$s months</string>
@@ -244,6 +249,66 @@
     <string name="shortcuts_pay">Add a shortcut to pay a card or loan</string>
     <string name="shortcuts_private">Its name shows to anyone who holds the icon.</string>
     <string name="none">None</string>
+
+    <string name="repeats">Repeating transactions</string>
+    <string name="repeats_text">Rent, salary and other things that come back</string>
+    <string name="repeats_empty">Nothing repeats yet</string>
+    <string name="repeats_empty_text">When you add a transaction, choose how often it repeats.</string>
+    <string name="repeat">Repeat</string>
+    <string name="repeat_never">Never</string>
+    <string name="repeat_week">Every week</string>
+    <string name="repeat_month">Every month</string>
+    <string name="repeat_quarter">Every 3 months</string>
+    <string name="repeat_year">Every year</string>
+    <string name="repeat_choose">Choose how often</string>
+    <string name="repeat_itself">Add it without asking</string>
+    <string name="repeat_itself_text">Otherwise Home asks you when the day comes.</string>
+    <string name="repeat_next">%1$s, next on %2$s</string>
+    <string name="repeat_day">Next time</string>
+    <string name="repeat_stop">Stop repeating</string>
+    <string name="repeat_stopped">It no longer repeats. What was recorded stays.</string>
+    <string name="due">Due now</string>
+    <string name="due_add">Add</string>
+    <string name="due_skip">Skip</string>
+    <string name="due_add_long">Add %1$s</string>
+    <string name="due_skip_long">Skip %1$s this time</string>
+    <string name="done">Done</string>
+
+    <string name="reminders">Payment reminders</string>
+    <string name="reminders_text">The day before something repeats, and on the day a deposit ends. The name shows, the amount doesn't.</string>
+    <string name="reminders_refused">Your phone doesn't allow this. Turn on notifications for Dhanika in its settings.</string>
+    <string name="remind_tomorrow">%1$s is due tomorrow</string>
+    <string name="remind_tomorrow_ask">Dhanika asks you to add it when the day comes.</string>
+    <string name="remind_tomorrow_itself">Dhanika adds it for you.</string>
+    <string name="remind_ends">%1$s ends today</string>
+    <string name="remind_ends_text">Open Dhanika to record what was paid out.</string>
+
+    <string name="data">Backup and import</string>
+    <string name="data_text">Keep a copy, or move to another device</string>
+    <string name="backup">Backup</string>
+    <string name="backup_text">One file with everything: transactions, accounts, categories, limits and widgets. Keep it somewhere safe. Anyone who opens it can read it.</string>
+    <string name="backup_save">Save a backup</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_open">Restore a backup</string>
+    <string name="backup_ask">Replace everything here?</string>
+    <string name="backup_ask_text">In the backup: transactions %1$d, accounts %2$d. It replaces everything that is in Dhanika now. This can't be undone.</string>
+    <string name="backup_replace">Replace everything</string>
+    <string name="backup_restored">Backup restored</string>
+    <string name="backup_wrong">This file isn't a Dhanika backup, or it is damaged. Nothing was changed.</string>
+    <string name="backup_new">This backup was made by a newer Dhanika. Update the app first. Nothing was changed.</string>
+    <string name="table">Spreadsheet</string>
+    <string name="table_text">Your transactions as a CSV table. To import one, its first line needs at least Date and Amount, with days like 2026-12-31. Type, Category, Account, To account and Note are optional.</string>
+    <string name="table_save">Export CSV</string>
+    <string name="table_saved">Transactions exported</string>
+    <string name="table_open">Import CSV</string>
+    <string name="table_ask">Transactions to add: %1$d</string>
+    <string name="table_new">New categories and accounts: %1$s</string>
+    <string name="table_known">Left out because they are here already: %1$d</string>
+    <string name="table_unread">Lines that can't be read: %1$s</string>
+    <string name="table_add">Add them</string>
+    <string name="table_added">Transactions added</string>
+    <string name="table_nothing">There is nothing new to add in this file.</string>
+    <string name="table_wrong">This file has no Date and Amount columns. Nothing was changed.</string>
 
     <string-array name="months">
         <item>January</item><item>February</item><item>March</item><item>April</item><item>May</item><item>June</item>

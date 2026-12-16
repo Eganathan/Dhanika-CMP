@@ -17,6 +17,7 @@ import dev.eknath.state.Answer
 import dev.eknath.state.ContentState
 import dev.eknath.dhanika.ui.AccountFilter
 import dev.eknath.dhanika.ui.EntryRoute
+import dev.eknath.dhanika.ui.repeats.remindersOf
 import dev.eknath.dhanika.ui.accounts.AccountField
 import dev.eknath.dhanika.ui.accounts.AccountForm
 import dev.eknath.dhanika.ui.categories.CategoryField
@@ -29,6 +30,9 @@ import kotlinx.coroutines.flow.filterIsInstance
 import dev.eknath.dhanika.util.Period
 import dev.eknath.dhanika.widget.defaultWidgetLayout
 import dev.eknath.widgetkit.WidgetLayout
+import dev.eknath.dhanika.data.Backup
+import dev.eknath.dhanika.data.Every
+import dev.eknath.dhanika.data.Repeat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -88,7 +92,7 @@ class DatabaseTest {
         fun version(number: Int) = BundledSQLiteDriver().open(file.absolutePath).apply { execSQL("PRAGMA user_version = $number"); close() }
         version(99)
         assertTrue(runCatching { ledger().recent(1).first() }.isFailure)
-        version(4)
+        version(5)
         assertEquals(100_00, ledger().recent(1).first().single().entry.amountMinor)
     }
 
@@ -188,5 +192,93 @@ class DatabaseTest {
         assertEquals(worth, store.layoutOf(8).first()) // added by hand: the first design
         store.delete(2)
         assertEquals(worth, store.layoutOf(7).first())
+    }
+
+    private suspend fun Ledger.filled() = apply {
+        save(Account(2, "Bank, main", AccountType.Bank, openingMinor = -5_00))
+        save(expense(100_50, day = 1).copy(note = "Tea, \"good\"\nand cake")); save(expense(20_00, day = 2)); save(expense(20_00, day = 2))
+        save(expense(400_00, day = 3).copy(kind = EntryKind.Transfer, categoryId = null, toAccountId = 2))
+        save(Repeat(expense(900_00, day = 31).copy(note = "Rent"), Every.Month, addsItself = false))
+        change { it.copy(monthlyLimitMinor = 700_00, welcomed = true) }
+    }
+
+    @Test fun aBackupBringsEverythingBack() = runBlocking {
+        val ledger = ledger().filled()
+        val text = ledger.backup()
+        ledger.startAgain()
+        assertEquals(0, ledger.recent(9).first().size)
+        assertIs<Answer.Success<*>>(ledger.restore(assertIs<Backup.Reading.Good>(Backup.read(text)).backup))
+        assertEquals(text, ledger.backup())
+        assertEquals(700_00, ledger.preferences.first().monthlyLimitMinor)
+        assertEquals("Rent", ledger.repeats.first().single().repeat.note)
+    }
+
+    @Test fun aWrongFileChangesNothing() = runBlocking {
+        val ledger = ledger().filled()
+        val text = ledger.backup()
+        val broken = listOf("", "hello", "{}", "[]", text.dropLast(40), text.replace("\"accountId\": 1", "\"accountId\": 77"), text.replace("2026-12-01", "2026-13-01"), text.replace("10050", "-10050"))
+        broken.forEach { assertEquals(Backup.Reading.NotABackup, Backup.read(it)) }
+        assertEquals(Backup.Reading.TooNew, Backup.read(text.replace("\"format\": 1", "\"format\": 2")))
+        val good = assertIs<Backup.Reading.Good>(Backup.read(text)).backup
+        assertIs<Answer.Failure>(ledger.restore(good.copy(accounts = emptyList()))) // refused halfway
+        assertEquals(text, ledger.backup())
+    }
+
+    @Test fun aTableIsReadBackWithoutDoubles() = runBlocking {
+        val ledger = ledger().filled()
+        val table = ledger.table()
+        val before = ledger.recent(99).first().map { it.copy(entry = it.entry.copy(id = 0)) }
+        ledger.look(table).let { assertEquals(listOf(0, 4, 0), listOf(it.count, it.known, it.unread.size)) } // all of it is here
+        ledger.delete(ledger.recent(99).first().first { it.entry.amountMinor == 20_00L }.entry)
+        ledger.look(table).let { assertEquals(listOf(1, 3), listOf(it.count, it.known)) }
+        ledger.startAgain()
+        assertIs<Answer.Success<*>>(ledger.add(ledger.look(table)))
+        val after = ledger.recent(99).first().map { it.copy(entry = it.entry.copy(id = 0)) }
+        assertEquals(before.map { listOf(it.entry.day, it.entry.amountMinor, it.entry.note, it.accountName, it.toAccountName, it.categoryName) }.toSet(), after.map { listOf(it.entry.day, it.entry.amountMinor, it.entry.note, it.accountName, it.toAccountName, it.categoryName) }.toSet())
+        assertEquals(4, after.size)
+    }
+
+    @Test fun aTableFromElsewhereSaysWhichLinesItCannotRead() = runBlocking {
+        val ledger = ledger()
+        val import = ledger.look("\uFEFFamount,DATE,category\n12.5,2026-12-01,Pets\nmuch,2026-12-02,Pets\n\n3,01/12/2026,\n7,2026-12-03,\n")
+        assertEquals(listOf(3, 5), import.unread)
+        assertEquals(listOf("Pets"), import.newCategories.map { it.name })
+        ledger.add(import)
+        assertEquals(listOf("Other" to 7_00L, "Pets" to 12_50L), ledger.recent(9).first().map { it.categoryName to it.entry.amountMinor })
+        assertEquals(false, ledger.look("a,b\n1,2").hasColumns)
+    }
+
+    @Test fun rentOnThe31stFollowsTheLengthOfTheMonth() {
+        var rent = Repeat(expense(1, day = 31), Every.Month, addsItself = true)
+        val days = List(3) { rent.nextDay.also { rent = rent.movedOn() } }
+        assertEquals(listOf("2027-01-31", "2027-02-28", "2027-03-31"), days.map { it.toString() })
+        assertEquals("2027-01-07", Repeat(expense(1, day = 31), Every.Week, addsItself = true).nextDay.toString())
+    }
+
+    @Test fun whatWasMissedIsAddedOnce() = runBlocking {
+        val ledger = ledger()
+        val first = expense(50_00, day = 1, month = 9)
+        ledger.save(first, Repeat(first, Every.Month, addsItself = true))
+        ledger.save(expense(70_00, day = 1, month = 9), Repeat(first.copy(note = "Ask"), Every.Month, addsItself = false))
+        repeat(2) { ledger.addDue(LocalDate(2026, 12, 16)) }
+        assertEquals(listOf("2026-12-01", "2026-11-01", "2026-10-01"), ledger.recent(3).first().map { it.entry.day.toString() })
+        assertEquals(5, ledger.recent(99).first().size)
+        val asks = ledger.repeats.first().single { it.repeat.note == "Ask" }.repeat
+        repeat(2) { ledger.settle(asks, adds = true) } // a double press
+        assertEquals(6, ledger.recent(99).first().size)
+        ledger.settle(ledger.repeats.first().single { it.repeat.note == "Ask" }.repeat, adds = false)
+        assertEquals(6, ledger.recent(99).first().size)
+        assertEquals("2026-12-01", ledger.repeats.first().single { it.repeat.note == "Ask" }.repeat.nextDay.toString())
+    }
+
+    @Test fun remindersNameWhatIsComingButNotTheAmount() = runBlocking {
+        val ledger = ledger()
+        ledger.save(Account(2, "Deposit", AccountType.FixedDeposit, endDay = LocalDate(2027, 1, 5)))
+        ledger.save(Repeat(expense(900_00, day = 31).copy(note = "Rent"), Every.Month, addsItself = false))
+        ledger.save(Repeat(expense(900_00, day = 1).copy(note = "Salary", kind = EntryKind.Income, categoryId = 6), Every.Month, addsItself = true))
+        val found = remindersOf(ledger.repeats.first(), ledger.accounts.first(), LocalDate(2026, 12, 16))
+        assertEquals(listOf("Rent is due tomorrow" to "2027-01-30", "Deposit ends today" to "2027-01-05"), found.map { it.title to it.day.toString() })
+        assertTrue(found.none { "900" in it.title + it.text })
+        assertEquals(1, remindersOf(ledger.repeats.first(), ledger.accounts.first(), LocalDate(2027, 1, 6)).size) // the deposit is over
     }
 }

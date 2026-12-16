@@ -24,6 +24,8 @@ import dev.eknath.dhanika.data.CategorySpend
 import dev.eknath.dhanika.data.EntryRow
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.MonthSummary
+import dev.eknath.dhanika.data.Repeat
+import dev.eknath.dhanika.data.RepeatRow
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.LocalWindowWidth
@@ -44,6 +46,9 @@ import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.EntryLine
 import dev.eknath.dhanika.ui.SpentRow
 import dev.eknath.dhanika.ui.money
+import dev.eknath.dhanika.ui.rememberFail
+import dev.eknath.dhanika.ui.repeats.Due
+import dev.eknath.dhanika.ui.write
 import dev.eknath.dhanika.ui.monthName
 import dev.eknath.dhanika.util.currentDay
 import dhanika.shared.generated.resources.*
@@ -55,22 +60,27 @@ import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: List<CategorySpend>, val recent: List<EntryRow>, val account: Long? = null) {
+data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: List<CategorySpend>, val recent: List<EntryRow>, val account: Long? = null, val due: List<RepeatRow> = emptyList()) {
     val perDayMinor: Long? = month.perDayMinor(day)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class HomeViewModel(ledger: Ledger, accounts: AccountFilter) : ViewModel() {
+class HomeViewModel(private val ledger: Ledger, accounts: AccountFilter) : ViewModel() {
     val state = combine(currentDay(), accounts.chosen) { day, account -> day to account?.id }.flatMapLatest { (day, account) ->
-        combine(ledger.summary(day.yearMonth, account), ledger.spending(day.yearMonth, account), ledger.recent(6, account)) { month, spending, recent ->
-            HomeData(day, month, spending.filter { it.spentMinor > 0 }, recent, account)
+        combine(ledger.summary(day.yearMonth, account), ledger.spending(day.yearMonth, account), ledger.recent(6, account), ledger.repeats) { month, spending, recent, repeats ->
+            val due = repeats.filter { (repeat) -> !repeat.addsItself && repeat.nextDay <= day && (account == null || repeat.accountId == account || repeat.toAccountId == account) }
+            HomeData(day, month, spending.filter { it.spentMinor > 0 }, recent, account, due)
         }
     }.asContent().stateFor(viewModelScope)
+
+    fun settle(repeat: Repeat, adds: Boolean, onFail: () -> Unit) = write(onFail) { ledger.settle(repeat, adds) }
 }
 
 @Composable
 fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: () -> Unit) {
-    val state by koinViewModel<HomeViewModel>().state.collectAsStateWithLifecycle()
+    val model = koinViewModel<HomeViewModel>()
+    val fail = rememberFail()
+    val state by model.state.collectAsStateWithLifecycle()
     val wide = LocalWindowWidth.current == WindowWidth.Expanded
     Page(maxWidth = if (wide) 1080 else 640) {
         ScreenTitle(stringResource(Res.string.home), actions = {
@@ -81,11 +91,12 @@ fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, 
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = bottomRoom), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
                 if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.xxl)) {
-                        Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(Space.xl)) { MonthFigure(data, onBudget); Spending(data) }
+                        Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(Space.xl)) { MonthFigure(data, onBudget); Due(data.due) { it, adds -> model.settle(it, adds, fail) }; Spending(data) }
                         Column(Modifier.weight(1f)) { Recent(data, onAdd, onOpen, onSeeAll) }
                     }
                 } else {
                     MonthFigure(data, onBudget)
+                    Due(data.due) { it, adds -> model.settle(it, adds, fail) }
                     Spending(data)
                     Column { Recent(data, onAdd, onOpen, onSeeAll) }
                 }

@@ -1,9 +1,9 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dev.eknath.dhanika.ui.EntryItem
 import dev.eknath.state.compose.submit
 import dev.eknath.dhanika.ui.BalanceSheet
 import dev.eknath.dhanika.ui.BalanceForm
-import androidx.compose.foundation.layout.Box
 import dev.eknath.components.SheetWhile
 import dev.eknath.components.PressLook
 import dev.eknath.components.PressButton
@@ -49,7 +49,6 @@ import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.state.asContent
 import dev.eknath.state.stateFor
 import dev.eknath.dhanika.ui.ContentHost
-import dev.eknath.dhanika.ui.EntryLine
 import dev.eknath.dhanika.ui.canSpend
 import dev.eknath.dhanika.ui.dateName
 import dev.eknath.dhanika.ui.money
@@ -117,7 +116,7 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
                 }
                 item { SectionTitle(stringResource(Res.string.transactions), Modifier.padding(top = Space.xl)) }
                 if (data.rows.isEmpty()) item { EmptyMessage(stringResource(Res.string.account_empty), "") }
-                items(data.rows, key = { it.entry.id }) { Box(Modifier.animateItem()) { EntryLine(it, showDay = true, inAccount = id) { actions.onEntry(it.entry.id) } } }
+                items(data.rows, key = { it.entry.id }) { EntryItem(it, showDay = true, Modifier.animateItem(), inAccount = id) { actions.onEntry(it.entry.id) } }
             }
         }
         SheetWhile(corrects) {

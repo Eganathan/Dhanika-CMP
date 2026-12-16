@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.widgets
 
+import dev.eknath.components.LocalCalm
 import dev.eknath.components.PressLook
 import dev.eknath.components.PressButton
 import androidx.compose.foundation.border
@@ -65,7 +66,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** An id for a design that doesn't exist yet. 0 is the one everybody starts with. */
-private const val NEW = -1L
+internal const val NEW = -1L
 
 class WidgetsViewModel(private val store: WidgetStore) : ViewModel() {
     val state = store.designs.asContent().stateFor(viewModelScope)
@@ -85,9 +86,10 @@ fun WidgetsScreen(onBack: () -> Unit, onEdit: (Long) -> Unit) {
     Page(maxWidth = 640) {
         ScreenTitle(
             stringResource(Res.string.widgets), back = AppIcons.Back to stringResource(Res.string.back), onBack = onBack,
-            actions = { TextButton({ onEdit(NEW) }) { Text(stringResource(Res.string.new_widget)) } },
+            actions = { if (host?.manyDesigns != false) TextButton({ onEdit(NEW) }) { Text(stringResource(Res.string.new_widget)) } },
         )
-        ContentHost(state) { designs ->
+        ContentHost(state) { all ->
+            val designs = if (host?.manyDesigns != false) all else all.take(1)
             LazyColumn(contentPadding = PaddingValues(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
                 items(designs, key = { it.id }) { design ->
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -113,7 +115,7 @@ fun WidgetsScreen(onBack: () -> Unit, onEdit: (Long) -> Unit) {
 
 /** The theme chosen in the app, so a preview matches what is around it. */
 @Composable
-private fun isDark() = MaterialTheme.colorScheme.background.luminance() < 0.5f
+internal fun isDark() = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
 /** The layout being built survives the system closing the app. */
 class WidgetEditorViewModel(private val id: Long, private val store: WidgetStore, private val saved: SavedStateHandle) : ViewModel() {
@@ -149,8 +151,8 @@ class WidgetEditorViewModel(private val id: Long, private val store: WidgetStore
 }
 
 @Composable
-fun WidgetEditorScreen(id: Long, onClose: () -> Unit) {
-    val model = koinViewModel<WidgetEditorViewModel> { parametersOf(id) }
+fun WidgetEditorScreen(id: Long, onClose: () -> Unit, modelKey: String? = null) {
+    val model = koinViewModel<WidgetEditorViewModel>(key = modelKey) { parametersOf(id) }
     val layout = model.layout.collectAsStateWithLifecycle().value ?: return
     val submit by model.submit.collectAsStateWithLifecycle()
     LaunchedEffect(submit) { if (submit == Submit.Done) onClose() }
@@ -158,7 +160,7 @@ fun WidgetEditorScreen(id: Long, onClose: () -> Unit) {
     val kit = koinInject<WidgetKit>()
     Page(maxWidth = 1080) {
         ScreenTitle(stringResource(Res.string.build_widget), back = AppIcons.Back to stringResource(Res.string.back), onBack = leave)
-        Box(Modifier.weight(1f)) { WidgetEditor(kit, layout, model::change, editorTexts(kit), isDark()) }
+        Box(Modifier.weight(1f)) { WidgetEditor(kit, layout, model::change, editorTexts(kit), isDark(), calm = LocalCalm.current) }
         if (layout.components.isNotEmpty()) SaveButton(submit, model::save)
     }
 }

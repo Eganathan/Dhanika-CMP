@@ -14,7 +14,9 @@ import dev.eknath.dhanika.ui.accounts.AccountsViewModel
 import dev.eknath.dhanika.ui.budget.BudgetViewModel
 import dev.eknath.dhanika.ui.categories.CategoriesViewModel
 import dev.eknath.dhanika.ui.entry.EntryViewModel
+import dev.eknath.dhanika.ui.data.DataViewModel
 import dev.eknath.dhanika.ui.home.HomeViewModel
+import dev.eknath.dhanika.ui.repeats.RepeatsViewModel
 import dev.eknath.dhanika.ui.transactions.TransactionsViewModel
 import dev.eknath.dhanika.ui.widgets.WidgetEditorViewModel
 import dev.eknath.dhanika.ui.widgets.WidgetsViewModel
@@ -42,6 +44,8 @@ private val appModule = module {
     viewModelOf(::BudgetViewModel)
     viewModelOf(::AccountsViewModel)
     viewModelOf(::CategoriesViewModel)
+    viewModelOf(::RepeatsViewModel)
+    viewModelOf(::DataViewModel)
     viewModelOf(::WidgetsViewModel)
     viewModel { (id: Long) -> WidgetEditorViewModel(id, get(), get()) }
     viewModel { (form: EntryRoute) -> EntryViewModel(form, get(), get(), get()) }

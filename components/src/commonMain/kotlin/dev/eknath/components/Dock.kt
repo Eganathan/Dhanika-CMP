@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,10 +80,10 @@ private fun Cell(item: DockItem, modifier: Modifier, content: @Composable (color
     val presses = remember { MutableInteractionSource() }
     val focused by presses.collectIsFocusedAsState()
     val hovered by presses.collectIsHoveredAsState()
-    val up by animateFloatAsState(if (item.selected) 1f else if (hovered) 0.5f else 0f, spring(dampingRatio = 0.45f, stiffness = 500f))
+    val up by animateFloatAsState(if (item.selected) 1f else if (hovered) 0.5f else 0f, moving(Motion.hop()))
     val press by presses.lastPress()
-    val filled by animateFloatAsState(if (item.selected) 1f else 0f, spring(stiffness = 260f))
-    val color by animateColorAsState(if (item.selected) kit.onSoft else kit.quietInk)
+    val filled by animateFloatAsState(if (item.selected) 1f else 0f, moving(Motion.ink()))
+    val color by animateColorAsState(if (item.selected) kit.onSoft else kit.quietInk, moving(Motion.ink()))
     val inner = RoundedCornerShape(kit.corner + 2.dp)
     Box(
         modifier.clip(inner).ink(kit.soft, { filled }, { press }).then(if (focused) Modifier.border(2.dp, kit.ink, inner) else Modifier)

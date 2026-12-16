@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.designsystem
 
+import androidx.compose.runtime.key
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.getValue
@@ -42,19 +43,19 @@ class Slice(val fraction: Float, val color: Color)
 @Composable
 fun Ring(slices: List<Slice>, modifier: Modifier = Modifier, width: Dp = 18.dp, center: @Composable BoxScope.() -> Unit) {
     val track = MaterialTheme.colorScheme.outlineVariant
-    val grown by growing(1f)
+    // Counted from the first, so a part that changes moves from where it was, and a new one grows from nothing.
+    val total = slices.sumOf { it.fraction.toDouble() }.toFloat().coerceAtLeast(1f)
+    val parts = slices.mapIndexed { index, slice -> key(index) { growing(slice.fraction / total) } }
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
             val line = width.toPx()
             val area = Size(size.width - line, size.height - line)
             val corner = Offset(line / 2, line / 2)
             drawArc(track, 0f, 360f, false, corner, area, style = Stroke(line))
-            val total = slices.sumOf { it.fraction.toDouble() }.toFloat()
-            val scale = if (total > 1f) 1f / total else 1f
             val gap = if (slices.size > 1) 1.5f else 0f
             var from = -90f
-            slices.forEach {
-                val sweep = it.fraction * scale * 360f * grown.coerceIn(0f, 1f)
+            slices.forEachIndexed { index, it ->
+                val sweep = parts[index].value.coerceIn(0f, 1f) * 360f
                 if (sweep > gap) drawArc(it.color, from, sweep - gap, false, corner, area, style = Stroke(line, cap = StrokeCap.Butt))
                 from += sweep
             }

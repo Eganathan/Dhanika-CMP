@@ -44,6 +44,8 @@ class Ledger(private val dao: LedgerDao) {
     val accounts: Flow<List<Account>> = dao.accounts()
     val balances: Flow<List<AccountBalance>> = dao.balances()
 
+    val repeats: Flow<List<RepeatRow>> = dao.repeats()
+
     fun entries(period: Period) = dao.entries(period.firstDay, period.lastDay)
     fun entriesOf(account: Long) = dao.entriesOf(account)
 
@@ -69,6 +71,23 @@ class Ledger(private val dao: LedgerDao) {
 
     suspend fun save(entry: Entry): Answer<*> = answerOf { dao.save(entry) }
     suspend fun delete(entry: Entry): Answer<*> = answerOf { dao.delete(entry) }
+
+    suspend fun save(entry: Entry, repeat: Repeat): Answer<*> = answerOf { dao.save(entry, repeat) }
+    suspend fun save(repeat: Repeat): Answer<*> = answerOf { dao.save(repeat) }
+    suspend fun delete(repeat: Repeat): Answer<*> = answerOf { dao.delete(repeat) }
+
+    /** Records this time of a repeating transaction, or skips it. */
+    suspend fun settle(repeat: Repeat, adds: Boolean): Answer<*> = answerOf { dao.settle(repeat.id, repeat.nextDay, adds) }
+    suspend fun addDue(day: LocalDate): Answer<*> = answerOf { dao.addDue(day) }
+
+    suspend fun backup(): String = dao.all().toJson()
+
+    /** Replaces everything. [backup] was read and checked by [Backup.read]. */
+    suspend fun restore(backup: Backup): Answer<*> = answerOf { dao.replaceWith(backup) }
+
+    suspend fun table(): String = dao.all().toTable()
+    suspend fun look(table: String): Import = readTable(table, dao.all())
+    suspend fun add(import: Import): Answer<*> = answerOf { dao.addAll(import.newCategories, import.newAccounts, import::entries) }
 
     // These two give the id of a new row, so a form can pick what was just added.
     suspend fun save(category: Category): Answer<Long> = answerOf { dao.save(category) }

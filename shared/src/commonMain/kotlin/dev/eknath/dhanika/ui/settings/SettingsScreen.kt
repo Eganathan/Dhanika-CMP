@@ -1,5 +1,9 @@
 package dev.eknath.dhanika.ui.settings
 
+import dev.eknath.dhanika.ui.SwitchRow
+import dev.eknath.dhanika.ui.LocalMessages
+import dev.eknath.reminders.rememberReminderPermission
+import dev.eknath.reminders.Reminders
 import dev.eknath.components.InkChip
 import dev.eknath.components.SheetWhile
 import androidx.compose.foundation.layout.Arrangement
@@ -41,13 +45,15 @@ import org.koin.compose.getKoin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Unit, onCategories: () -> Unit, onWidgets: () -> Unit) {
+fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Unit, onCategories: () -> Unit, onWidgets: () -> Unit, onRepeats: () -> Unit, onData: () -> Unit) {
     var asksToDelete by rememberSaveable { mutableStateOf(false) }
     val fail = rememberFail()
     Page(maxWidth = 640) {
         ScreenTitle(stringResource(Res.string.settings), back = AppIcons.Back to stringResource(Res.string.back), onBack = { onBack() })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.l)) {
             ListRow(stringResource(Res.string.categories), null, onClick = onCategories) { Icon(AppIcons.Next, null) }
+            ListRow(stringResource(Res.string.repeats), stringResource(Res.string.repeats_text), onClick = onRepeats) { Icon(AppIcons.Next, null) }
+            ListRow(stringResource(Res.string.data), stringResource(Res.string.data_text), onClick = onData) { Icon(AppIcons.Next, null) }
             // Only where the Home Screen can show one.
             if (getKoin().getOrNull<WidgetHost>() != null) {
                 ListRow(stringResource(Res.string.widgets), stringResource(Res.string.widgets_text), onClick = onWidgets) { Icon(AppIcons.Next, null) }
@@ -66,6 +72,7 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Un
                 }
             }
             if (getKoin().getOrNull<Shortcuts>() != null) ShortcutChoice(preferences.shortcutAccountId, app, fail)
+            if (getKoin().getOrNull<Reminders>() != null) ReminderChoice(preferences.reminds, app, fail)
             Panel {
                 SectionTitle(stringResource(Res.string.your_data))
                 Text(stringResource(Res.string.your_data_text), style = MaterialTheme.typography.bodyMedium)
@@ -98,6 +105,14 @@ private fun ShortcutChoice(chosen: Long?, app: AppViewModel, fail: () -> Unit) {
         }
         Text(stringResource(Res.string.shortcuts_private), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+private fun ReminderChoice(on: Boolean, app: AppViewModel, fail: () -> Unit) {
+    val messages = LocalMessages.current
+    val refused = stringResource(Res.string.reminders_refused)
+    val ask = rememberReminderPermission { if (it) app.remind(true, fail) else messages.show(refused) }
+    Panel { SwitchRow(stringResource(Res.string.reminders), stringResource(Res.string.reminders_text), on) { if (it) ask() else app.remind(false, fail) } }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

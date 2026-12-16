@@ -10,9 +10,9 @@ It runs on Android, iOS, desktop and the web from one Kotlin Multiplatform codeb
 
 | Module | What it holds |
 | --- | --- |
-| `androidApp`, `desktopApp`, `iosApp`, `webApp` | Small entry points, and the Android Home Screen widget |
+| `androidApp`, `desktopApp`, `iosApp`, `webApp` | Small entry points, and the Home Screen widgets of Android and iOS |
 | `shared` | Data (Room), screens, navigation and the parts the widget is made of |
-| `components` | Buttons, chips, a number pad and more with a look of their own, for any app. It knows nothing about Dhanika or Material |
+| `components` | Buttons, fields, a calendar, a stack of cards, a number pad and more with a look of their own, for any app. It knows nothing about Dhanika or Material |
 | `state` | What a screen reads (`ContentState`) and what a form knows (`FormState`), in plain Kotlin |
 | `state-compose` | Joins those forms to Compose and ViewModels, without a look of its own |
 | `sqlite-web-worker` | The SQLite worker Room needs in a browser |
@@ -20,8 +20,18 @@ It runs on Android, iOS, desktop and the web from one Kotlin Multiplatform codeb
 | `widgetkit` | A small library for Home Screen widgets described in shared Kotlin. It knows nothing about Dhanika |
 | `widgetkit-editor` | The screen where people drag those parts into their own widget. It knows nothing about Dhanika either |
 | `shortcuts` | The actions shown when someone holds the app icon, on Android and iOS |
+| `files` | Saves a text file where the person chooses, and opens one, on all platforms |
+| `reminders` | Notifications on a day, planned on the device, for Android and iOS |
 
-`components`, `state`, `state-compose`, `sqlite-web-worker`, `widgetkit`, `widgetkit-editor` and `shortcuts` never depend on Dhanika, so another app can take any of them.
+`components`, `state`, `state-compose`, `sqlite-web-worker`, `widgetkit`, `widgetkit-editor`, `shortcuts`, `files` and `reminders` never depend on Dhanika, so another app can take any of them.
+
+`widgetkit` and `widgetkit-editor` stay two modules, because the widget itself runs without Compose UI and an app can draw its widgets without offering an editor. `shared` stays one: its screens all use the same data and change together, and what another app can use is already outside it.
+
+Every component can be seen and tried at [dhanika.eknath.dev/#components](https://dhanika.eknath.dev/#components).
+
+## Your data
+
+Settings can save everything as one backup file and bring it back, or export and import transactions as a CSV table. A new version of the app upgrades the data it finds. If it ever can't, it says so and deletes nothing.
 
 ## Forms
 
@@ -38,10 +48,10 @@ You need JDK 17 or newer.
 ./gradlew :androidApp:installDebug   # a connected Android device or emulator
 ./gradlew :androidApp:installFast    # the same without debugging, to judge how smooth it is
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun   # a browser
-./gradlew :state:desktopTest :components:desktopTest :shared:desktopTest   # tests
+./gradlew desktopTest                # tests
 ```
 
-For iOS, open `iosApp/iosApp.xcodeproj` in Xcode and run it.
+For iOS, open `iosApp/iosApp.xcodeproj` in Xcode and run it. On a real iPhone, put your team id in `iosApp/Configuration/Config.xcconfig`; the app and its widget share an App Group, which Xcode registers for that team.
 
 The desktop app keeps its data in `~/.dhanika`. To try it with separate data, set the system property `dhanika.data` to another folder.
 

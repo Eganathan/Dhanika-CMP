@@ -14,6 +14,12 @@ private const val ROWS = """
     LEFT JOIN categories c ON c.id = e.categoryId LEFT JOIN accounts t ON t.id = e.toAccountId
 """
 
+private const val REPEATS = """
+    SELECT r.*, c.name AS categoryName, c.color AS categoryColor, a.name AS accountName, t.name AS toAccountName
+    FROM repeats r JOIN accounts a ON a.id = r.accountId
+    LEFT JOIN categories c ON c.id = r.categoryId LEFT JOIN accounts t ON t.id = r.toAccountId ORDER BY r.nextDay, r.id
+"""
+
 @Dao
 interface LedgerDao {
     @Query("$ROWS WHERE e.day BETWEEN :from AND :to ORDER BY e.day DESC, e.id DESC")
@@ -61,6 +67,8 @@ interface LedgerDao {
     @Query("SELECT * FROM preferences WHERE id = 1")
     fun preferences(): Flow<Preferences?>
 
+    @Query(REPEATS) fun repeats(): Flow<List<RepeatRow>>
+
     @Query("SELECT * FROM entries WHERE id = :id")
     suspend fun entry(id: Long): Entry?
 
@@ -68,7 +76,31 @@ interface LedgerDao {
     @Upsert suspend fun save(category: Category): Long
     @Upsert suspend fun save(account: Account): Long
     @Upsert suspend fun save(preferences: Preferences)
+    @Upsert suspend fun save(repeat: Repeat): Long
     @Delete suspend fun delete(entry: Entry)
+    @Delete suspend fun delete(repeat: Repeat)
+
+    @Query("SELECT * FROM repeats WHERE id = :id") suspend fun repeat(id: Long): Repeat?
+    @Query("SELECT * FROM repeats WHERE addsItself = 1 AND nextDay <= :day") suspend fun dueByThemselves(day: LocalDate): List<Repeat>
+
+    @Transaction
+    suspend fun save(entry: Entry, repeat: Repeat) { save(entry); save(repeat) }
+
+    /** Records one time of a repeating transaction, or only moves past it. Asking twice for the same [day] does it once. */
+    @Transaction
+    suspend fun settle(id: Long, day: LocalDate, adds: Boolean) {
+        val repeat = repeat(id)?.takeIf { it.nextDay == day } ?: return
+        if (adds) save(repeat.entry())
+        save(repeat.movedOn())
+    }
+
+    /** Records everything that adds itself, up to [day], also what was missed while the app was closed. */
+    @Transaction
+    suspend fun addDue(day: LocalDate) = dueByThemselves(day).forEach { due ->
+        var repeat = due
+        while (repeat.nextDay <= day) { save(repeat.entry()); repeat = repeat.movedOn() }
+        save(repeat)
+    }
 
     @Query("UPDATE categories SET limitMinor = :limitMinor WHERE id = :id")
     suspend fun setCategoryLimit(id: Long, limitMinor: Long?)
@@ -76,6 +108,39 @@ interface LedgerDao {
     @Query("UPDATE accounts SET adjustMinor = :adjustMinor WHERE id = :id")
     suspend fun setAdjustment(id: Long, adjustMinor: Long)
 
+    @Query("SELECT * FROM entries ORDER BY day, id") suspend fun allEntries(): List<Entry>
+    @Query("SELECT * FROM categories") suspend fun allCategories(): List<Category>
+    @Query("SELECT * FROM accounts") suspend fun allAccounts(): List<Account>
+    @Query("SELECT * FROM repeats") suspend fun allRepeats(): List<Repeat>
+    @Query("SELECT * FROM preferences WHERE id = 1") suspend fun nowPreferences(): Preferences?
+    @Query("SELECT * FROM widget_designs") suspend fun allDesigns(): List<SavedDesign>
+
+    @Upsert suspend fun saveEntries(entries: List<Entry>)
+    @Upsert suspend fun saveCategories(categories: List<Category>)
+    @Upsert suspend fun saveAccounts(accounts: List<Account>)
+    @Upsert suspend fun saveRepeats(repeats: List<Repeat>)
+    @Upsert suspend fun saveDesigns(designs: List<SavedDesign>)
+
+    /** Everything at one moment. */
+    @Transaction
+    suspend fun all(): Backup = Backup(allCategories(), allAccounts(), allEntries(), allRepeats(), nowPreferences() ?: Preferences(), allDesigns())
+
+    /** All of it or none of it: when one row doesn't fit, what was there stays. */
+    @Transaction
+    suspend fun replaceWith(backup: Backup) {
+        clear()
+        saveCategories(backup.categories); saveAccounts(backup.accounts); saveEntries(backup.entries); saveRepeats(backup.repeats)
+        save(backup.preferences); saveDesigns(backup.designs)
+    }
+
+    /** Adds what a table of transactions holds. [make] gets the ids of the names, and what is new is added first. */
+    @Transaction
+    suspend fun addAll(newCategories: List<Category>, newAccounts: List<Account>, make: (List<Category>, List<Account>) -> List<Entry>) {
+        saveCategories(newCategories); saveAccounts(newAccounts)
+        saveEntries(make(allCategories(), allAccounts()))
+    }
+
+    @Query("DELETE FROM repeats") suspend fun clearRepeats()
     @Query("DELETE FROM entries") suspend fun clearEntries()
     @Query("DELETE FROM categories") suspend fun clearCategories()
     @Query("DELETE FROM accounts") suspend fun clearAccounts()
@@ -83,10 +148,13 @@ interface LedgerDao {
 
     @Query("DELETE FROM widget_designs") suspend fun clearDesigns()
 
+    /** Only inside a transaction. Rows that point to others go first. */
+    suspend fun clear() { clearRepeats(); clearEntries(); clearCategories(); clearAccounts(); clearPreferences(); clearDesigns() }
+
     /** Back to a new app, in one step. */
     @Transaction
     suspend fun startAgain() {
-        clearEntries(); clearCategories(); clearAccounts(); clearPreferences(); clearDesigns()
+        clear()
         defaultCategories.forEach { save(it) }
         save(defaultAccount)
     }

@@ -19,7 +19,6 @@ import dev.eknath.dhanika.ui.AccountFilter
 import dev.eknath.dhanika.ui.EntryRoute
 import dev.eknath.state.compose.keepIn
 import dev.eknath.state.compose.restoreFrom
-import dev.eknath.dhanika.ui.write
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -63,15 +62,11 @@ class EntryViewModel(route: EntryRoute, private val ledger: Ledger, private val 
         return wishes.firstOrNull { wish -> choices.any { it.id == wish } } ?: choices.firstOrNull()?.id
     }
 
-    fun save(form: EntryForm) = submit(form) { ledger.save(it) }
+    fun save(form: EntryForm) = submit(form) { entry -> form.repeatOf(entry)?.let { ledger.save(entry, it) } ?: ledger.save(entry) }
 
     // What is missing can be added from the form, and is then picked in it.
     fun addAccount(form: EntryForm, field: EntryField, account: AccountForm) = submit(account) { ledger.save(it).pickedIn(form, field) }
     fun addCategory(form: EntryForm, category: CategoryForm) = submit(category) { ledger.save(it).pickedIn(form, EntryField.Category) }
 
     private fun Answer<Long>.pickedIn(form: EntryForm, field: EntryField) = also { if (it is Answer.Success) form.change(field, it.data.toString()) }
-
-    fun delete(entry: Entry, onFail: () -> Unit, onDone: () -> Unit) = write(onFail) {
-        ledger.delete(entry).also { if (it is Answer.Success<*>) onDone() }
-    }
 }

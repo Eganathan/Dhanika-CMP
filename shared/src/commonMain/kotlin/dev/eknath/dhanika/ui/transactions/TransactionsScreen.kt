@@ -1,5 +1,10 @@
 package dev.eknath.dhanika.ui.transactions
 
+import dev.eknath.dhanika.ui.EntryItem
+import dev.eknath.components.InkField
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import dev.eknath.components.LocalCalm
 import dev.eknath.dhanika.designsystem.bottomRoom
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideOutHorizontally
@@ -17,14 +22,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -61,7 +64,6 @@ import dev.eknath.dhanika.designsystem.SectionTitle
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.designsystem.WindowWidth
 import dev.eknath.dhanika.ui.ContentHost
-import dev.eknath.dhanika.ui.EntryLine
 import dev.eknath.dhanika.ui.dayName
 import dev.eknath.dhanika.ui.EntryRoute
 import dev.eknath.dhanika.ui.entry.EntryScreen
@@ -114,7 +116,9 @@ private fun PeriodPane(selected: Long, onOpen: (Long) -> Unit) {
         PeriodChips(period, now, model::show)
         SlidePicker(listOf(false to stringResource(Res.string.list), true to stringResource(Res.string.summary)), showsTotals, { showsTotals = it }, Modifier.padding(vertical = Space.s))
         ContentHost(state) { data ->
+            val calm = LocalCalm.current
             AnimatedContent(showsTotals, Modifier.fillMaxSize(), transitionSpec = {
+                if (calm) return@AnimatedContent EnterTransition.None togetherWith ExitTransition.None
                 val way = if (targetState) 1 else -1
                 (slideInHorizontally { it / 4 * way } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 * way } + fadeOut())
             }) { totals -> if (totals) {
@@ -135,7 +139,7 @@ private fun PeriodPane(selected: Long, onOpen: (Long) -> Unit) {
                             }
                         }
                         items(group.rows, key = { it.entry.id }, contentType = { "entry" }) { row ->
-                            Box(Modifier.animateItem()) { EntryLine(row, showDay = false, selected = row.entry.id == selected, inAccount = data.account) { onOpen(row.entry.id) } }
+                            EntryItem(row, showDay = false, Modifier.animateItem(), selected = row.entry.id == selected, inAccount = data.account) { onOpen(row.entry.id) }
                         }
                     }
                 }
@@ -147,15 +151,9 @@ private fun PeriodPane(selected: Long, onOpen: (Long) -> Unit) {
 @Composable
 private fun Filters(search: String, onSearch: (String) -> Unit, kind: EntryKind?, onKind: (EntryKind?) -> Unit) {
     Column {
-        OutlinedTextField(
-            value = search,
-            onValueChange = onSearch,
-            placeholder = { Text(stringResource(Res.string.search), maxLines = 1) },
-            leadingIcon = { Icon(AppIcons.Search, null) },
-            trailingIcon = { if (search.isNotEmpty()) IconButton({ onSearch("") }) { Icon(AppIcons.Close, stringResource(Res.string.clear_search)) } },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth(),
+        InkField(
+            stringResource(Res.string.search), search, onSearch, leading = AppIcons.Search,
+            trailing = { if (search.isNotEmpty()) IconButton({ onSearch("") }) { Icon(AppIcons.Close, stringResource(Res.string.clear_search)) } },
         )
         Row(Modifier.padding(top = Space.s).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             listOf(null to Res.string.all, EntryKind.Expense to Res.string.expenses, EntryKind.Income to Res.string.income, EntryKind.Transfer to Res.string.transfers).forEach { (value, label) ->

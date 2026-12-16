@@ -17,7 +17,7 @@ import dev.eknath.components.SheetWhile
 import dev.eknath.dhanika.data.AccountBalance
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.ListRow
-import dev.eknath.dhanika.designsystem.PickField
+import dev.eknath.components.PickField
 import dev.eknath.dhanika.ui.SheetTitle
 import dhanika.shared.generated.resources.Res
 import dhanika.shared.generated.resources.pick_account
@@ -31,7 +31,7 @@ fun AccountPicker(
 ) {
     var adds by rememberSaveable { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
-    PickField(title, accounts.find { it.account.id == chosen }?.account?.name.orEmpty(), message, AppIcons.Down, stringResource(Res.string.pick_account), modifier) { onOpen(); open = true }
+    PickField(title, accounts.find { it.account.id == chosen }?.account?.name.orEmpty(), AppIcons.Down, stringResource(Res.string.pick_account), { onOpen(); open = true }, modifier, message)
     SheetWhile(open) {
         Sheet({ open = false }, actions = {
             PressButton(stringResource(Res.string.add_account), { open = false; adds = true }, Modifier.weight(1f), look = PressLook.Soft, icon = AppIcons.Add)

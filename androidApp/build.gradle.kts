@@ -14,6 +14,7 @@ dependencies {
     implementation(projects.shared)
     implementation(projects.widgetkit)
     implementation(projects.shortcuts)
+    implementation(projects.reminders)
     implementation(libs.koin.android)
     implementation(libs.androidx.glance.appwidget)
 
@@ -41,7 +42,9 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         // The speed of a release, installable with the debug key: for judging how smooth the app is.
         create("fast") {

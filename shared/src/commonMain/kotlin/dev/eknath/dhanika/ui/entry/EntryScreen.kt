@@ -1,8 +1,10 @@
 package dev.eknath.dhanika.ui.entry
 
+import dev.eknath.dhanika.ui.rememberDelete
 import org.jetbrains.compose.resources.StringResource
 import dev.eknath.dhanika.data.AccountBalance
-import dev.eknath.dhanika.data.Entry
+import dev.eknath.dhanika.data.Every
+import dev.eknath.dhanika.ui.repeats.RepeatChoice
 import dev.eknath.components.SheetWhile
 import dev.eknath.dhanika.ui.categories.CategorySheet
 import dev.eknath.state.compose.formField
@@ -60,7 +62,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.eknath.dhanika.data.EntryKind
-import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.Page
@@ -76,15 +77,9 @@ import dev.eknath.dhanika.ui.SaveButton
 import dev.eknath.dhanika.ui.askBeforeLeaving
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.LocalCurrency
-import dev.eknath.dhanika.ui.LocalMessages
-import dev.eknath.dhanika.ui.rememberFail
 import dhanika.shared.generated.resources.*
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -105,6 +100,7 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
     val leave = askBeforeLeaving(state.changed && state.submit != Submit.Done, onClose)
     LaunchedEffect(state.changed) { onChanged(state.changed) }
     val focus = LocalFocusManager.current
+    val delete = rememberDelete()
     val compact = LocalWindowWidth.current == WindowWidth.Compact
     var typing by rememberSaveable { mutableStateOf(isNew) } // adding starts with the amount
     var addsCategory by rememberSaveable { mutableStateOf(false) }
@@ -124,7 +120,7 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
             stringResource(if (isNew) Res.string.add_transaction else Res.string.edit_transaction),
             back = if (beside) AppIcons.Close to stringResource(Res.string.close) else AppIcons.Back to stringResource(Res.string.back),
             onBack = leave,
-            actions = { data.entry?.let { DeleteButton(it, model, onClose) } },
+            actions = { data.entry?.let { entry -> IconButton({ delete(entry, onClose) }) { Icon(AppIcons.Delete, stringResource(Res.string.delete)) } } },
         )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.l)) {
             val kind = EntryKind.valueOf(state[EntryField.Kind])
@@ -156,6 +152,10 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
                 account(EntryField.Account, Res.string.account)
             }
             DayField(stringResource(Res.string.date), LocalDate.parse(state[EntryField.Day]), onOpen = done) { form.change(EntryField.Day, it.toString()) }
+            if (isNew) RepeatChoice(
+                Every.entries.find { it.name == state[EntryField.Every] }, state[EntryField.AddsItself].toBoolean(), onOpen = done,
+                onEvery = { form.change(EntryField.Every, it?.name.orEmpty()) }, onAddsItself = { form.change(EntryField.AddsItself, it.toString()) },
+            )
             TextOf(
                 form, state, EntryField.Note, stringResource(Res.string.note), Modifier.onFocusChanged { if (it.isFocused) done() },
                 keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), longest = 120,
@@ -193,21 +193,4 @@ private fun Modifier.typesAmount(on: Boolean, value: String, onChange: (String) 
         if (known && event.type == KeyEventType.KeyDown) onChange(typeAmount(value, key))
         known
     }.focusRequester(here).focusable()
-}
-
-/** Deletes at once and offers Undo, which is faster than asking first and as safe. */
-@Composable
-private fun DeleteButton(entry: Entry, model: EntryViewModel, onClose: () -> Unit) {
-    val ledger = koinInject<Ledger>()
-    val messages = LocalMessages.current
-    val fail = rememberFail()
-    val deleted = stringResource(Res.string.deleted)
-    val undo = stringResource(Res.string.undo)
-    IconButton({
-        model.delete(entry, fail) {
-            // This form is gone by the time someone presses Undo, so its scope can't be used.
-            messages.show(deleted, undo) { CoroutineScope(Dispatchers.Default).launch { ledger.save(entry) } }
-            onClose()
-        }
-    }) { Icon(AppIcons.Delete, stringResource(Res.string.delete)) }
 }

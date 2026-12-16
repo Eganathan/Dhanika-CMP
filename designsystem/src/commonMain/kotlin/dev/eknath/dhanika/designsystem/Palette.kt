@@ -27,6 +27,9 @@ class Palette(
     val onBad: Color,
 ) {
     companion object {
+        /** For things that are told apart by colour on both light and dark paper, such as cards. */
+        val Inks = listOf(0xFF2F7352, 0xFF0E5A5E, 0xFF8A5714, 0xFFB5701C, 0xFF4C4A8C, 0xFF4A423A, 0xFFA83A1C).map(::Color)
+
         val Light = Palette(
             paper = Color(0xFFFAF7F0),
             panel = Color(0xFFF2EDE1),
@@ -73,7 +76,7 @@ internal fun Palette.toScheme(dark: Boolean): ColorScheme = (if (dark) darkColor
 )
 
 /** The same colours for our own components. */
-internal fun Palette.toKit(label: TextStyle) = KitStyle(
+internal fun Palette.toKit(label: TextStyle, body: TextStyle) = KitStyle(
     page = paper, surface = panel, raised = raised, ink = ink, quietInk = quietInk, line = line,
-    accent = accent, onAccent = onAccent, soft = accentSoft, onSoft = onAccentSoft, label = label,
+    accent = accent, onAccent = onAccent, soft = accentSoft, onSoft = onAccentSoft, bad = bad, label = label, body = body,
 )

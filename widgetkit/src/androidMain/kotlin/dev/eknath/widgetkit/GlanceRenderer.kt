@@ -1,5 +1,8 @@
 package dev.eknath.widgetkit
 
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
+import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -108,6 +111,10 @@ private class Drawing(
                     maxLines = 1,
                 )
             }
+            is Node.Bar -> LinearProgressIndicator(
+                node.fraction, GlanceModifier.fillMaxWidth().height(BAR.dp).semantics { contentDescription = node.description },
+                color = tokens.accent.provider(), backgroundColor = tokens.mutedText.provider(alpha = 0.3f),
+            )
             Node.Spacer -> Unit // needs the weight of its row or column, so it is drawn there
         }
     }
@@ -123,7 +130,8 @@ private class Drawing(
 private fun List<Node>.withGroups(): List<Node> =
     if (size <= MAX_CHILDREN) this else chunked(MAX_CHILDREN) { Node.Column(it.toList()) }.withGroups()
 
-private fun TokenColor.provider() = ColorProvider(day = Color(light), night = Color(dark))
+private fun TokenColor.provider(alpha: Float = 1f) = ColorProvider(day = Color(light).copy(alpha = alpha), night = Color(dark).copy(alpha = alpha))
 
 private const val MAX_CHILDREN = 10
 private const val MIN_TOUCH = 48
+private const val BAR = 8

@@ -5,6 +5,8 @@ import dev.eknath.dhanika.data.Account
 import dev.eknath.dhanika.data.Category
 import dev.eknath.dhanika.data.Entry
 import dev.eknath.dhanika.data.EntryKind
+import dev.eknath.dhanika.data.Every
+import dev.eknath.dhanika.data.Repeat
 import dev.eknath.state.FormHandler
 import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.parseMoney
@@ -18,7 +20,7 @@ import dhanika.shared.generated.resources.need_other_account
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 
-enum class EntryField { Kind, Amount, Category, Account, ToAccount, Day, Note }
+enum class EntryField { Kind, Amount, Category, Account, ToAccount, Day, Note, Every, AddsItself }
 
 fun checkEntry(values: Map<EntryField, String>): Map<EntryField, StringResource> = buildMap {
     val amount = parseMoney(values.getValue(EntryField.Amount))
@@ -52,12 +54,17 @@ private fun valuesOf(entry: Entry?, account: Long?, to: Long?, kind: EntryKind) 
     EntryField.ToAccount to (entry?.toAccountId ?: to)?.toString().orEmpty(),
     EntryField.Day to (entry?.day ?: today()).toString(),
     EntryField.Note to entry?.note.orEmpty(),
+    EntryField.Every to "", // only a new one can start to repeat
+    EntryField.AddsItself to "false",
 )
 
 /** Edits [entry], or adds one that starts with the rest. */
 class EntryForm(entry: Entry?, account: Long?, to: Long?, kind: EntryKind) : FormState<EntryField, StringResource, Entry> by FormHandler(
     valuesOf(entry, account, to, kind), ::checkEntry, { it.toEntry(entry?.id ?: 0) },
 ) {
+    /** The repeating transaction that starts with this [entry], or null. */
+    fun repeatOf(entry: Entry): Repeat? = Every.entries.find { it.name == state.value[EntryField.Every] }?.let { Repeat(entry, it, state.value[EntryField.AddsItself].toBoolean()) }
+
     /** A category belongs to one kind, so changing the kind clears it. */
     fun changeKind(kind: EntryKind) {
         if (state.value[EntryField.Kind] != kind.name) change(mapOf(EntryField.Kind to kind.name, EntryField.Category to ""))

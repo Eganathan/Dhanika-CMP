@@ -10,7 +10,10 @@ import dev.eknath.state.asContent
 import dev.eknath.state.compose.submit
 import dev.eknath.state.stateFor
 import dev.eknath.dhanika.util.Currency
+import dev.eknath.dhanika.util.currentDay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -18,6 +21,14 @@ import kotlinx.coroutines.launch
 /** The choices that the whole app depends on. */
 class AppViewModel(private val ledger: Ledger) : ViewModel() {
     val state = ledger.preferences.asContent().stateFor(viewModelScope)
+
+    init {
+        viewModelScope.launch {
+            // A new day, a new repeating transaction or a restored backup can each bring something due.
+            combine(currentDay(), ledger.repeats) { day, repeats -> day.takeIf { repeats.any { it.repeat.addsItself && it.repeat.nextDay <= day } } }
+                .filterNotNull().collect { ledger.addDue(it) }
+        }
+    }
 
     /** The cards and loans an app shortcut can name. */
     val payable = ledger.accounts.map { list -> list.filter { it.canBePaid } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -28,6 +39,7 @@ class AppViewModel(private val ledger: Ledger) : ViewModel() {
     fun choose(currency: Currency, onFail: () -> Unit) = change(onFail) { it.copy(currency = currency) }
     fun choose(theme: ThemeChoice, onFail: () -> Unit) = change(onFail) { it.copy(theme = theme) }
     fun nameInShortcut(accountId: Long?, onFail: () -> Unit) = change(onFail) { it.copy(shortcutAccountId = accountId) }
+    fun remind(on: Boolean, onFail: () -> Unit) = change(onFail) { it.copy(reminds = on) }
     fun startAgain(onFail: () -> Unit) = write(onFail) { ledger.startAgain() }
 
     private fun change(onFail: () -> Unit, change: (Preferences) -> Preferences) = write(onFail) { ledger.change(change) }

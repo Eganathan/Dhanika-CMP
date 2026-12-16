@@ -52,7 +52,7 @@ public fun AnimatedVisibilityScope.InkReveal(touch: LastTouch, content: @Composa
     val kit = LocalKit.current
     val from = remember { touch.position }
     var place by remember { mutableStateOf(Offset.Zero) }
-    val spread by transition.animateFloat({ tween(if (targetState == EnterExitState.Visible) 480 else 340, easing = FastOutSlowInEasing) }, "ink") {
+    val spread by transition.animateFloat({ moving(tween(if (targetState == EnterExitState.Visible) 480 else 340, easing = FastOutSlowInEasing)) }, "ink") {
         if (it == EnterExitState.Visible) 1f else 0f
     }
     val path = remember { Path() }

@@ -3,7 +3,6 @@ package dev.eknath.components
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,9 +59,9 @@ public fun InkChip(
     val press by presses.lastPress()
     val hovered by presses.collectIsHoveredAsState()
     val focused by presses.collectIsFocusedAsState()
-    val filled by animateFloatAsState(if (selected) 1f else 0f, spring(stiffness = 260f))
-    val scale by animateFloatAsState(if (pressed) 0.94f else if (hovered) 1.04f else 1f, spring(dampingRatio = 0.45f, stiffness = 700f))
-    val textColor by animateColorAsState(if (!selected) kit.ink else if (color == null) kit.onAccent else ink.readable())
+    val filled by animateFloatAsState(if (selected) 1f else 0f, moving(Motion.ink()))
+    val scale by animateFloatAsState(if (pressed) 0.94f else if (hovered) 1.04f else 1f, moving(Motion.press()))
+    val textColor by animateColorAsState(if (!selected) kit.ink else if (color == null) kit.onAccent else ink.readable(), moving(Motion.ink()))
     val shape = RoundedCornerShape(kit.corner)
     Row(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).background(kit.surface)

@@ -1,5 +1,10 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dev.eknath.dhanika.designsystem.Palette
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.Alignment
+import dev.eknath.components.StackCard
+import dev.eknath.components.CardStack
 import dev.eknath.dhanika.ui.SafetySheet
 import dev.eknath.dhanika.ui.SafetyForm
 import dev.eknath.dhanika.designsystem.bottomRoom
@@ -12,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,7 +43,6 @@ import dev.eknath.dhanika.data.Payout
 import dev.eknath.dhanika.data.Worth
 import dev.eknath.dhanika.data.worth
 import dev.eknath.dhanika.designsystem.EmptyMessage
-import dev.eknath.dhanika.designsystem.ListRow
 import dev.eknath.dhanika.designsystem.LocalWindowWidth
 import dev.eknath.dhanika.designsystem.Meter
 import dev.eknath.dhanika.designsystem.MoneyText
@@ -78,6 +81,8 @@ val AccountType.label: StringResource
         AccountType.Card -> Res.string.type_card
         AccountType.Loan -> Res.string.type_loan
     }
+
+private val AccountType.color: Color get() = Palette.Inks[ordinal % Palette.Inks.size]
 
 val Payout.label: StringResource
     get() = when (this) {
@@ -149,8 +154,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(title: String
             Balance(accounts.sumOf { it.balanceMinor }, MaterialTheme.typography.titleSmall)
         }
     }
-    items(accounts, key = { it.account.id }) {
-        ListRow(it.account.name, describe(it.account), Modifier.animateItem(), selected = it.account.id == selected, onClick = { onOpen(it.account.id) }) { Balance(it.balanceMinor) }
+    item {
+        CardStack(accounts.map { item ->
+            StackCard(item.account.id, item.account.type.color, { onOpen(item.account.id) }) { ink ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(item.account.name, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        describe(item.account)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                    MoneyText(money(item.balanceMinor), color = ink)
+                }
+            }
+        }, open = selected.takeIf { it != 0L })
     }
 }
 

@@ -1,5 +1,7 @@
 package dev.eknath.dhanika
 
+import dev.eknath.dhanika.ui.repeats.publishReminders
+import dev.eknath.reminders.Reminders
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,9 +28,9 @@ import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** [onShown] is called once there is something to see, after the database is open. */
+/** [onShown] is called once there is something to see, after the database is open. [instead] takes the place of the main screens. */
 @Composable
-fun App(onShown: () -> Unit = {}) {
+fun App(onShown: () -> Unit = {}, instead: (@Composable () -> Unit)? = null) {
     val model = koinViewModel<AppViewModel>()
     val state by model.state.collectAsStateWithLifecycle()
     val preferences = (state as? ContentState.Content<Preferences>)?.data
@@ -40,13 +42,14 @@ fun App(onShown: () -> Unit = {}) {
     LaunchedEffect(state == ContentState.Loading) { if (state != ContentState.Loading) onShown() }
     SystemBars(dark)
     PublishShortcuts()
+    PublishReminders()
     DhanikaTheme(dark) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when {
                 state is ContentState.Error -> LoadFailed()
                 preferences == null -> Box(Modifier) // a moment, while the database opens
                 !preferences.welcomed -> WelcomeScreen(onStart = model::start)
-                else -> MeasureWindow { MainScreen(preferences, model) }
+                else -> MeasureWindow { if (instead != null) instead() else MainScreen(preferences, model) }
             }
         }
     }
@@ -58,6 +61,14 @@ private fun PublishShortcuts() {
     val shortcuts = getKoin().getOrNull<Shortcuts>() ?: return
     val ledger = koinInject<Ledger>()
     LaunchedEffect(shortcuts, ledger) { publishShortcuts(ledger, shortcuts) }
+}
+
+/** Only on a phone, which can show one while the app is closed. */
+@Composable
+private fun PublishReminders() {
+    val reminders = getKoin().getOrNull<Reminders>() ?: return
+    val ledger = koinInject<Ledger>()
+    LaunchedEffect(reminders, ledger) { publishReminders(ledger, reminders) }
 }
 
 /** Makes the system bar icons readable on the theme chosen in the app. */

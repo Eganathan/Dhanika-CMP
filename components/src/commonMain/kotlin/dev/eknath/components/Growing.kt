@@ -1,7 +1,6 @@
 package dev.eknath.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -11,6 +10,7 @@ import androidx.compose.runtime.remember
 @Composable
 public fun growing(target: Float): State<Float> {
     val value = remember { Animatable(0f) }
-    LaunchedEffect(target) { value.animateTo(target, spring(dampingRatio = 0.8f, stiffness = 120f)) }
+    val spec = moving(Motion.grow<Float>())
+    LaunchedEffect(target) { value.animateTo(target, spec) }
     return value.asState()
 }

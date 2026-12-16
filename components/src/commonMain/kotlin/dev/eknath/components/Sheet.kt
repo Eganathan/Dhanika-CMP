@@ -4,7 +4,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -80,7 +79,7 @@ public fun Sheet(onClose: () -> Unit, modifier: Modifier = Modifier, actions: (@
     val kit = LocalKit.current
     val close by rememberUpdatedState(onClose)
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        val shown by rememberTransition(state, "sheet").animateFloat({ if (targetState) spring(dampingRatio = 0.72f, stiffness = 380f) else tween(220) }, "shown") { if (it) 1f else 0f }
+        val shown by rememberTransition(state, "sheet").animateFloat({ moving(if (targetState) Motion.arrive() else tween(220)) }, "shown") { if (it) 1f else 0f }
         var dragged by remember { mutableFloatStateOf(0f) }
         BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close() } }.imePadding().padding(12.dp)) {
             val narrow = maxWidth < 600.dp

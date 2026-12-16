@@ -30,6 +30,7 @@ kotlin {
             api(libs.compose.runtime)
             api(libs.compose.foundation)
             api(libs.compose.ui)
+            api(libs.kotlinx.datetime) // for the calendar
         }
         commonTest.dependencies { implementation(libs.kotlin.test) }
     }

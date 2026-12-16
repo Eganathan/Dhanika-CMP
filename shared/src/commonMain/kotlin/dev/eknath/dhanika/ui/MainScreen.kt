@@ -1,5 +1,9 @@
 package dev.eknath.dhanika.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -39,8 +43,10 @@ import dev.eknath.dhanika.ui.accounts.AccountScreen
 import dev.eknath.dhanika.ui.accounts.AccountsScreen
 import dev.eknath.dhanika.ui.budget.BudgetScreen
 import dev.eknath.dhanika.ui.categories.CategoriesScreen
+import dev.eknath.dhanika.ui.data.DataScreen
 import dev.eknath.dhanika.ui.entry.EntryScreen
 import dev.eknath.dhanika.ui.home.HomeScreen
+import dev.eknath.dhanika.ui.repeats.RepeatsScreen
 import dev.eknath.dhanika.ui.settings.SettingsScreen
 import dev.eknath.dhanika.ui.transactions.TransactionsScreen
 import dev.eknath.dhanika.ui.widgets.WidgetEditorScreen
@@ -66,6 +72,8 @@ import org.jetbrains.compose.resources.stringResource
 @Serializable object CategoriesRoute
 @Serializable object SettingsRoute
 @Serializable object WidgetsRoute
+@Serializable object RepeatsRoute
+@Serializable object DataRoute
 @Serializable data class WidgetEditorRoute(val id: Long)
 
 @Serializable data class AccountRoute(val id: Long)
@@ -154,8 +162,9 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 nav, startDestination = HomeRoute,
                 enterTransition = { motion.enter(this, back = false) }, exitTransition = { motion.exit(this, back = false) },
                 popEnterTransition = { motion.enter(this, back = true) }, popExitTransition = { motion.exit(this, back = true) },
+                predictivePopEnterTransition = { motion.enterUnderFinger(this, it) }, predictivePopExitTransition = { motion.exitUnderFinger(this, it) },
             ) {
-                composable<HomeRoute> {
+                page<HomeRoute> {
                     HomeScreen(
                         onAdd = { nav.navigate(EntryRoute()) },
                         onOpen = { nav.navigate(EntryRoute(it)) },
@@ -164,19 +173,21 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                         onSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     )
                 }
-                composable<TransactionsRoute> { TransactionsScreen(onOpen = { nav.navigate(EntryRoute(it)) }) }
-                composable<BudgetRoute> { BudgetScreen() }
-                composable<AccountsRoute> {
+                page<TransactionsRoute> { TransactionsScreen(onOpen = { nav.navigate(EntryRoute(it)) }) }
+                page<BudgetRoute> { BudgetScreen() }
+                page<AccountsRoute> {
                     AccountsScreen(preferences.safetyMonths, app::coverMonths, actions, onOpen = { nav.navigate(AccountRoute(it)) })
                 }
-                composable<AccountRoute> { AccountScreen(it.toRoute<AccountRoute>().id, actions, onClose = { nav.navigateUp() }) }
+                page<AccountRoute> { AccountScreen(it.toRoute<AccountRoute>().id, actions, onClose = { nav.navigateUp() }) }
                 composable<AccountFormRoute> { InkReveal(touch) { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) } }
-                composable<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
-                composable<SettingsRoute> {
-                    SettingsScreen(preferences, app, onBack = nav::navigateUp, onCategories = { nav.navigate(CategoriesRoute) }, onWidgets = { nav.navigate(WidgetsRoute) })
+                page<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
+                page<SettingsRoute> {
+                    SettingsScreen(preferences, app, onBack = nav::navigateUp, onCategories = { nav.navigate(CategoriesRoute) }, onWidgets = { nav.navigate(WidgetsRoute) }, onRepeats = { nav.navigate(RepeatsRoute) }, onData = { nav.navigate(DataRoute) })
                 }
-                composable<WidgetsRoute> { WidgetsScreen(onBack = { nav.navigateUp() }, onEdit = { nav.navigate(WidgetEditorRoute(it)) }) }
-                composable<WidgetEditorRoute> { WidgetEditorScreen(it.toRoute<WidgetEditorRoute>().id, onClose = { nav.navigateUp() }) }
+                page<RepeatsRoute> { RepeatsScreen(onBack = { nav.navigateUp() }) }
+                page<DataRoute> { DataScreen(onBack = { nav.navigateUp() }) }
+                page<WidgetsRoute> { WidgetsScreen(onBack = { nav.navigateUp() }, onEdit = { nav.navigate(WidgetEditorRoute(it)) }) }
+                page<WidgetEditorRoute> { WidgetEditorScreen(it.toRoute<WidgetEditorRoute>().id, onClose = { nav.navigateUp() }) }
                 composable<EntryRoute> { entry ->
                     InkReveal(touch) { EntryScreen(
                         entry.toRoute<EntryRoute>(), onClose = { nav.navigateUp() },
@@ -186,6 +197,11 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
             }
         } }
     }
+}
+
+/** A screen with paper of its own, so the one below doesn't show through while it is dragged away. A form gets its paper from InkReveal. */
+private inline fun <reified T : Any> NavGraphBuilder.page(crossinline content: @Composable (NavBackStackEntry) -> Unit) = composable<T> { entry ->
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content(entry) }
 }
 
 /** Opens a main place. Each one keeps its own state, and Back always leads to Home. */

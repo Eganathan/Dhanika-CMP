@@ -1,5 +1,16 @@
 package dev.eknath.dhanika.ui
 
+import dev.eknath.state.Answer
+import org.koin.compose.koinInject
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import dev.eknath.dhanika.data.Ledger
+import dev.eknath.dhanika.data.Entry
+import dev.eknath.components.SwipeAway
+import dev.eknath.components.InkSwitch
+import dev.eknath.components.CalendarWords
+import dev.eknath.components.Calendar
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -10,7 +21,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.AnimatedContent
 import dev.eknath.components.SheetWhile
 import dev.eknath.components.Sheet
-import dev.eknath.components.PressLook
 import dev.eknath.components.PressButton
 import dev.eknath.components.InkChip
 import androidx.compose.foundation.layout.Arrangement
@@ -20,10 +30,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -55,7 +61,7 @@ import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.ListRow
 import dev.eknath.dhanika.designsystem.Meter
 import dev.eknath.dhanika.designsystem.MoneyText
-import dev.eknath.dhanika.designsystem.PickField
+import dev.eknath.components.PickField
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.state.ContentState
 import dev.eknath.dhanika.util.formatMoney
@@ -184,7 +190,7 @@ fun SwitchRow(title: String, text: String, on: Boolean, onChange: (Boolean) -> U
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(text, style = MaterialTheme.typography.bodySmall)
         }
-        Switch(on, onCheckedChange = null)
+        InkSwitch(on)
     }
 }
 
@@ -196,7 +202,7 @@ fun <T> Choices(
     modifier: Modifier = Modifier, addLabel: String = "", onAdd: (() -> Unit)? = null, onChoose: (T) -> Unit,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
+        if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
             options.forEach { (value, name) ->
                 InkChip(chosen == value, name, { onChoose(value) }, color = color(value))
@@ -207,28 +213,52 @@ fun <T> Choices(
     }
 }
 
-/** A field with the chosen day that opens a calendar. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A field with the chosen day that opens a calendar. Picking a day closes it. */
 @Composable
 fun DayField(title: String, day: LocalDate?, message: String? = null, modifier: Modifier = Modifier, onOpen: () -> Unit = {}, onPick: (LocalDate) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    PickField(title, day?.let { dayName(it) }.orEmpty(), message, AppIcons.Date, stringResource(Res.string.pick_day), modifier) { onOpen(); open = true }
-    if (open) {
-        val picker = rememberDatePickerState((day ?: today()).toEpochDays() * DAY_MILLIS)
-        DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton({
-                    picker.selectedDateMillis?.let { onPick(LocalDate.fromEpochDays(it / DAY_MILLIS)) }
-                    open = false
-                }) { Text(stringResource(Res.string.save)) }
-            },
-            dismissButton = { TextButton({ open = false }) { Text(stringResource(Res.string.cancel)) } },
-        ) { DatePicker(picker) }
+    PickField(title, day?.let { dayName(it) }.orEmpty(), AppIcons.Date, stringResource(Res.string.pick_day), { onOpen(); open = true }, modifier, message)
+    SheetWhile(open) {
+        Sheet({ open = false }) {
+            SheetTitle(title)
+            val months = stringArrayResource(Res.array.months)
+            val weekdays = stringArrayResource(Res.array.weekdays)
+            if (months.isNotEmpty() && weekdays.isNotEmpty()) Calendar(
+                day, today(),
+                CalendarWords(
+                    months, weekdays, { "${weekdays[it.dayOfWeek.isoDayNumber - 1]}, ${it.day} ${months[it.month.number - 1]} ${it.year}" },
+                    stringResource(Res.string.earlier), stringResource(Res.string.later), stringResource(Res.string.pick_month), AppIcons.Previous, AppIcons.Next,
+                ),
+                { onPick(it); open = false },
+            )
+        }
     }
 }
 
-private const val DAY_MILLIS = 24 * 60 * 60 * 1000L // the date picker works in UTC, where every day is this long
+/** Deletes at once and offers Undo, which is faster than asking first and as safe. */
+@Composable
+fun rememberDelete(): (Entry, onDone: () -> Unit) -> Unit {
+    val ledger = koinInject<Ledger>()
+    val messages = LocalMessages.current
+    val fail = rememberFail()
+    val deleted = stringResource(Res.string.deleted)
+    val undo = stringResource(Res.string.undo)
+    return { entry, onDone ->
+        CoroutineScope(Dispatchers.Main).launch { // the screen is often gone by the time someone presses Undo, so its scope can't be used
+            if (ledger.delete(entry) is Answer.Success<*>) {
+                messages.show(deleted, undo) { CoroutineScope(Dispatchers.Main).launch { ledger.save(entry) } }
+                onDone()
+            } else fail()
+        }
+    }
+}
+
+/** An [EntryLine] in a list, that can be pushed away to delete it. Not while it is [selected], because its form is open beside the list. */
+@Composable
+fun EntryItem(row: EntryRow, showDay: Boolean, modifier: Modifier = Modifier, selected: Boolean = false, inAccount: Long? = null, onClick: () -> Unit) {
+    val delete = rememberDelete()
+    SwipeAway({ delete(row.entry) {} }, stringResource(Res.string.delete), AppIcons.Delete, modifier, enabled = !selected) { EntryLine(row, showDay, selected, inAccount, onClick) }
+}
 
 /** Asks before a [changed] form is left. Gives the action for the form's own Back or Close button. */
 @Composable

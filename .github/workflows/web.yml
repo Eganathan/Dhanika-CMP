@@ -25,7 +25,7 @@ jobs:
           distribution: zulu # Gradle asks for this one, see gradle/gradle-daemon-jvm.properties
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :state:desktopTest :components:desktopTest :shared:desktopTest :shortcuts:desktopTest :widgetkit:desktopTest --console=plain
+      - run: ./gradlew desktopTest --console=plain
       - run: ./gradlew :webApp:wasmJsBrowserDistribution --console=plain
       - if: github.ref == 'refs/heads/master'
         uses: actions/upload-pages-artifact@v3

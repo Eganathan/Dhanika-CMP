@@ -1,5 +1,8 @@
 package dev.eknath.dhanika.designsystem
 
+import dev.eknath.components.InkField
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.eknath.components.LocalKit
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -9,8 +12,6 @@ import dev.eknath.components.growing
 import dev.eknath.components.PressButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,15 +31,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +60,10 @@ import androidx.compose.ui.unit.offset
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
-        Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s), content = content)
+        val kit = LocalKit.current
+        CompositionLocalProvider(LocalKit provides remember(kit) { kit.onSurface() }) {
+            Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s), content = content)
+        }
     }
 }
 
@@ -184,46 +185,15 @@ fun FormField(
     onChange: (String) -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
-    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     prefix: String? = null,
     keyboard: KeyboardOptions = KeyboardOptions.Default,
 ) {
     var hadFocus by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        prefix = prefix?.let { { Text(it, style = textStyle) } },
-        isError = message != null,
-        supportingText = message?.let { { Text(it) } },
-        textStyle = textStyle,
-        singleLine = true,
-        keyboardOptions = keyboard,
-        shape = MaterialTheme.shapes.medium,
-        modifier = modifier.fillMaxWidth().onFocusChanged {
+    InkField(
+        label, value, onChange, modifier.onFocusChanged {
             if (it.isFocused) hadFocus = true else if (hadFocus) { hadFocus = false; onLeave() }
         },
-    )
-}
-
-/** A field filled by choosing, not typing. Pressing it anywhere opens the choice; the [icon] button is there for keyboards and screen readers. */
-@Composable
-fun PickField(label: String, value: String, message: String?, icon: ImageVector, iconLabel: String, modifier: Modifier = Modifier, onOpen: () -> Unit) {
-    val presses = remember { MutableInteractionSource() }
-    val open by rememberUpdatedState(onOpen)
-    LaunchedEffect(presses) { presses.interactions.collect { if (it is PressInteraction.Release) open() } }
-    OutlinedTextField(
-        value = value,
-        onValueChange = {},
-        readOnly = true,
-        label = { Text(label) },
-        isError = message != null,
-        supportingText = message?.let { { Text(it) } },
-        trailingIcon = { IconButton(onOpen) { Icon(icon, iconLabel) } },
-        singleLine = true,
-        shape = MaterialTheme.shapes.medium,
-        interactionSource = presses,
-        modifier = modifier.fillMaxWidth(),
+        message, prefix, keyboard = keyboard,
     )
 }
 

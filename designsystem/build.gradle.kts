@@ -34,5 +34,6 @@ kotlin {
             api(libs.compose.material.icons)
             implementation(libs.compose.components.resources)
         }
+        commonTest.dependencies { implementation(libs.kotlin.test) }
     }
 }

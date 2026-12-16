@@ -12,9 +12,9 @@ import androidx.sqlite.async.executeSQL
 import kotlinx.datetime.LocalDate
 
 @Database(
-    entities = [Category::class, Account::class, Entry::class, Preferences::class, SavedDesign::class, WidgetPlace::class],
-    version = 4,
-    autoMigrations = [AutoMigration(2, 3), AutoMigration(3, 4)], // these only add tables and columns
+    entities = [Category::class, Account::class, Entry::class, Repeat::class, Preferences::class, SavedDesign::class, WidgetPlace::class],
+    version = 5,
+    autoMigrations = [AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5)], // these only add tables and columns
 )
 @ColumnTypeConverters(DayConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)
