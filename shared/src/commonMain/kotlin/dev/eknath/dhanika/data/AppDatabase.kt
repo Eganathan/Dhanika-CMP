@@ -16,8 +16,8 @@ import kotlinx.datetime.LocalDate
 
 @Database(
     entities = [Category::class, Account::class, Entry::class, Preferences::class, SavedDesign::class, WidgetPlace::class],
-    version = 3,
-    autoMigrations = [AutoMigration(2, 3)], // only adds the widget tables
+    version = 4,
+    autoMigrations = [AutoMigration(2, 3), AutoMigration(3, 4)], // these only add tables and columns
 )
 @TypeConverters(DayConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)

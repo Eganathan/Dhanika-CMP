@@ -56,6 +56,7 @@ import dev.eknath.dhanika.designsystem.WindowWidth
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.EntryLine
 import dev.eknath.dhanika.ui.dayName
+import dev.eknath.dhanika.ui.EntryRoute
 import dev.eknath.dhanika.ui.entry.EntryScreen
 import dev.eknath.dhanika.ui.money
 import dev.eknath.dhanika.ui.periodName
@@ -81,7 +82,7 @@ fun TransactionsScreen(onOpen: (Long) -> Unit) {
             if (selected == 0L) {
                 EmptyMessage(stringResource(Res.string.pick_one), stringResource(Res.string.pick_one_text))
             } else {
-                key(opened) { EntryScreen(selected, onClose = { selected = 0 }, modelKey = "pane-$opened", beside = true) }
+                key(opened) { EntryScreen(EntryRoute(selected), onClose = { selected = 0 }, modelKey = "pane-$opened", beside = true) }
             }
         }
     }

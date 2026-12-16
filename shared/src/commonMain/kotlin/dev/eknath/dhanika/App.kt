@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.Preferences
 import dev.eknath.dhanika.data.ThemeChoice
 import dev.eknath.dhanika.designsystem.DhanikaTheme
@@ -17,7 +19,11 @@ import dev.eknath.dhanika.state.ContentState
 import dev.eknath.dhanika.ui.AppViewModel
 import dev.eknath.dhanika.ui.LoadFailed
 import dev.eknath.dhanika.ui.MainScreen
+import dev.eknath.dhanika.ui.publishShortcuts
 import dev.eknath.dhanika.ui.welcome.WelcomeScreen
+import dev.eknath.shortcuts.Shortcuts
+import org.koin.compose.getKoin
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -31,6 +37,7 @@ fun App() {
         else -> isSystemInDarkTheme()
     }
     SystemBars(dark)
+    PublishShortcuts()
     DhanikaTheme(dark) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when {
@@ -41,6 +48,14 @@ fun App() {
             }
         }
     }
+}
+
+/** Only where the app icon can have shortcuts. */
+@Composable
+private fun PublishShortcuts() {
+    val shortcuts = getKoin().getOrNull<Shortcuts>() ?: return
+    val ledger = koinInject<Ledger>()
+    LaunchedEffect(shortcuts, ledger) { publishShortcuts(ledger, shortcuts) }
 }
 
 /** Makes the system bar icons readable on the theme chosen in the app. */

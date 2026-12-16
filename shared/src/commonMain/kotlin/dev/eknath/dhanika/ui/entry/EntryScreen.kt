@@ -36,6 +36,7 @@ import dev.eknath.dhanika.designsystem.forMoney
 import dev.eknath.dhanika.state.Submit
 import dev.eknath.dhanika.ui.Choices
 import dev.eknath.dhanika.ui.DayField
+import dev.eknath.dhanika.ui.EntryRoute
 import dev.eknath.dhanika.ui.SaveButton
 import dev.eknath.dhanika.ui.askBeforeLeaving
 import dev.eknath.dhanika.ui.ContentHost
@@ -55,20 +56,21 @@ import org.koin.core.parameter.parametersOf
 
 /** The form, as its own screen or [beside] the list. */
 @Composable
-fun EntryScreen(id: Long, onClose: () -> Unit, to: Long = 0, modelKey: String? = null, beside: Boolean = false) {
-    val model = koinViewModel<EntryViewModel>(key = modelKey) { parametersOf(id, to) }
+fun EntryScreen(form: EntryRoute, onClose: () -> Unit, modelKey: String? = null, beside: Boolean = false, onChanged: (Boolean) -> Unit = {}) {
+    val model = koinViewModel<EntryViewModel>(key = modelKey) { parametersOf(form) }
     val state by model.state.collectAsStateWithLifecycle()
     ContentHost(state, empty = { EmptyMessage(stringResource(Res.string.gone), stringResource(Res.string.gone_text), action = stringResource(Res.string.close), onAction = onClose) }) {
-        EntryFormContent(it, model, isNew = id == 0L, beside, onClose)
+        EntryFormContent(it, model, isNew = form.id == 0L, beside, onClose, onChanged)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EntryFormContent(form: EntryForm, model: EntryViewModel, isNew: Boolean, beside: Boolean, onClose: () -> Unit) {
+private fun EntryFormContent(form: EntryForm, model: EntryViewModel, isNew: Boolean, beside: Boolean, onClose: () -> Unit, onChanged: (Boolean) -> Unit) {
     val handler = form.handler
     val state by handler.state.collectAsStateWithLifecycle()
     val leave = askBeforeLeaving(state.changed && state.submit != Submit.Done, onClose)
+    LaunchedEffect(state.changed) { onChanged(state.changed) }
     val amountFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (isNew) amountFocus.requestFocus() } // adding starts with typing the amount
     LaunchedEffect(state.submit) { if (state.submit == Submit.Done) onClose() }

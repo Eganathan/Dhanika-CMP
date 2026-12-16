@@ -6,6 +6,8 @@ import dev.eknath.dhanika.data.WidgetStore
 import dev.eknath.dhanika.widget.AndroidWidgetHost
 import dev.eknath.dhanika.widget.DhanikaGlanceWidget
 import dev.eknath.dhanika.widget.WidgetHost
+import dev.eknath.shortcuts.AndroidShortcuts
+import dev.eknath.shortcuts.Shortcuts
 import dev.eknath.widgetkit.WidgetKit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +28,10 @@ class DhanikaApp : Application() {
         super.onCreate()
         initKoin {
             androidContext(this@DhanikaApp)
-            modules(module { single<WidgetHost> { AndroidWidgetHost(this@DhanikaApp) } })
+            modules(module {
+                single<WidgetHost> { AndroidWidgetHost(this@DhanikaApp) }
+                single<Shortcuts> { AndroidShortcuts(this@DhanikaApp, MainActivity::class.java, ::shortcutIcon) }
+            })
         }
         redrawWidgetsWhenDataChanges()
     }
@@ -39,4 +44,11 @@ class DhanikaApp : Application() {
             .flatMapLatest { designs -> combine(designs.map { kit.observe(it.layout) }) { it.toList() } }
             .collect { DhanikaGlanceWidget().updateAll(this@DhanikaApp) }
     }
+}
+
+private fun shortcutIcon(name: String): Int = when (name) {
+    "income" -> R.drawable.shortcut_income
+    "transfer" -> R.drawable.shortcut_transfer
+    "pay" -> R.drawable.shortcut_pay
+    else -> R.drawable.shortcut_expense
 }

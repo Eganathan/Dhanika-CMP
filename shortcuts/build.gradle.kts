@@ -1,0 +1,32 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// The actions shown when someone holds the app icon. Like widgetkit, it must never depend on Dhanika.
+plugins {
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.androidMultiplatformLibrary)
+}
+
+kotlin {
+    explicitApi()
+
+    jvm("desktop") {
+        compilerOptions { jvmTarget = JvmTarget.JVM_11 }
+    }
+    iosArm64()
+    iosSimulatorArm64()
+    android {
+        namespace = "dev.eknath.shortcuts"
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        compilerOptions { jvmTarget = JvmTarget.JVM_11 }
+    }
+
+    sourceSets {
+        androidMain.dependencies {
+            implementation(libs.androidx.core)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
+    }
+}

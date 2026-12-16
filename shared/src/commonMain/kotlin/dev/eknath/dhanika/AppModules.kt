@@ -6,6 +6,7 @@ import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.WidgetStore
 import dev.eknath.dhanika.data.open
 import dev.eknath.dhanika.ui.AppViewModel
+import dev.eknath.dhanika.ui.EntryRoute
 import dev.eknath.dhanika.ui.accounts.AccountFormViewModel
 import dev.eknath.dhanika.ui.accounts.AccountViewModel
 import dev.eknath.dhanika.ui.accounts.AccountsViewModel
@@ -41,7 +42,7 @@ private val appModule = module {
     viewModelOf(::CategoriesViewModel)
     viewModelOf(::WidgetsViewModel)
     viewModel { (id: Long) -> WidgetEditorViewModel(id, get(), get()) }
-    viewModel { (id: Long, to: Long) -> EntryViewModel(id, to, get(), get()) }
+    viewModel { (form: EntryRoute) -> EntryViewModel(form, get(), get()) }
     viewModel { (id: Long) -> AccountViewModel(id, get()) }
     viewModel { (id: Long) -> AccountFormViewModel(id, get(), get()) }
 }

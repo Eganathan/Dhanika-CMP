@@ -232,6 +232,16 @@
     <string name="widget_months_covered">%1$s months</string>
     <string name="widget_add">Add expense</string>
 
+    <string name="add_income">Add income</string>
+    <string name="add_transfer">Add transfer</string>
+    <string name="add_transfer_long">Move money between accounts</string>
+    <string name="pay_account">Pay %1$s</string>
+    <string name="shortcuts">App shortcuts</string>
+    <string name="shortcuts_text">Hold the Dhanika icon on your Home Screen to add an expense, income or a transfer.</string>
+    <string name="shortcuts_pay">Add a shortcut to pay a card or loan</string>
+    <string name="shortcuts_private">Its name shows to anyone who holds the icon.</string>
+    <string name="none">None</string>
+
     <string-array name="months">
         <item>January</item><item>February</item><item>March</item><item>April</item><item>May</item><item>June</item>
         <item>July</item><item>August</item><item>September</item><item>October</item><item>November</item><item>December</item>

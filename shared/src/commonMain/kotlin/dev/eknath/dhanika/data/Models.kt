@@ -90,6 +90,8 @@ data class Preferences(
     val theme: ThemeChoice = ThemeChoice.System,
     /** How many months of spending the safety net should cover. */
     val safetyMonths: Int = 6,
+    /** The card or loan named in an app shortcut. None until someone picks one, because other people can see it. */
+    val shortcutAccountId: Long? = null,
     val welcomed: Boolean = false,
 )
 

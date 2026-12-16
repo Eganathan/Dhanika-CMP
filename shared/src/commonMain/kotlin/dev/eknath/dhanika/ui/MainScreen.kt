@@ -7,8 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -18,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.data.Preferences
 import dev.eknath.dhanika.designsystem.AppFrame
 import dev.eknath.dhanika.designsystem.AppIcons
@@ -60,9 +63,9 @@ import org.jetbrains.compose.resources.stringResource
 
 @Serializable data class AccountRoute(val id: Long)
 
-/** The forms. An id of 0 is a new one. With [to], a new transaction starts as a transfer to that account. */
+/** The forms. An id of 0 is a new one. With [to], a new transaction starts as a transfer to that account; otherwise as [kind], an EntryKind. */
 @Serializable data class AccountFormRoute(val id: Long = 0)
-@Serializable data class EntryRoute(val id: Long = 0, val to: Long = 0)
+@Serializable data class EntryRoute(val id: Long = 0, val to: Long = 0, val kind: String = EntryKind.Expense.name)
 
 val LocalCurrency = staticCompositionLocalOf { Currency.INR }
 val LocalMessages = staticCompositionLocalOf<Messages> { error("No messages outside MainScreen") }
@@ -83,13 +86,25 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
     val current by nav.currentBackStackEntryAsState()
     val host = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val addAsked by AddRequest.pending.collectAsStateWithLifecycle()
+    val asked by FormRequest.pending.collectAsStateWithLifecycle()
+    var untouchedForm by remember { mutableStateOf<String?>(null) }
     val destination = current?.destination
 
-    LaunchedEffect(addAsked, destination != null) {
-        if (addAsked && destination != null) {
-            AddRequest.done()
-            nav.navigate(EntryRoute()) { launchSingleTop = true }
+    /** Opens a new form on top. A form with changes stays below it, and Back returns to it. */
+    fun openNew(form: EntryRoute) {
+        val top = nav.currentBackStackEntry
+        val open = top?.takeIf { it.destination.hasRoute<EntryRoute>() }
+        if (open?.toRoute<EntryRoute>() == form) return
+        nav.navigate(form) {
+            if (open != null && open.id == untouchedForm) popUpTo<EntryRoute> { inclusive = true }
+        }
+    }
+
+    LaunchedEffect(asked, destination != null) {
+        val form = asked
+        if (form != null && destination != null) {
+            FormRequest.done()
+            openNew(form)
         }
     }
 
@@ -121,7 +136,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
             appName = stringResource(Res.string.app_name),
             addLabel = stringResource(Res.string.add),
             addIcon = AppIcons.Add,
-            onAdd = { nav.navigate(EntryRoute()) { launchSingleTop = true } },
+            onAdd = { openNew(EntryRoute()) },
             messages = host,
         ) {
             NavHost(nav, startDestination = HomeRoute) {
@@ -147,9 +162,11 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 }
                 composable<WidgetsRoute> { WidgetsScreen(onBack = { nav.navigateUp() }, onEdit = { nav.navigate(WidgetEditorRoute(it)) }) }
                 composable<WidgetEditorRoute> { WidgetEditorScreen(it.toRoute<WidgetEditorRoute>().id, onClose = { nav.navigateUp() }) }
-                composable<EntryRoute> {
-                    val route = it.toRoute<EntryRoute>()
-                    EntryScreen(route.id, onClose = { nav.navigateUp() }, to = route.to)
+                composable<EntryRoute> { entry ->
+                    EntryScreen(
+                        entry.toRoute<EntryRoute>(), onClose = { nav.navigateUp() },
+                        onChanged = { changed -> if (!changed) untouchedForm = entry.id else if (untouchedForm == entry.id) untouchedForm = null },
+                    )
                 }
             }
         }

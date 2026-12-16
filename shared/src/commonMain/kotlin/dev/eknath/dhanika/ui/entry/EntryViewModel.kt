@@ -11,6 +11,7 @@ import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.state.Answer
 import dev.eknath.dhanika.state.ContentState
 import dev.eknath.dhanika.state.FormHandler
+import dev.eknath.dhanika.ui.EntryRoute
 import dev.eknath.dhanika.ui.keepIn
 import dev.eknath.dhanika.ui.restoreFrom
 import dev.eknath.dhanika.ui.write
@@ -49,8 +50,9 @@ fun checkEntry(values: Map<EntryField, String>): Map<EntryField, StringResource>
     if (values.getValue(EntryField.Account).isEmpty()) put(EntryField.Account, Res.string.need_account)
 }
 
-/** Adds a transaction, or edits the one with [id]. With [to], a new one starts as a transfer to that account. What was typed survives the system closing the app. */
-class EntryViewModel(private val id: Long, private val to: Long, private val ledger: Ledger, private val saved: SavedStateHandle) : ViewModel() {
+/** Adds or edits a transaction, see [EntryRoute]. What was typed survives the system closing the app. */
+class EntryViewModel(form: EntryRoute, private val ledger: Ledger, private val saved: SavedStateHandle) : ViewModel() {
+    private val id = form.id
     private val _state = MutableStateFlow<ContentState<EntryForm>>(ContentState.Loading)
     val state: StateFlow<ContentState<EntryForm>> = _state
 
@@ -64,7 +66,8 @@ class EntryViewModel(private val id: Long, private val to: Long, private val led
             // An archived one is offered only where it is already used.
             val categories = ledger.categories.first().filter { !it.archived || it.id == entry?.categoryId }
             val accounts = ledger.accounts.first().filter { !it.archived || it.id == entry?.accountId || it.id == entry?.toAccountId }
-            val handler = EntryFormHandler(initialValues(entry, startAccount(accounts)), ::checkEntry)
+            val to = form.to.takeIf { to -> accounts.any { it.id == to } } // a pinned shortcut can outlive its account
+            val handler = EntryFormHandler(initialValues(entry, startAccount(accounts, to), to, if (to != null) EntryKind.Transfer else EntryKind.valueOf(form.kind)), ::checkEntry)
             handler.restoreFrom(saved)
             _state.value = ContentState.Content(EntryForm(handler, entry, categories, accounts))
             handler.keepIn(saved)
@@ -72,18 +75,18 @@ class EntryViewModel(private val id: Long, private val to: Long, private val led
     }
 
     /** The account used last, if it can still be picked. */
-    private suspend fun startAccount(accounts: List<Account>): Long? {
+    private suspend fun startAccount(accounts: List<Account>, to: Long?): Long? {
         val last = ledger.recent(1).first().firstOrNull()?.entry?.accountId
         val choices = accounts.filter { it.id != to }
         return (choices.find { it.id == last } ?: choices.firstOrNull())?.id
     }
 
-    private fun initialValues(entry: Entry?, startAccount: Long?) = mapOf(
-        EntryField.Kind to (entry?.kind ?: if (to != 0L) EntryKind.Transfer else EntryKind.Expense).name,
+    private fun initialValues(entry: Entry?, startAccount: Long?, to: Long?, kind: EntryKind) = mapOf(
+        EntryField.Kind to (entry?.kind ?: kind).name,
         EntryField.Amount to (entry?.let { editableMoney(it.amountMinor) } ?: ""),
         EntryField.Category to (entry?.categoryId?.toString() ?: ""),
         EntryField.Account to (entry?.accountId ?: startAccount)?.toString().orEmpty(),
-        EntryField.ToAccount to (entry?.toAccountId ?: to.takeIf { it != 0L })?.toString().orEmpty(),
+        EntryField.ToAccount to (entry?.toAccountId ?: to)?.toString().orEmpty(),
         EntryField.Day to (entry?.day ?: today()).toString(),
         EntryField.Note to entry?.note.orEmpty(),
     )
