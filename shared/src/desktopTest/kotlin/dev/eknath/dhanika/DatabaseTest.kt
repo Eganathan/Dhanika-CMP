@@ -1,0 +1,89 @@
+package dev.eknath.dhanika
+
+import androidx.room.Room
+import dev.eknath.dhanika.data.Account
+import dev.eknath.dhanika.data.AppDatabase
+import dev.eknath.dhanika.data.Category
+import dev.eknath.dhanika.data.Entry
+import dev.eknath.dhanika.data.EntryKind
+import dev.eknath.dhanika.data.Ledger
+import dev.eknath.dhanika.data.open
+import dev.eknath.dhanika.state.Answer
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class DatabaseTest {
+    private val file = File.createTempFile("dhanika", ".db").apply { delete() }
+    private var open: AppDatabase? = null
+    private val december = YearMonth(2026, 12)
+
+    private fun ledger(): Ledger {
+        open?.close()
+        return Room.databaseBuilder<AppDatabase>(file.absolutePath).open().also { open = it }.let { Ledger(it.ledger()) }
+    }
+
+    @AfterTest fun clean() {
+        open?.close()
+        listOf("", "-wal", "-shm", ".lck").forEach { File(file.path + it).delete() }
+    }
+
+    private fun expense(amount: Long, day: Int, month: Int = 12, category: Long = 1) =
+        Entry(kind = EntryKind.Expense, amountMinor = amount, categoryId = category, accountId = 1, day = LocalDate(2026, month, day))
+
+    @Test fun aMonthAddsUpAndSurvivesARestart() = runBlocking {
+        ledger().apply {
+            save(expense(100_10, day = 1)); save(expense(50_20, day = 31)); save(expense(999_00, day = 30, month = 11))
+            save(expense(500_00, day = 5).copy(kind = EntryKind.Income, categoryId = 6))
+            change { it.copy(monthlyLimitMinor = 200_00) }
+        }
+        val again = ledger()
+        val summary = again.summary(december).first()
+        assertEquals(150_30, summary.spentMinor)
+        assertEquals(500_00, summary.earnedMinor)
+        assertEquals(49_70, summary.leftMinor)
+        assertEquals(listOf(31, 5, 1), again.entries(december).first().map { it.entry.day.day })
+        assertEquals(7, again.categories.first().size) // the first rows are added once
+    }
+
+    @Test fun balancesFollowEntries() = runBlocking {
+        val ledger = ledger()
+        ledger.save(Account(1, "Cash", openingMinor = 1000_00))
+        ledger.save(expense(300_00, day = 1))
+        assertEquals(700_00, ledger.balances.first().single().balanceMinor)
+        val row = ledger.recent(1).first().single().entry
+        ledger.save(row.copy(amountMinor = 100_00))
+        assertEquals(900_00, ledger.balances.first().single().balanceMinor)
+        ledger.delete(row)
+        assertEquals(1000_00, ledger.balances.first().single().balanceMinor)
+    }
+
+    @Test fun anArchivedCategoryStaysWhereItWasUsed() = runBlocking {
+        val ledger = ledger()
+        ledger.save(expense(10_00, day = 1))
+        val food = ledger.categories.first().first { it.name == "Food" }
+        ledger.save(food.copy(archived = true))
+        assertTrue(ledger.spending(december).first().any { it.name == "Food" })
+        assertTrue(ledger.spending(YearMonth(2027, 1)).first().none { it.name == "Food" })
+    }
+
+    @Test fun anUnknownCategoryIsRefused() = runBlocking<Unit> {
+        assertIs<Answer.Failure>(ledger().save(expense(1, day = 1, category = 404)))
+    }
+
+    @Test fun startingAgainLeavesANewApp() = runBlocking {
+        val ledger = ledger()
+        ledger.save(expense(10_00, day = 1)); ledger.save(Category(name = "Pets", kind = EntryKind.Expense, color = 1))
+        ledger.startAgain()
+        assertEquals(0, ledger.entries(december).first().size)
+        assertEquals(7, ledger.categories.first().size)
+        assertEquals("Cash", ledger.accounts.first().single().name)
+    }
+}

@@ -1,28 +1,34 @@
 package dev.eknath.widgetkit
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
  * Finished content, ready to draw. A renderer only has to know these six types.
- * Serializable because the iOS app will hand nodes to its widget through shared storage.
+ * Serializable because the iOS app hands nodes to its widget, see [WidgetSnapshot].
  */
 @Serializable
 public sealed interface Node {
-    @Serializable public data class Column(val children: List<Node>) : Node
-    @Serializable public data class Row(val children: List<Node>) : Node
-    @Serializable public data class Text(val text: String, val style: TextStyle = TextStyle.Body) : Node
+    @Serializable @SerialName("column") public data class Column(val children: List<Node>) : Node
+    @Serializable @SerialName("row") public data class Row(val children: List<Node>) : Node
+    @Serializable @SerialName("text") public data class Text(val text: String, val style: TextStyle = TextStyle.Body) : Node
 
     /** [asset] is a name; each platform maps it to its own image. */
-    @Serializable public data class Image(val asset: String, val description: String?) : Node
+    @Serializable @SerialName("image") public data class Image(val asset: String, val description: String?) : Node
 
     /** [action] is a name; the app decides what it does. */
-    @Serializable public data class Button(val text: String, val action: String) : Node
+    @Serializable @SerialName("button") public data class Button(val text: String, val action: String) : Node
 
     /** Takes the free space in a row or column. */
-    @Serializable public data object Spacer : Node
+    @Serializable @SerialName("spacer") public data object Spacer : Node
 }
 
-public enum class TextStyle { Title, Body, Label }
+@Serializable
+public enum class TextStyle {
+    @SerialName("title") Title,
+    @SerialName("body") Body,
+    @SerialName("label") Label,
+}
 
 @DslMarker
 public annotation class NodeDsl

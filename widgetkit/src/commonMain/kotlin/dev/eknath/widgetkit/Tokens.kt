@@ -1,9 +1,13 @@
 package dev.eknath.widgetkit
 
+import kotlinx.serialization.Serializable
+
 /** One colour for light mode and one for dark, as 0xAARRGGBB. */
+@Serializable
 public data class TokenColor(val light: Long, val dark: Long)
 
 /** The app's look. Sizes are dp, text sizes are sp. */
+@Serializable
 public data class WidgetTokens(
     val background: TokenColor = TokenColor(0xFFFFFFFF, 0xFF1C1C1E),
     val text: TokenColor = TokenColor(0xFF1F1F1F, 0xFFF2F2F2),

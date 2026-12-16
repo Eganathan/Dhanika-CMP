@@ -1,0 +1,45 @@
+package dev.eknath.dhanika
+
+import androidx.room.RoomDatabase
+import dev.eknath.dhanika.data.AppDatabase
+import dev.eknath.dhanika.data.Ledger
+import dev.eknath.dhanika.data.open
+import dev.eknath.dhanika.ui.AppViewModel
+import dev.eknath.dhanika.ui.accounts.AccountsViewModel
+import dev.eknath.dhanika.ui.budget.BudgetViewModel
+import dev.eknath.dhanika.ui.categories.CategoriesViewModel
+import dev.eknath.dhanika.ui.entry.EntryViewModel
+import dev.eknath.dhanika.ui.home.HomeViewModel
+import dev.eknath.dhanika.ui.transactions.TransactionsViewModel
+import dev.eknath.dhanika.widget.dhanikaWidgets
+import org.koin.core.context.startKoin
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.dsl.KoinAppDeclaration
+import org.koin.dsl.module
+import org.koin.mp.KoinPlatformTools
+
+/** Gives the database builder, which needs a file path from each platform. */
+internal expect val platformModule: Module
+
+private val appModule = module {
+    single<AppDatabase> { get<RoomDatabase.Builder<AppDatabase>>().open() }
+    single { Ledger(get<AppDatabase>().ledger()) }
+    single { dhanikaWidgets(get()) }
+    viewModelOf(::AppViewModel)
+    viewModelOf(::HomeViewModel)
+    viewModelOf(::TransactionsViewModel)
+    viewModelOf(::BudgetViewModel)
+    viewModelOf(::AccountsViewModel)
+    viewModelOf(::CategoriesViewModel)
+    viewModel { (id: Long) -> EntryViewModel(id, get(), get()) }
+}
+
+fun initKoin(config: KoinAppDeclaration = {}) {
+    if (KoinPlatformTools.defaultContext().getOrNull() != null) return // already started
+    startKoin {
+        config()
+        modules(platformModule, appModule)
+    }
+}

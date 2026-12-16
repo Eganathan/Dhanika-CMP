@@ -1,0 +1,137 @@
+package dev.eknath.dhanika.ui
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import dev.eknath.dhanika.data.Preferences
+import dev.eknath.dhanika.designsystem.AppFrame
+import dev.eknath.dhanika.designsystem.AppIcons
+import dev.eknath.dhanika.designsystem.LocalWindowWidth
+import dev.eknath.dhanika.designsystem.Place
+import dev.eknath.dhanika.designsystem.WindowWidth
+import dev.eknath.dhanika.ui.accounts.AccountsScreen
+import dev.eknath.dhanika.ui.budget.BudgetScreen
+import dev.eknath.dhanika.ui.categories.CategoriesScreen
+import dev.eknath.dhanika.ui.entry.EntryScreen
+import dev.eknath.dhanika.ui.home.HomeScreen
+import dev.eknath.dhanika.ui.settings.SettingsScreen
+import dev.eknath.dhanika.ui.transactions.TransactionsScreen
+import dev.eknath.dhanika.util.Currency
+import dhanika.shared.generated.resources.Res
+import dhanika.shared.generated.resources.accounts
+import dhanika.shared.generated.resources.add
+import dhanika.shared.generated.resources.app_name
+import dhanika.shared.generated.resources.budget
+import dhanika.shared.generated.resources.home
+import dhanika.shared.generated.resources.transactions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.stringResource
+
+@Serializable object HomeRoute
+@Serializable object TransactionsRoute
+@Serializable object BudgetRoute
+@Serializable object AccountsRoute
+@Serializable object CategoriesRoute
+@Serializable object SettingsRoute
+
+/** The form. An [id] of 0 is a new transaction. */
+@Serializable data class EntryRoute(val id: Long = 0)
+
+val LocalCurrency = staticCompositionLocalOf { Currency.INR }
+val LocalMessages = staticCompositionLocalOf<Messages> { error("No messages outside MainScreen") }
+
+/** Short messages at the bottom of the window. They outlive the screen that sent them. */
+class Messages(private val host: SnackbarHostState, private val scope: CoroutineScope) {
+    fun show(text: String, action: String? = null, onAction: () -> Unit = {}) {
+        scope.launch {
+            host.currentSnackbarData?.dismiss()
+            if (host.showSnackbar(text, action, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) onAction()
+        }
+    }
+}
+
+@Composable
+fun MainScreen(preferences: Preferences, app: AppViewModel) {
+    val nav = rememberNavController()
+    val current by nav.currentBackStackEntryAsState()
+    val host = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val addAsked by AddRequest.pending.collectAsStateWithLifecycle()
+    val destination = current?.destination
+
+    LaunchedEffect(addAsked, destination != null) {
+        if (addAsked && destination != null) {
+            AddRequest.done()
+            nav.navigate(EntryRoute()) { launchSingleTop = true }
+        }
+    }
+
+    @Composable
+    fun place(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, route: Any) =
+        Place(label, icon, destination?.hasRoute(route::class) == true) { nav.openPlace(route) }
+
+    val places = listOf(
+        place(stringResource(Res.string.home), AppIcons.Home, HomeRoute),
+        place(stringResource(Res.string.transactions), AppIcons.List, TransactionsRoute),
+        place(stringResource(Res.string.budget), AppIcons.Budget, BudgetRoute),
+        place(stringResource(Res.string.accounts), AppIcons.Accounts, AccountsRoute),
+    )
+    CompositionLocalProvider(
+        LocalCurrency provides preferences.currency,
+        LocalMessages provides remember { Messages(host, scope) },
+    ) {
+        AppFrame(
+            places = places,
+            showPlaces = places.any { it.selected } || LocalWindowWidth.current != WindowWidth.Compact,
+            appName = stringResource(Res.string.app_name),
+            addLabel = stringResource(Res.string.add),
+            addIcon = AppIcons.Add,
+            onAdd = { nav.navigate(EntryRoute()) { launchSingleTop = true } },
+            messages = host,
+        ) {
+            NavHost(nav, startDestination = HomeRoute) {
+                composable<HomeRoute> {
+                    HomeScreen(
+                        onAdd = { nav.navigate(EntryRoute()) },
+                        onOpen = { nav.navigate(EntryRoute(it)) },
+                        onSeeAll = { nav.openPlace(TransactionsRoute) },
+                        onBudget = { nav.openPlace(BudgetRoute) },
+                        onSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                    )
+                }
+                composable<TransactionsRoute> { TransactionsScreen(onOpen = { nav.navigate(EntryRoute(it)) }) }
+                composable<BudgetRoute> { BudgetScreen() }
+                composable<AccountsRoute> { AccountsScreen() }
+                composable<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
+                composable<SettingsRoute> {
+                    SettingsScreen(preferences, app, onBack = nav::navigateUp, onCategories = { nav.navigate(CategoriesRoute) })
+                }
+                composable<EntryRoute> { EntryScreen(it.toRoute<EntryRoute>().id, onClose = nav::navigateUp) }
+            }
+        }
+    }
+}
+
+/** Opens a main place. Each one keeps its own state, and Back always leads to Home. */
+private fun NavHostController.openPlace(route: Any) = navigate(route) {
+    popUpTo<HomeRoute> { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
