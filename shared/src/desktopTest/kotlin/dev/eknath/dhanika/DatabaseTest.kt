@@ -4,13 +4,17 @@ import androidx.room.Room
 import dev.eknath.dhanika.data.Account
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.Category
+import dev.eknath.dhanika.data.Design
 import dev.eknath.dhanika.data.Entry
 import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.data.Ledger
+import dev.eknath.dhanika.data.WidgetStore
 import dev.eknath.dhanika.data.open
 import dev.eknath.dhanika.data.AccountType
 import dev.eknath.dhanika.state.Answer
 import dev.eknath.dhanika.util.Period
+import dev.eknath.dhanika.widget.defaultWidgetLayout
+import dev.eknath.widgetkit.WidgetLayout
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -98,5 +102,19 @@ class DatabaseTest {
         assertEquals(0, ledger.entries(Period(december)).first().size)
         assertEquals(7, ledger.categories.first().size)
         assertEquals("Cash", ledger.accounts.first().single().name)
+    }
+
+    @Test fun eachPlacedWidgetKeepsItsOwnDesign() = runBlocking {
+        ledger()
+        val store = WidgetStore(open!!.widgets())
+        assertEquals(defaultWidgetLayout, store.layoutOf(7).first())
+        val worth = WidgetLayout(listOf(WidgetLayout.Placed("net_worth")))
+        val food = WidgetLayout(listOf(WidgetLayout.Placed("category", mapOf("id" to "1"))))
+        store.save(Design(0, worth)); store.save(Design(0, food))
+        store.place(widgetId = 7, designId = 2)
+        assertEquals(food, store.layoutOf(7).first())
+        assertEquals(worth, store.layoutOf(8).first()) // added by hand: the first design
+        store.delete(2)
+        assertEquals(worth, store.layoutOf(7).first())
     }
 }

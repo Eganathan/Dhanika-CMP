@@ -206,6 +206,32 @@
     <string name="pick_account">Pick an account</string>
     <string name="account_until">%1$s, until %2$s</string>
 
+    <string name="widgets">Home Screen widgets</string>
+    <string name="widgets_text">Build your own from the numbers you care about</string>
+    <string name="new_widget">New widget</string>
+    <string name="add_to_home">Add to Home Screen</string>
+    <string name="add_by_hand">To add one, hold an empty place on your Home Screen and pick Dhanika.</string>
+    <string name="build_widget">Build your widget</string>
+    <string name="widget_empty">Drop something here</string>
+    <string name="widget_tap_hint">Tap something below to add it, or hold and drag it in.</string>
+    <string name="widget_drag_hint">Hold and drag to reorder. Tap an item to move or remove it.</string>
+    <string name="widget_no_room">No room</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="remove">Remove</string>
+    <string name="widget_private">Anyone who sees your Home Screen can read what is on it.</string>
+    <string name="widget_group_numbers">Your money</string>
+    <string name="widget_group_accounts">Accounts</string>
+    <string name="widget_group_categories">Categories this month</string>
+    <string name="widget_group_actions">Buttons</string>
+    <string name="widget_month">Left this month</string>
+    <string name="widget_spent">Spent this month</string>
+    <string name="widget_over">Over this month</string>
+    <string name="widget_recent">Last 3 transactions</string>
+    <string name="widget_nothing_yet">Nothing here yet</string>
+    <string name="widget_months_covered">%1$s months</string>
+    <string name="widget_add">Add expense</string>
+
     <string-array name="months">
         <item>January</item><item>February</item><item>March</item><item>April</item><item>May</item><item>June</item>
         <item>July</item><item>August</item><item>September</item><item>October</item><item>November</item><item>December</item>

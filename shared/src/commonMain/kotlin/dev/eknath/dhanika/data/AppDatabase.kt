@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.data
 
+import androidx.room.AutoMigration
 import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
@@ -13,11 +14,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.datetime.LocalDate
 
-@Database(entities = [Category::class, Account::class, Entry::class, Preferences::class], version = 2)
+@Database(
+    entities = [Category::class, Account::class, Entry::class, Preferences::class, SavedDesign::class, WidgetPlace::class],
+    version = 3,
+    autoMigrations = [AutoMigration(2, 3)], // only adds the widget tables
+)
 @TypeConverters(DayConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun ledger(): LedgerDao
+    abstract fun widgets(): WidgetDao
 }
 
 @Suppress("KotlinNoActualForExpect")

@@ -81,10 +81,12 @@ interface LedgerDao {
     @Query("DELETE FROM accounts") suspend fun clearAccounts()
     @Query("DELETE FROM preferences") suspend fun clearPreferences()
 
+    @Query("DELETE FROM widget_designs") suspend fun clearDesigns()
+
     /** Back to a new app, in one step. */
     @Transaction
     suspend fun startAgain() {
-        clearEntries(); clearCategories(); clearAccounts(); clearPreferences()
+        clearEntries(); clearCategories(); clearAccounts(); clearPreferences(); clearDesigns()
         defaultCategories.forEach { save(it) }
         save(defaultAccount)
     }

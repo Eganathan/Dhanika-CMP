@@ -12,6 +12,7 @@ It runs on Android, iOS and desktop from one Kotlin Multiplatform codebase, on p
 | `shared` | Data (Room), screens, navigation and the parts the widget is made of |
 | `designsystem` | Colours, type, shared components, and the frame that becomes a bottom bar, a rail or a sidebar |
 | `widgetkit` | A small library for Home Screen widgets described in shared Kotlin. It knows nothing about Dhanika |
+| `widgetkit-editor` | The screen where people drag those parts into their own widget. It knows nothing about Dhanika either |
 
 Colours live in `designsystem/Palette.kt`, used by both the app and the widget. Text lives in `shared/src/commonMain/composeResources/values/strings.xml`.
 
