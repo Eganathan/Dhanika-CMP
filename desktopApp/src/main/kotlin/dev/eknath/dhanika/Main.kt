@@ -1,5 +1,6 @@
 package dev.eknath.dhanika
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.key.Key
@@ -18,8 +19,9 @@ import java.awt.Dimension
 
 fun main() {
     initKoin()
-    val logo = BitmapPainter(Thread.currentThread().contextClassLoader.getResourceAsStream("logo.png")!!.use { it.readAllBytes().decodeToImageBitmap() })
     application {
+        // Inside application, because an image can only be read once Compose has started.
+        val logo = remember { BitmapPainter(Thread.currentThread().contextClassLoader.getResourceAsStream("logo.png")!!.use { it.readAllBytes().decodeToImageBitmap() }) }
         Window(
             onCloseRequest = ::exitApplication,
             title = "Dhanika",
