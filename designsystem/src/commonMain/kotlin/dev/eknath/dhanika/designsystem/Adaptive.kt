@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.designsystem
 
+import dev.eknath.components.moving
+import dev.eknath.components.Motion
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.ui.unit.Dp
@@ -16,7 +18,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
@@ -97,10 +98,10 @@ fun AppFrame(
         // Both float over the page, so it keeps its size while they come and go. Lists leave [bottomRoom] for them.
         floatingActionButton = {
             if (width == WindowWidth.Compact) Column(Modifier.padding(horizontal = Space.m), Arrangement.spacedBy(Space.m), Alignment.End) {
-                AnimatedVisibility(floats, enter = scaleIn(spring(dampingRatio = 0.6f, stiffness = 400f)) + fadeIn(), exit = scaleOut() + fadeOut()) {
+                AnimatedVisibility(floats, enter = scaleIn(moving(Motion.arrive())) + fadeIn(), exit = scaleOut(moving(Motion.ink())) + fadeOut()) {
                     AnimatedContent(addLabel, transitionSpec = { fadeIn() togetherWith fadeOut() }) { PressButton(it, onAdd, icon = addIcon) }
                 }
-                AnimatedVisibility(floats, enter = slideInVertically { it * 2 } + fadeIn(), exit = slideOutVertically { it * 2 } + fadeOut()) { Dock(docked) }
+                AnimatedVisibility(floats, enter = slideInVertically(moving(Motion.arrive())) { it * 2 } + fadeIn(), exit = slideOutVertically(moving(Motion.ink())) { it * 2 } + fadeOut()) { Dock(docked) }
             }
         },
     ) { insets ->

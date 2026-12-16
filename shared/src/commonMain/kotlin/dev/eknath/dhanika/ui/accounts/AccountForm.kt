@@ -15,7 +15,7 @@ import dhanika.shared.generated.resources.*
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 
-enum class AccountField { Type, Name, Purpose, Amount, Rate, Payout, Start, End, Monthly, SafetyNet, Archived }
+enum class AccountField { Type, Name, Purpose, Amount, Rate, Payout, Start, End, Monthly, SafetyNet, NetWorth, Archived }
 
 internal val Map<AccountField, String>.type get() = AccountType.valueOf(getValue(AccountField.Type))
 internal val AccountType.isDeposit get() = this == AccountType.FixedDeposit || this == AccountType.RecurringDeposit
@@ -48,13 +48,14 @@ fun Map<AccountField, String>.toAccount(before: Account?): Account {
         endDay = getValue(AccountField.End).takeIf { type.isDeposit && it.isNotEmpty() }?.let(LocalDate::parse),
         monthlyMinor = parseMoney(getValue(AccountField.Monthly))?.takeIf { type.hasMonthly && it > 0 },
         inSafetyNet = getValue(AccountField.SafetyNet).toBoolean() && type.group != AccountGroup.Owed,
+        inNetWorth = getValue(AccountField.NetWorth).toBoolean(),
         archived = getValue(AccountField.Archived).toBoolean(),
     )
 }
 
-private fun valuesOf(account: Account?) = mapOf(
-    AccountField.Type to (account?.type ?: AccountType.Bank).name,
-    AccountField.Name to account?.name.orEmpty(),
+private fun valuesOf(account: Account?, type: AccountType, name: String) = mapOf(
+    AccountField.Type to (account?.type ?: type).name,
+    AccountField.Name to (account?.name ?: name),
     AccountField.Purpose to account?.purpose.orEmpty(),
     AccountField.Amount to editableMoney((account?.openingMinor ?: 0) * if (account?.type?.group == AccountGroup.Owed) -1 else 1),
     AccountField.Rate to account?.rateBasis?.let { editableMoney(it.toLong()) }.orEmpty(),
@@ -63,8 +64,9 @@ private fun valuesOf(account: Account?) = mapOf(
     AccountField.End to account?.endDay?.toString().orEmpty(),
     AccountField.Monthly to account?.monthlyMinor?.let(::editableMoney).orEmpty(),
     AccountField.SafetyNet to (account?.inSafetyNet ?: false).toString(),
+    AccountField.NetWorth to (account?.inNetWorth ?: true).toString(),
     AccountField.Archived to (account?.archived ?: false).toString(),
 )
 
-/** Adds an account, or edits [before]. */
-class AccountForm(before: Account? = null) : FormState<AccountField, StringResource, Account> by FormHandler(valuesOf(before), ::checkAccount, { it.toAccount(before) })
+/** Adds an account, starting with [type] and [name], or edits [before]. */
+class AccountForm(before: Account? = null, type: AccountType = AccountType.Bank, name: String = "") : FormState<AccountField, StringResource, Account> by FormHandler(valuesOf(before, type, name), ::checkAccount, { it.toAccount(before) })

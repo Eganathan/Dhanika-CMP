@@ -1,5 +1,8 @@
 package dev.eknath.widgetkit.editor
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,6 +84,9 @@ private fun Nodes(node: Node, tokens: WidgetTokens, dark: Boolean) {
             Modifier.height(48.dp).clip(CircleShape).background(tokens.accent.pick(dark)).padding(horizontal = tokens.padding.dp),
             contentAlignment = Alignment.Center,
         ) { Text(node.text, color = tokens.onAccent.pick(dark), fontSize = tokens.bodySize.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+        is Node.Bar -> Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(tokens.mutedText.pick(dark).copy(alpha = 0.3f)).semantics { contentDescription = node.description }) {
+            Box(Modifier.fillMaxWidth(node.fraction).fillMaxHeight().clip(CircleShape).background(tokens.accent.pick(dark)))
+        }
         Node.Spacer -> Unit
     }
 }

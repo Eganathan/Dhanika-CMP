@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.widget
 
+import kotlinx.datetime.LocalDate
+import dev.eknath.dhanika.util.currentDay
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import dev.eknath.dhanika.data.AccountBalance
@@ -10,7 +12,6 @@ import dev.eknath.dhanika.data.worth
 import dev.eknath.dhanika.designsystem.Palette
 import dev.eknath.dhanika.ui.ADD_EXPENSE
 import dev.eknath.dhanika.util.Currency
-import dev.eknath.dhanika.util.currentMonth
 import dev.eknath.dhanika.util.formatMoney
 import dev.eknath.widgetkit.NodeScope
 import dev.eknath.widgetkit.TextStyle
@@ -47,9 +48,9 @@ private const val ID = "id"
 
 private data class Line(val label: String, val value: String)
 
-/** Everything a Dhanika widget can be made of. Names are saved in people's layouts, so they can't be renamed. */
+/** Everything a Dhanika widget can be made of. Names are saved in people's layouts, so they can't be renamed. [days] says which day it is about. */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun dhanikaWidgets(ledger: Ledger): WidgetKit = widgetKit {
+fun dhanikaWidgets(ledger: Ledger, days: Flow<LocalDate> = currentDay()): WidgetKit = widgetKit {
     tokens = WidgetTokens(
         background = token { paper },
         text = token { ink },
@@ -59,13 +60,21 @@ fun dhanikaWidgets(ledger: Ledger): WidgetKit = widgetKit {
     )
     onProblem = { name, cause -> println("Widget: left out '$name': ${cause ?: "unknown component"}") }
     val currency = ledger.preferences.map { it.currency }
-    val month = currentMonth().flatMapLatest(ledger::summary)
-    val worth = combine(ledger.balances, currentMonth().flatMapLatest(ledger::usualMonth)) { accounts, usual -> worth(accounts, usual) }
+    val months = ledger.currentMonth(days)
+    val month = months.flatMapLatest(ledger::summary)
+    val worth = combine(ledger.balances, months.flatMapLatest(ledger::usualMonth)) { accounts, usual -> worth(accounts, usual) }
 
     number("month_total", month.map {
         val left = it.leftMinor
         val label = if (left == null) Res.string.widget_spent else if (left < 0) Res.string.widget_over else Res.string.widget_month
         Line(getString(label), formatMoney(left?.absoluteValue ?: it.spentMinor, it.currency))
+    })
+    component("month_bar", height = 40, group = WidgetGroup.Numbers.name, source = { month }) { it ->
+        val limit = it.limitMinor
+        if (limit != null && limit > 0) bar(it.spentMinor.toFloat() / limit, "${it.spentMinor * 100 / limit}%") // nothing without a limit
+    }
+    number("per_day", combine(month, days) { it, day ->
+        Line(getString(Res.string.widget_per_day), it.perDayMinor(day)?.let { left -> formatMoney(left / 100 * 100, it.currency) } ?: "–")
     })
     number("net_worth", combine(worth, currency) { all, money -> Line(getString(Res.string.net_worth), formatMoney(all.netMinor, money)) })
     number("safety_net", combine(worth, currency) { all, money ->
@@ -87,7 +96,7 @@ fun dhanikaWidgets(ledger: Ledger): WidgetKit = widgetKit {
         "category", height = LINE, group = WidgetGroup.Categories.name,
         variants = ledger.categories.map { list -> list.filter { !it.archived && it.kind == EntryKind.Expense }.map { Variant(it.name, mapOf(ID to "${it.id}")) } },
         source = { settings ->
-            combine(currentMonth().flatMapLatest(ledger::spending), currency) { categories, money ->
+            combine(months.flatMapLatest(ledger::spending), currency) { categories, money ->
                 categories.find { "${it.id}" == settings[ID] }?.let {
                     val limit = it.limitMinor
                     Line(it.name, when {
@@ -108,6 +117,8 @@ fun dhanikaWidgets(ledger: Ledger): WidgetKit = widgetKit {
 /** What the editor calls a component that has no variants. */
 fun widgetLabel(name: String): StringResource = when (name) {
     "month_total" -> Res.string.widget_month
+    "month_bar" -> Res.string.widget_bar
+    "per_day" -> Res.string.widget_per_day
     "net_worth" -> Res.string.net_worth
     "safety_net" -> Res.string.safety_net
     "recent" -> Res.string.widget_recent

@@ -1,5 +1,9 @@
 package dev.eknath.dhanika.ui.entry
 
+import kotlinx.datetime.minus
+import kotlinx.datetime.DateTimeUnit
+import dev.eknath.dhanika.util.today
+import dev.eknath.dhanika.data.EntryRow
 import kotlinx.coroutines.flow.combine
 import dev.eknath.dhanika.ui.categories.CategoryForm
 import dev.eknath.dhanika.ui.accounts.AccountForm
@@ -19,14 +23,13 @@ import dev.eknath.dhanika.ui.AccountFilter
 import dev.eknath.dhanika.ui.EntryRoute
 import dev.eknath.state.compose.keepIn
 import dev.eknath.state.compose.restoreFrom
-import dev.eknath.dhanika.ui.write
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** The form, and what can be picked in it. */
-class EntryData(val form: EntryForm, val entry: Entry?, val categories: List<Category>, val accounts: List<AccountBalance>)
+/** The form, and what can be picked in it. [often] is what gets recorded again and again, to fill in at once. */
+class EntryData(val form: EntryForm, val entry: Entry?, val categories: List<Category>, val accounts: List<AccountBalance>, val often: List<EntryRow> = emptyList(), val tags: List<String> = emptyList())
 
 /** Adds or edits a transaction, see [EntryRoute]. What was typed survives the system closing the app. */
 class EntryViewModel(route: EntryRoute, private val ledger: Ledger, private val filter: AccountFilter, private val saved: SavedStateHandle) : ViewModel() {
@@ -41,13 +44,18 @@ class EntryViewModel(route: EntryRoute, private val ledger: Ledger, private val 
                 _state.value = ContentState.Empty
                 return@launch
             }
-            val accounts = offered(ledger.balances.first(), entry)
+            val copy = if (route.copy == 0L) null else ledger.entry(route.copy)
+            val often = if (id == 0L && copy == null && route.to == 0L) ledger.often(today().minus(90, DateTimeUnit.DAY)) else emptyList()
+            val accounts = offered(ledger.balances.first(), entry ?: copy)
             val to = route.to.takeIf { to -> accounts.any { it.account.id == to } } // a pinned shortcut can outlive its account
-            val form = EntryForm(entry, startAccount(accounts.map { it.account }, route.account, to), to, if (to != null) EntryKind.Transfer else EntryKind.valueOf(route.kind))
+            val form = EntryForm(entry, startAccount(accounts.map { it.account }, route.account, to), to, if (to != null) EntryKind.Transfer else EntryKind.valueOf(route.kind), copy)
             form.restoreFrom(saved)
             launch { form.keepIn(saved) }
-            combine(ledger.categories, ledger.balances) { categories, balances ->
-                EntryData(form, entry, categories.filter { !it.archived || it.id == entry?.categoryId }, offered(balances, entry))
+            combine(ledger.categories, ledger.balances, ledger.tags) { categories, balances, tags ->
+                val known = entry ?: copy
+                val offered = offered(balances, known)
+                val choices = categories.filter { !it.archived || it.id == known?.categoryId }
+                EntryData(form, entry, choices, offered, often.filter { row -> choices.any { it.id == row.entry.categoryId } && offered.any { it.account.id == row.entry.accountId } }, tags.take(8))
             }.collect { _state.value = ContentState.Content(it) }
         }
     }
@@ -63,15 +71,11 @@ class EntryViewModel(route: EntryRoute, private val ledger: Ledger, private val 
         return wishes.firstOrNull { wish -> choices.any { it.id == wish } } ?: choices.firstOrNull()?.id
     }
 
-    fun save(form: EntryForm) = submit(form) { ledger.save(it) }
+    fun save(form: EntryForm) = submit(form) { entry -> form.repeatOf(entry)?.let { ledger.save(entry, it) } ?: ledger.save(entry) }
 
     // What is missing can be added from the form, and is then picked in it.
     fun addAccount(form: EntryForm, field: EntryField, account: AccountForm) = submit(account) { ledger.save(it).pickedIn(form, field) }
     fun addCategory(form: EntryForm, category: CategoryForm) = submit(category) { ledger.save(it).pickedIn(form, EntryField.Category) }
 
     private fun Answer<Long>.pickedIn(form: EntryForm, field: EntryField) = also { if (it is Answer.Success) form.change(field, it.data.toString()) }
-
-    fun delete(entry: Entry, onFail: () -> Unit, onDone: () -> Unit) = write(onFail) {
-        ledger.delete(entry).also { if (it is Answer.Success<*>) onDone() }
-    }
 }

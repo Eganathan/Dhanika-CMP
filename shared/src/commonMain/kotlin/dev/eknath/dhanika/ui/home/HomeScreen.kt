@@ -1,5 +1,23 @@
 package dev.eknath.dhanika.ui.home
 
+import dev.eknath.dhanika.designsystem.highlightPast
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import dev.eknath.dhanika.ui.SpentSheet
+import dev.eknath.components.SheetFor
+import kotlin.math.absoluteValue
+import dev.eknath.dhanika.data.WeekSummary
+import dev.eknath.dhanika.ui.periodName
+import dev.eknath.dhanika.util.Period
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import dev.eknath.dhanika.ui.ConfirmDialog
+import dev.eknath.components.SheetWhile
+import dev.eknath.components.PressButton
+import dev.eknath.state.ContentState
+import dev.eknath.components.Scene
 import dev.eknath.dhanika.designsystem.bottomRoom
 import dev.eknath.components.RollingNumber
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +42,8 @@ import dev.eknath.dhanika.data.CategorySpend
 import dev.eknath.dhanika.data.EntryRow
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.MonthSummary
+import dev.eknath.dhanika.data.Repeat
+import dev.eknath.dhanika.data.RepeatRow
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.LocalWindowWidth
@@ -44,49 +64,58 @@ import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.EntryLine
 import dev.eknath.dhanika.ui.SpentRow
 import dev.eknath.dhanika.ui.money
-import dev.eknath.dhanika.ui.monthName
+import dev.eknath.dhanika.ui.rememberFail
+import dev.eknath.dhanika.ui.repeats.Due
+import dev.eknath.dhanika.ui.write
 import dev.eknath.dhanika.util.currentDay
 import dhanika.shared.generated.resources.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: List<CategorySpend>, val recent: List<EntryRow>, val account: Long? = null) {
+data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: List<CategorySpend>, val recent: List<EntryRow>, val account: Long? = null, val due: List<RepeatRow> = emptyList(), val week: WeekSummary? = null) {
     val perDayMinor: Long? = month.perDayMinor(day)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class HomeViewModel(ledger: Ledger, accounts: AccountFilter) : ViewModel() {
-    val state = combine(currentDay(), accounts.chosen) { day, account -> day to account?.id }.flatMapLatest { (day, account) ->
-        combine(ledger.summary(day.yearMonth, account), ledger.spending(day.yearMonth, account), ledger.recent(6, account)) { month, spending, recent ->
-            HomeData(day, month, spending.filter { it.spentMinor > 0 }, recent, account)
+class HomeViewModel(private val ledger: Ledger, accounts: AccountFilter) : ViewModel() {
+    val state = combine(currentDay(), ledger.monthStart, accounts.chosen) { day, start, account -> Triple(day, Period.of(day, start), account?.id) }.flatMapLatest { (day, now, account) ->
+        combine(ledger.summary(now, account), ledger.spending(now, account), ledger.recent(6, account), ledger.repeats, ledger.thisWeek()) { month, spending, recent, repeats, week ->
+            val due = repeats.filter { (repeat) -> !repeat.addsItself && repeat.nextDay <= day && (account == null || repeat.accountId == account || repeat.toAccountId == account) }
+            HomeData(day, month, spending.filter { it.spentMinor > 0 }, recent, account, due, week.takeIf { account == null })
         }
     }.asContent().stateFor(viewModelScope)
+
+    fun settle(repeat: Repeat, adds: Boolean, onFail: () -> Unit) = write(onFail) { ledger.settle(repeat, adds) }
 }
 
 @Composable
-fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: () -> Unit) {
-    val state by koinViewModel<HomeViewModel>().state.collectAsStateWithLifecycle()
+fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: (() -> Unit)?, onEndDemo: (() -> Unit)? = null) {
+    val model = koinViewModel<HomeViewModel>()
+    val fail = rememberFail()
+    val state by model.state.collectAsStateWithLifecycle()
     val wide = LocalWindowWidth.current == WindowWidth.Expanded
     Page(maxWidth = if (wide) 1080 else 640) {
         ScreenTitle(stringResource(Res.string.home), actions = {
-            IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
+            if (onSettings != null) IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
         })
-        AccountFilterChip()
+        val shown = (state as? ContentState.Content<HomeData>)?.data
+        if (shown != null && (shown.recent.isNotEmpty() || shown.account != null)) AccountFilterChip(Modifier.padding(bottom = Space.m)) // nothing to filter before the first transaction
         ContentHost(state) { data ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = bottomRoom), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
+                if (onEndDemo != null) DemoCard(onEndDemo)
                 if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.xxl)) {
-                        Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(Space.xl)) { MonthFigure(data, onBudget); Spending(data) }
+                        Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(Space.xl)) { MonthFigure(data, onBudget); Due(data.due) { it, adds -> model.settle(it, adds, fail) }; Spending(data, onOpen) }
                         Column(Modifier.weight(1f)) { Recent(data, onAdd, onOpen, onSeeAll) }
                     }
                 } else {
                     MonthFigure(data, onBudget)
-                    Spending(data)
+                    Due(data.due) { it, adds -> model.settle(it, adds, fail) }
+                    Spending(data, onOpen)
                     Column { Recent(data, onAdd, onOpen, onSeeAll) }
                 }
             }
@@ -94,10 +123,27 @@ fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, 
     }
 }
 
+/** Says that nothing here is real, and starts with one's own money. */
+@Composable
+private fun DemoCard(onEnd: () -> Unit) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    Panel {
+        SectionTitle(stringResource(Res.string.demo))
+        Text(stringResource(Res.string.demo_text), style = MaterialTheme.typography.bodyMedium)
+        PressButton(stringResource(Res.string.demo_end), { asks = true })
+    }
+    SheetWhile(asks) {
+        ConfirmDialog(
+            stringResource(Res.string.demo_end_title), stringResource(Res.string.demo_end_text), stringResource(Res.string.demo_end), stringResource(Res.string.cancel),
+            onConfirm = { asks = false; onEnd() }, onClose = { asks = false },
+        )
+    }
+}
+
 @Composable
 private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
     val month = data.month
-    val name = monthName(month.month, data.day.yearMonth)
+    val name = periodName(month.month)
     val left = month.leftMinor
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -115,8 +161,19 @@ private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
         if (limit == null) {
             if (data.account == null) TextButton(onBudget) { Text(stringResource(Res.string.set_limit)) }
         } else {
-            Meter(if (limit == 0L) 2f else month.spentMinor.toFloat() / limit)
-            Text(stringResource(Res.string.spent_of, money(month.spentMinor), money(limit)), style = MaterialTheme.typography.bodyMedium)
+            Column(
+                Modifier.highlightPast().clip(MaterialTheme.shapes.small).clickable(onClickLabel = stringResource(Res.string.open_budget), role = Role.Button, onClick = onBudget).padding(horizontal = Space.s, vertical = Space.xs),
+                verticalArrangement = Arrangement.spacedBy(Space.s),
+            ) {
+                Meter(if (limit == 0L) 2f else month.spentMinor.toFloat() / limit, mark = month.passed(data.day), markLabel = stringResource(Res.string.today))
+                Text(stringResource(Res.string.spent_of, money(month.spentMinor), money(limit)), style = MaterialTheme.typography.bodyMedium)
+            }
+            data.week?.leftMinor?.let { week ->
+                Text(
+                    stringResource(if (week < 0) Res.string.week_over else Res.string.week_left, money(week.absoluteValue / 100 * 100)),
+                    style = MaterialTheme.typography.titleSmall, color = if (week < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
+                )
+            }
             data.perDayMinor?.let { Text(stringResource(Res.string.per_day, money(it / 100 * 100)), style = MaterialTheme.typography.bodyMedium, color = quiet) }
         }
         if (month.earnedMinor > 0) {
@@ -129,22 +186,24 @@ private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
 }
 
 @Composable
-private fun Spending(data: HomeData) {
+private fun Spending(data: HomeData, onOpen: (Long) -> Unit) {
+    var looksAt by rememberSaveable { mutableStateOf<Long?>(null) }
     if (data.spending.isEmpty()) return
     Panel {
         SectionTitle(stringResource(Res.string.where_it_went))
-        data.spending.take(5).forEach { SpentRow(it.name, it.spentMinor, it.color, data.month.spentMinor) }
+        data.spending.take(5).forEach { SpentRow(it.name, it.spentMinor, it.color, data.month.spentMinor, it.icon) { looksAt = it.id } }
     }
+    SheetFor(looksAt?.let { id -> data.spending.find { it.id == id } }) { SpentSheet(it, data.month.month, data.account, onOpen = { row -> looksAt = null; onOpen(row) }, onClose = { looksAt = null }) }
 }
 
 @Composable
 private fun Recent(data: HomeData, onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit) {
     if (data.recent.isEmpty() && data.account != null) {
-        EmptyMessage(stringResource(Res.string.account_empty), "")
+        EmptyMessage(stringResource(Res.string.account_empty), "", scene = Scene.Receipt)
         return
     }
     if (data.recent.isEmpty()) {
-        EmptyMessage(stringResource(Res.string.home_empty), stringResource(Res.string.home_empty_text), action = stringResource(Res.string.add_first), onAction = onAdd)
+        EmptyMessage(stringResource(Res.string.home_empty), stringResource(Res.string.home_empty_text), scene = Scene.Receipt, action = stringResource(Res.string.add_first), onAction = onAdd)
         return
     }
     SectionTitle(stringResource(Res.string.recent)) { TextButton(onSeeAll) { Text(stringResource(Res.string.see_all)) } }

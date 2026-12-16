@@ -1,8 +1,28 @@
 package dev.eknath.dhanika.ui.entry
 
+import dev.eknath.dhanika.designsystem.ChipRow
+import dev.eknath.dhanika.ui.TagSheet
+import dev.eknath.dhanika.data.CategoryIcon
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import dev.eknath.dhanika.ui.TimeField
+import kotlinx.datetime.LocalTime
+import dev.eknath.dhanika.ui.kindTints
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.Alignment
+import dev.eknath.dhanika.ui.money
+import dev.eknath.components.InkChip
+import androidx.compose.foundation.layout.Row
+import dev.eknath.dhanika.ui.vector
+import dev.eknath.dhanika.ui.icon
 import org.jetbrains.compose.resources.StringResource
 import dev.eknath.dhanika.data.AccountBalance
-import dev.eknath.dhanika.data.Entry
+import dev.eknath.dhanika.data.Every
+import dev.eknath.dhanika.ui.repeats.RepeatChoice
 import dev.eknath.components.SheetWhile
 import dev.eknath.dhanika.ui.categories.CategorySheet
 import dev.eknath.state.compose.formField
@@ -45,8 +65,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +78,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.eknath.dhanika.data.EntryKind
-import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.Page
@@ -76,37 +93,31 @@ import dev.eknath.dhanika.ui.SaveButton
 import dev.eknath.dhanika.ui.askBeforeLeaving
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.LocalCurrency
-import dev.eknath.dhanika.ui.LocalMessages
-import dev.eknath.dhanika.ui.rememberFail
 import dhanika.shared.generated.resources.*
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** The form, as its own screen or [beside] the list. */
 @Composable
-fun EntryScreen(form: EntryRoute, onClose: () -> Unit, modelKey: String? = null, beside: Boolean = false, onChanged: (Boolean) -> Unit = {}) {
+fun EntryScreen(form: EntryRoute, onClose: () -> Unit, modelKey: String? = null, beside: Boolean = false) {
     val model = koinViewModel<EntryViewModel>(key = modelKey) { parametersOf(form) }
     val state by model.state.collectAsStateWithLifecycle()
     ContentHost(state, empty = { EmptyMessage(stringResource(Res.string.gone), stringResource(Res.string.gone_text), action = stringResource(Res.string.close), onAction = onClose) }) {
-        EntryFormContent(it, model, isNew = form.id == 0L, beside, onClose, onChanged)
+        EntryFormContent(it, model, isNew = form.id == 0L, beside, onClose, filled = form.copy != 0L)
     }
 }
 
 @Composable
-private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Boolean, beside: Boolean, onClose: () -> Unit, onChanged: (Boolean) -> Unit) {
+private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Boolean, beside: Boolean, onClose: () -> Unit, filled: Boolean) {
     val form = data.form
     val state by form.state.collectAsStateWithLifecycle()
     val leave = askBeforeLeaving(state.changed && state.submit != Submit.Done, onClose)
-    LaunchedEffect(state.changed) { onChanged(state.changed) }
     val focus = LocalFocusManager.current
     val compact = LocalWindowWidth.current == WindowWidth.Compact
-    var typing by rememberSaveable { mutableStateOf(isNew) } // adding starts with the amount
+    var typing by rememberSaveable { mutableStateOf(isNew && !filled) } // adding starts with the amount
+    var addsTag by rememberSaveable { mutableStateOf(false) }
     var addsCategory by rememberSaveable { mutableStateOf(false) }
     val done = { typing = false } // the number keys are only there for the amount: anything else puts them away
     val pad = @Composable {
@@ -119,20 +130,29 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
     LaunchedEffect(asked) { if (asked != null) typing = asked == EntryField.Amount }
     LaunchedEffect(state.submit) { if (state.submit == Submit.Done) onClose() }
 
-    Page(Modifier.typesAmount(typing, state[EntryField.Amount]) { form.change(EntryField.Amount, it) }, maxWidth = 560) {
+    Page(Modifier.typesAmount(typing, { form.state.value[EntryField.Amount] }) { form.change(EntryField.Amount, it) }, maxWidth = 560) {
         ScreenTitle(
             stringResource(if (isNew) Res.string.add_transaction else Res.string.edit_transaction),
             back = if (beside) AppIcons.Close to stringResource(Res.string.close) else AppIcons.Back to stringResource(Res.string.back),
             onBack = leave,
-            actions = { data.entry?.let { DeleteButton(it, model, onClose) } },
         )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.l)) {
             val kind = EntryKind.valueOf(state[EntryField.Kind])
             SlidePicker(
                 listOf(EntryKind.Expense to stringResource(Res.string.expense), EntryKind.Income to stringResource(Res.string.income), EntryKind.Transfer to stringResource(Res.string.transfer)),
-                kind, form::changeKind,
+                kind, form::changeKind, icons = EntryKind.entries.associateWith { it.icon }, tints = kindTints(),
             )
             Amount(state[EntryField.Amount], messageOf(state, EntryField.Amount), typing, Modifier.formField(form, EntryField.Amount)) { if (!typing) focus.clearFocus(); typing = true }
+            AnimatedVisibility(data.often.isNotEmpty() && state[EntryField.Amount].isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                ChipRow {
+                    data.often.forEach { row ->
+                        InkChip(
+                            false, "${row.entry.note.ifEmpty { row.categoryName.orEmpty() }} ${money(row.entry.amountMinor)}", { done(); form.fillIn(row.entry) },
+                            color = row.categoryColor?.let(::dotColor), icon = row.categoryIcon.vector, role = Role.Button,
+                        )
+                    }
+                }
+            }
             AnimatedVisibility(typing && !compact, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { pad() }
             val from = state[EntryField.Account].toLongOrNull()
 
@@ -144,28 +164,55 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
 
             if (kind == EntryKind.Transfer) {
                 account(EntryField.Account, Res.string.from_account)
+                if (state[EntryField.ToAccount].isNotEmpty() && from != null) IconButton(form::swapAccounts, Modifier.align(Alignment.CenterHorizontally)) {
+                    Icon(AppIcons.Transfer, stringResource(Res.string.swap_accounts), Modifier.rotate(90f))
+                }
                 account(EntryField.ToAccount, Res.string.to_account, data.accounts.filter { it.account.id != from })
             } else {
                 Choices(
                     stringResource(Res.string.category), data.categories.filter { it.kind == kind }.map { it.id to it.name },
                     state[EntryField.Category].toLongOrNull(), messageOf(state, EntryField.Category),
                     color = { id -> data.categories.find { it.id == id }?.let { dotColor(it.color) } },
+                    icon = { id -> data.categories.find { it.id == id }?.icon.vector },
                     modifier = Modifier.formField(form, EntryField.Category),
                     addLabel = stringResource(Res.string.add_category), onAdd = { done(); addsCategory = true },
                 ) { done(); form.change(EntryField.Category, it.toString()) }
                 account(EntryField.Account, Res.string.account)
             }
-            DayField(stringResource(Res.string.date), LocalDate.parse(state[EntryField.Day]), onOpen = done) { form.change(EntryField.Day, it.toString()) }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                DayField(stringResource(Res.string.date), LocalDate.parse(state[EntryField.Day]), modifier = Modifier.weight(1.4f), onOpen = done, onPick = form::changeDay)
+                TimeField(stringResource(Res.string.time), state[EntryField.Time].takeIf { it.isNotEmpty() }?.let(LocalTime::parse), Modifier.weight(1f), onOpen = done) { form.change(EntryField.Time, it?.toString().orEmpty()) }
+            }
+            if (isNew) RepeatChoice(
+                Every.entries.find { it.name == state[EntryField.Every] }, state[EntryField.AddsItself].toBoolean(), onOpen = done,
+                onEvery = { form.change(EntryField.Every, it?.name.orEmpty()) }, onAddsItself = { form.change(EntryField.AddsItself, it.toString()) },
+            )
             TextOf(
                 form, state, EntryField.Note, stringResource(Res.string.note), Modifier.onFocusChanged { if (it.isFocused) done() },
                 keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), longest = 120,
             )
+            Tags(state[EntryField.Tags].toTags(), data.tags, onToggle = { done(); form.toggleTag(it) }) { done(); addsTag = true }
         }
         AnimatedVisibility(typing && compact, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { pad() }
         SaveButton(state.submit) { model.save(form) }
     }
+    SheetWhile(addsTag) {
+        TagSheet(onAdd = { addsTag = false; form.addTag(it, data.tags) }, onClose = { addsTag = false })
+    }
     SheetWhile(addsCategory) {
         CategorySheet(null, onSave = { model.addCategory(form, it) }, onClose = { addsCategory = false }, onlyKind = EntryKind.valueOf(state[EntryField.Kind]))
+    }
+}
+
+/** What was used before can be picked again. Any number of them fits. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Tags(chosen: List<String>, known: List<String>, onToggle: (String) -> Unit, onAdd: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+    val label = stringResource(Res.string.add_tag)
+    Text(stringResource(Res.string.tags_optional), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        (known + (chosen - known.toSet())).forEach { InkChip(it in chosen, it, { onToggle(it) }, icon = CategoryIcon.Tag.vector, role = Role.Checkbox) }
+        InkChip(false, stringResource(Res.string.add_new), onAdd, Modifier.semantics { contentDescription = label }, trailing = AppIcons.Add, role = Role.Button)
     }
 }
 
@@ -183,31 +230,14 @@ private fun Amount(value: String, message: String?, typing: Boolean, modifier: M
 
 /** A real keyboard types into the amount too, while the number keys are shown. */
 @Composable
-private fun Modifier.typesAmount(on: Boolean, value: String, onChange: (String) -> Unit): Modifier {
+private fun Modifier.typesAmount(on: Boolean, value: () -> String, onChange: (String) -> Unit): Modifier {
     if (!on) return this
     val here = remember { FocusRequester() }
     LaunchedEffect(Unit) { here.requestFocus() }
     return onKeyEvent { event ->
         val key = if (event.key == Key.Backspace) DELETE_KEY else event.utf16CodePoint.toChar().let { if (it == ',') '.' else it }
         val known = key == DELETE_KEY || key == '.' || key in '0'..'9'
-        if (known && event.type == KeyEventType.KeyDown) onChange(typeAmount(value, key))
+        if (known && event.type == KeyEventType.KeyDown) onChange(typeAmount(value(), key)) // asked for now, because two quick keys can come before the screen is drawn again
         known
     }.focusRequester(here).focusable()
-}
-
-/** Deletes at once and offers Undo, which is faster than asking first and as safe. */
-@Composable
-private fun DeleteButton(entry: Entry, model: EntryViewModel, onClose: () -> Unit) {
-    val ledger = koinInject<Ledger>()
-    val messages = LocalMessages.current
-    val fail = rememberFail()
-    val deleted = stringResource(Res.string.deleted)
-    val undo = stringResource(Res.string.undo)
-    IconButton({
-        model.delete(entry, fail) {
-            // This form is gone by the time someone presses Undo, so its scope can't be used.
-            messages.show(deleted, undo) { CoroutineScope(Dispatchers.Default).launch { ledger.save(entry) } }
-            onClose()
-        }
-    }) { Icon(AppIcons.Delete, stringResource(Res.string.delete)) }
 }

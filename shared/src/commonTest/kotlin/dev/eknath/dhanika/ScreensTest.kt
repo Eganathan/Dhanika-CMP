@@ -1,5 +1,8 @@
 package dev.eknath.dhanika
 
+import dev.eknath.dhanika.util.Period
+import dev.eknath.dhanika.ui.shareOf
+import dev.eknath.dhanika.ui.analysis.analyse
 import dev.eknath.dhanika.data.Entry
 import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.data.EntryRow
@@ -51,6 +54,19 @@ class ScreensTest {
         assertEquals(1000, home(limit = 1000, spent = 0, day = 31).perDayMinor)
         assertNull(home(limit = 1000, spent = 1200, day = 5).perDayMinor)
         assertNull(home(limit = null, spent = 1200, day = 5).perDayMinor)
+    }
+
+    @Test fun aMonthIsComparedWithTheSameDaysBefore() {
+        fun on(month: Int, day: Int, amount: Long, note: String = "") = row(0, 1, note, amount = amount).let { it.copy(entry = it.entry.copy(day = LocalDate(2026, month, day))) }
+        val december = Period(2026, 12)
+        val rows = listOf(on(12, 1, 300, "Tea"), on(12, 2, 100, "tea "), on(12, 2, 50, "Bus"))
+        val earlier = listOf(on(11, 2, 200), on(11, 20, 900))
+        val running = analyse(december, EntryKind.Expense, rows, earlier, rows + earlier, LocalDate(2026, 12, 2))
+        assertEquals(listOf(450L, 200L), listOf(running.minor, running.earlierMinor))
+        assertEquals(1100, analyse(december, EntryKind.Expense, rows, earlier, rows, LocalDate(2027, 1, 5)).earlierMinor)
+        assertEquals(listOf("Tea" to 2), running.notes.map { it.note to it.times })
+        assertEquals(listOf(1100L, 450L), running.byMonth.takeLast(2))
+        assertEquals("<1%", shareOf(1, 1000))
     }
 
     @Test fun aFormIsCheckedAndRead() {

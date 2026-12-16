@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 
 /**
  * Everything an app decides about how the components look. They have no colours or fonts of their own.
- * [label] is the text style of buttons and chips. [edge] is how far a button stands above the page.
+ * [label] is the text style of buttons and chips, [body] of what people type. [edge] is how far a button stands above the page.
  */
 @Immutable
 public class KitStyle(
@@ -34,16 +34,21 @@ public class KitStyle(
     public val onAccent: Color,
     public val soft: Color,
     public val onSoft: Color,
+    public val bad: Color,
     public val label: TextStyle,
+    public val body: TextStyle,
     public val corner: Dp = 18.dp,
     public val edge: Dp = 4.dp,
-)
+) {
+    /** For parts that lie on something with the colour of [surface], such as chips on a panel. They would be invisible there. */
+    public fun onSurface(): KitStyle = KitStyle(page, raised, raised, ink, quietInk, line, accent, onAccent, soft, onSoft, bad, label, body, corner, edge)
+}
 
 public val LocalKit: ProvidableCompositionLocal<KitStyle> = staticCompositionLocalOf { error("Wrap the app in KitTheme") }
 
 @Composable
 public fun KitTheme(style: KitStyle, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalKit provides style, content = content)
+    CompositionLocalProvider(LocalKit provides style, LocalCalm provides asksForCalm(), content = content)
 }
 
 /** Black or white, whichever is easier to read on this colour. */

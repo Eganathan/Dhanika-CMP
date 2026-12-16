@@ -65,8 +65,8 @@ data class Worth(val ownedMinor: Long, val owedMinor: Long, val safetyMinor: Lon
 }
 
 fun worth(accounts: List<AccountBalance>, usualMonthMinor: Long?) = Worth(
-    ownedMinor = accounts.sumOf { it.balanceMinor.coerceAtLeast(0) },
-    owedMinor = accounts.sumOf { (-it.balanceMinor).coerceAtLeast(0) },
+    ownedMinor = accounts.filter { it.account.inNetWorth }.sumOf { it.balanceMinor.coerceAtLeast(0) },
+    owedMinor = accounts.filter { it.account.inNetWorth }.sumOf { (-it.balanceMinor).coerceAtLeast(0) },
     safetyMinor = accounts.filter { it.account.inSafetyNet }.sumOf { it.balanceMinor },
     usualMonthMinor = usualMonthMinor,
 )

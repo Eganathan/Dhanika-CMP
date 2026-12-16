@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -22,13 +23,16 @@ dependencies {
     implementation(libs.kotlinx.coroutines.swing)
 }
 
+// One version for every platform, in version.properties. The iOS app includes the same file, which is why its names are Xcode's.
+val appVersion = Properties().apply { load(providers.fileContents(rootProject.layout.projectDirectory.file("version.properties")).asText.get().reader()) }
+
 compose.desktop {
     application {
         mainClass = "dev.eknath.dhanika.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Pkg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Dhanika"
-            packageVersion = "1.0.0"
+            packageVersion = appVersion.getProperty("MARKETING_VERSION")
             modules("java.sql", "java.naming", "jdk.unsupported", "jdk.crypto.ec")
             macOS {
                 bundleID = "dev.eknath.dhanika"

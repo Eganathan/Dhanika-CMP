@@ -13,9 +13,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
 
 /** A widget someone built. [layout] is the library's JSON: names and settings, never amounts. */
 @Entity(tableName = "widget_designs")
+@Serializable
 data class SavedDesign(@PrimaryKey(autoGenerate = true) val id: Long = 0, val layout: String)
 
 /** Which design a widget on the Home Screen shows. [widgetId] comes from the system. */

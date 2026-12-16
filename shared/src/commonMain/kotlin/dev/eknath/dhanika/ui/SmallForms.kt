@@ -1,5 +1,16 @@
 package dev.eknath.dhanika.ui
 
+import dev.eknath.components.SheetWhile
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.TextButton
+import dev.eknath.state.Answer
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,10 +30,10 @@ import org.jetbrains.compose.resources.stringResource
 
 // The forms with one or two fields. The larger ones have a file each: EntryForm, AccountForm and CategoryForm.
 
-private fun isLimit(text: String) = text.isBlank() || parseMoney(text) != null
+internal fun isLimit(text: String) = text.isBlank() || parseMoney(text) != null
 
 /** Empty or zero means no limit. */
-private fun limitOf(text: String) = parseMoney(text)?.takeIf { it > 0 }
+internal fun limitOf(text: String) = parseMoney(text)?.takeIf { it > 0 }
 
 enum class LimitField { Amount }
 
@@ -64,6 +75,47 @@ fun SafetySheet(months: Int, onSave: (SafetyForm) -> Unit, onClose: () -> Unit) 
     val form = rememberForm { SafetyForm(months) }
     FormSheet(stringResource(Res.string.safety_net), form, { onSave(form) }, onClose) { state ->
         Choices(stringResource(Res.string.safety_months), listOf(3, 6, 9, 12).map { it to "$it" }, state[SafetyField.Months].toInt()) { form.change(SafetyField.Months, "$it") }
+    }
+}
+
+enum class TagField { Name }
+
+/** Names a new tag, or gives [before] another name that none of the [others] has. */
+class TagForm(before: String = "", others: List<String> = emptyList()) : FormState<TagField, StringResource, String> by FormHandler(
+    initial = mapOf(TagField.Name to before),
+    check = { values ->
+        val name = values.getValue(TagField.Name).trim()
+        if (name.isEmpty()) mapOf(TagField.Name to Res.string.need_name)
+        else if (others.any { it.equals(name, ignoreCase = true) }) mapOf(TagField.Name to Res.string.tag_taken) else emptyMap()
+    },
+    make = { it.getValue(TagField.Name).trim() },
+)
+
+/** Names a tag. It is saved with the transaction it is for, so [onAdd] can't fail. */
+@Composable
+fun TagSheet(onAdd: (String) -> Unit, onClose: () -> Unit) {
+    val form = rememberForm { TagForm() }
+    val scope = rememberCoroutineScope()
+    FormSheet(stringResource(Res.string.add_tag), form, { scope.launch { form.submit { onAdd(it); Answer.Success(it) } } }, onClose) { state ->
+        TextOf(form, state, TagField.Name, stringResource(Res.string.name), keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), longest = 30)
+        Text(stringResource(Res.string.tag_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Renames a tag or deletes it, everywhere it is used. */
+@Composable
+fun EditTagSheet(tag: String, others: List<String>, onSave: (TagForm) -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
+    val form = rememberForm(tag) { TagForm(tag, others) }
+    var asks by rememberSaveable { mutableStateOf(false) }
+    FormSheet(stringResource(Res.string.edit_tag), form, { onSave(form) }, onClose) { state ->
+        TextOf(form, state, TagField.Name, stringResource(Res.string.name), keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), longest = 30)
+        TextButton({ asks = true }) { Text(stringResource(Res.string.tag_delete), color = MaterialTheme.colorScheme.error) }
+    }
+    SheetWhile(asks) {
+        ConfirmDialog(
+            stringResource(Res.string.tag_delete_title, tag), stringResource(Res.string.tag_delete_text), stringResource(Res.string.tag_delete), stringResource(Res.string.cancel),
+            onConfirm = { asks = false; onDelete() }, onClose = { asks = false },
+        )
     }
 }
 

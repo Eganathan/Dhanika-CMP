@@ -2,7 +2,6 @@ package dev.eknath.components
 
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,7 +54,7 @@ public fun PressButton(
     val pressed by presses.collectIsPressedAsState()
     val hovered by presses.collectIsHoveredAsState() // a mouse lifts it a little
     val focused by presses.collectIsFocusedAsState()
-    val sunk by animateFloatAsState(if (pressed) 1f else if (hovered) -0.5f else 0f, spring(dampingRatio = 0.4f, stiffness = 900f))
+    val sunk by animateFloatAsState(if (pressed) 1f else if (hovered) -0.5f else 0f, moving(Motion.press()))
     val face = when (look) { PressLook.Solid -> kit.accent; PressLook.Soft -> kit.soft; PressLook.Plain -> kit.raised }
     val text = when (look) { PressLook.Solid -> kit.onAccent; PressLook.Soft -> kit.onSoft; PressLook.Plain -> kit.ink }
     val side = if (look == PressLook.Plain) kit.line else lerp(face, Color.Black, 0.3f)

@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.transactions
 
+import dev.eknath.dhanika.data.WeekSummary
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,68 +19,48 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.number
-import kotlinx.datetime.yearMonth
 
 data class DayGroup(val day: LocalDate, val rows: List<EntryRow>) {
     val spentMinor: Long = rows.total(EntryKind.Expense)
+    val earnedMinor: Long = rows.total(EntryKind.Income)
 }
 
-/** [filtered] tells "nothing matches" from "nothing in this time". */
-data class EntryList(val groups: List<DayGroup>, val filtered: Boolean)
+/** What someone looks for in a list. */
+data class ListFilter(val search: String = "", val kind: EntryKind? = null)
 
-data class Spent(val name: String, val color: Long, val minor: Long)
-
-/** [byMonth] has twelve amounts, January first. */
-data class Totals(val spentMinor: Long, val receivedMinor: Long, val byCategory: List<Spent>, val byMonth: List<Long>)
-
-/** [account] is the one everything is about, or null for all. */
-data class TransactionsData(val list: EntryList, val totals: Totals, val account: Long?)
+/** [account] is the one everything is about, or null for all. With [noneYet], because nothing was ever recorded, there are no filters and no times. */
+data class TransactionsData(val rows: List<EntryRow>, val account: Long?, val noneYet: Boolean = false, val week: WeekSummary? = null)
 
 /** Entries from or to [account]. */
 fun List<EntryRow>.of(account: Long?) = if (account == null) this else filter { it.entry.accountId == account || it.entry.toAccountId == account }
 
 private fun List<EntryRow>.total(kind: EntryKind) = filter { it.entry.kind == kind }.sumOf { it.entry.amountMinor }
 
-fun entryList(rows: List<EntryRow>, search: String, kind: EntryKind?, inAccount: Boolean = false): EntryList {
-    val word = search.trim()
-    val shown = rows.filter { row ->
-        (kind == null || row.entry.kind == kind) && (word.isEmpty() ||
-            listOfNotNull(row.entry.note, row.categoryName, row.accountName, row.toAccountName).any { it.contains(word, ignoreCase = true) })
-    }
-    return EntryList(shown.groupBy { it.entry.day }.map { (day, list) -> DayGroup(day, list) }, word.isNotEmpty() || kind != null || inAccount)
-}
+fun byDay(rows: List<EntryRow>): List<DayGroup> = rows.groupBy { it.entry.day }.map { (day, list) -> DayGroup(day, list) }
 
-fun totals(rows: List<EntryRow>): Totals {
-    val expenses = rows.filter { it.entry.kind == EntryKind.Expense }
-    val months = expenses.groupBy { it.entry.day.month.number }
-    return Totals(
-        spentMinor = rows.total(EntryKind.Expense),
-        receivedMinor = rows.total(EntryKind.Income),
-        byCategory = expenses.groupBy { it.entry.categoryId }.values
-            .map { list -> Spent(list.first().categoryName.orEmpty(), list.first().categoryColor ?: 0, list.sumOf { it.entry.amountMinor }) }
-            .sortedByDescending { it.minor },
-        byMonth = (1..12).map { month -> months[month].orEmpty().sumOf { it.entry.amountMinor } },
-    )
+fun List<EntryRow>.matching(filter: ListFilter): List<EntryRow> {
+    val word = filter.search.trim()
+    return filter { row ->
+        (filter.kind == null || row.entry.kind == filter.kind) && (word.isEmpty() ||
+            (listOfNotNull(row.entry.note, row.categoryName, row.accountName, row.toAccountName) + row.entry.tags).any { it.contains(word, ignoreCase = true) })
+    }
 }
 
 /** The time shown and the filters survive rotation and the app being closed by the system. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransactionsViewModel(ledger: Ledger, accounts: AccountFilter, private val saved: SavedStateHandle) : ViewModel() {
-    private val periodText: StateFlow<String> = saved.getStateFlow("period", Period(today().yearMonth).toString())
-    val period = periodText.map(Period::parse)
+    private val periodText: StateFlow<String> = saved.getStateFlow("period", "") // empty until another time than this month is asked for
+    val period = combine(periodText, ledger.monthStart) { text, start -> if (text.isEmpty()) Period.of(today(), start) else Period.parse(text, start) }
     val search: StateFlow<String> = saved.getStateFlow("search", "")
     private val kindName: StateFlow<String> = saved.getStateFlow("kind", "")
     val kind = kindName.map { name -> EntryKind.entries.find { it.name == name } }
 
     val state: StateFlow<ContentState<TransactionsData>> =
-        combine(period.flatMapLatest(ledger::entries), search, kind, accounts.chosen) { all, search, kind, account ->
-            val rows = all.of(account?.id)
-            TransactionsData(entryList(rows, search, kind, account != null), totals(rows), account?.id)
+        combine(period.flatMapLatest(ledger::entries), accounts.chosen, ledger.hasEntries, ledger.thisWeek()) { all, account, any, week ->
+            TransactionsData(all.of(account?.id), account?.id, noneYet = !any, week = week.takeIf { account == null })
         }
             .asContent().stateFor(viewModelScope)
 
     fun show(period: Period) { saved["period"] = period.toString() }
-    fun search(text: String) { saved["search"] = text }
-    fun show(kind: EntryKind?) { saved["kind"] = kind?.name.orEmpty() }
+    fun find(filter: ListFilter) { saved["search"] = filter.search; saved["kind"] = filter.kind?.name.orEmpty() }
 }

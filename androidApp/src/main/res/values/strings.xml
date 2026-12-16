@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Dhanika</string>
     <string name="widget_description">The numbers you choose, on your Home Screen</string>
+    <string name="reminders">Payment reminders</string>
 </resources>

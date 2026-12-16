@@ -1,5 +1,7 @@
 package dev.eknath.dhanika
 
+import dev.eknath.reminders.Reminders
+import dev.eknath.reminders.AndroidReminders
 import android.app.Application
 import androidx.glance.appwidget.updateAll
 import dev.eknath.dhanika.data.WidgetStore
@@ -31,6 +33,7 @@ class DhanikaApp : Application() {
             modules(module {
                 single<WidgetHost> { AndroidWidgetHost(this@DhanikaApp) }
                 single<Shortcuts> { AndroidShortcuts(this@DhanikaApp, MainActivity::class.java, ::shortcutIcon) }
+                single<Reminders> { AndroidReminders(this@DhanikaApp, getString(R.string.reminders), R.drawable.ic_launcher_monochrome) }
             })
         }
         redrawWidgetsWhenDataChanges()

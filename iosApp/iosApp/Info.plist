@@ -4,5 +4,18 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Opens Dhanika only for you, when you turn on App lock.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.eknath.dhanika</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>dhanika</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

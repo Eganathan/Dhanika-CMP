@@ -1,14 +1,23 @@
 import Shared
 import SwiftUI
 import UIKit
+import WidgetKit
 
 @main
 struct iOSApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
+    init() {
+        let store = SnapshotStore(appGroup: "group.dev.eknath.dhanika")
+        WidgetUpdatesKt.startWidgetUpdates { snapshots in
+            store.save(snapshots)
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView().onOpenURL { url in AppActionsKt.openAction(action: url.host()) } // a button in the widget
         }
     }
 }

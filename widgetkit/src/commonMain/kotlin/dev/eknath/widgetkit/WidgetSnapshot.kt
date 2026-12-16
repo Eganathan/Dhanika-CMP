@@ -17,5 +17,5 @@ public data class WidgetSnapshot(val content: Node, val tokens: WidgetTokens, va
 private val json = Json { encodeDefaults = true }
 
 /** The widget for [layout] as JSON, again each time its data changes. */
-public fun WidgetKit.snapshots(layout: WidgetLayout): Flow<String> =
-    observe(layout).map { WidgetSnapshot(it, tokens).toJson() }
+public fun WidgetKit.snapshots(layout: WidgetLayout, height: Int = maxHeight): Flow<String> =
+    observe(layout, height).map { WidgetSnapshot(it, tokens).toJson() }

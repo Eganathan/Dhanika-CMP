@@ -3,7 +3,6 @@ package dev.eknath.components
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,7 +38,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /**
- * A choice that fills with ink from where it is pressed. With a [color], a dot shows it before that too.
+ * A choice that fills with ink from where it is pressed. With a [color], a dot or the [icon] shows it before that too.
  * For a chip that opens a menu, set [role] to [Role.DropdownList] and [trailing] to an arrow.
  */
 @Composable
@@ -51,6 +50,7 @@ public fun InkChip(
     color: Color? = null,
     trailing: ImageVector? = null,
     role: Role = Role.RadioButton,
+    icon: ImageVector? = null,
 ) {
     val kit = LocalKit.current
     val touch = LocalHapticFeedback.current
@@ -60,15 +60,15 @@ public fun InkChip(
     val press by presses.lastPress()
     val hovered by presses.collectIsHoveredAsState()
     val focused by presses.collectIsFocusedAsState()
-    val filled by animateFloatAsState(if (selected) 1f else 0f, spring(stiffness = 260f))
-    val scale by animateFloatAsState(if (pressed) 0.94f else if (hovered) 1.04f else 1f, spring(dampingRatio = 0.45f, stiffness = 700f))
-    val textColor by animateColorAsState(if (!selected) kit.ink else if (color == null) kit.onAccent else ink.readable())
+    val filled by animateFloatAsState(if (selected) 1f else 0f, moving(Motion.ink()))
+    val scale by animateFloatAsState(if (pressed) 0.94f else if (hovered) 1.04f else 1f, moving(Motion.press()))
+    val textColor by animateColorAsState(if (!selected) kit.ink else if (color == null) kit.onAccent else ink.readable(), moving(Motion.ink()))
     val shape = RoundedCornerShape(kit.corner)
     Row(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).background(kit.surface)
             .drawBehind {
                 val at = 20.dp.toPx()
-                if (color != null) drawCircle(ink, 5.dp.toPx(), Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - at else at, size.height / 2))
+                if (color != null && icon == null) drawCircle(ink, 5.dp.toPx(), Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - at else at, size.height / 2))
             }
             .ink(ink, { filled }, { press })
             .then(if (focused) Modifier.border(2.dp, kit.ink, shape) else Modifier)
@@ -80,7 +80,8 @@ public fun InkChip(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (color != null) Spacer(Modifier.width(18.dp))
+        if (icon != null) Image(icon, null, Modifier.padding(end = 8.dp).size(20.dp), colorFilter = ColorFilter.tint(if (selected || color == null) textColor else ink))
+        else if (color != null) Spacer(Modifier.width(18.dp))
         Label(text, { textColor }, Modifier.widthIn(max = 220.dp)) // no weight: in a row that scrolls there is no width to share
         if (trailing != null) Image(trailing, null, Modifier.padding(start = 6.dp).size(18.dp), colorFilter = ColorFilter.tint(textColor))
     }

@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dev.eknath.dhanika.data.Account
 import dev.eknath.state.FormSnapshot
 import dev.eknath.state.compose.submit
 import dev.eknath.state.compose.rememberForm
@@ -89,10 +90,14 @@ fun AccountFormScreen(id: Long, onClose: () -> Unit) {
 
 /** Adds an account without leaving what is being done. It asks only what is needed to pick it: the rest can be filled in later, under Accounts. */
 @Composable
-fun AddAccountSheet(onSave: (AccountForm) -> Unit, onClose: () -> Unit) {
-    val form = rememberForm { AccountForm() }
-    FormSheet(stringResource(Res.string.add_account), form, { onSave(form) }, onClose) { state ->
-        Fields(form, state, isNew = true, short = true)
+fun AddAccountSheet(onSave: (AccountForm) -> Unit, onClose: () -> Unit) = AccountSheet(null, AccountType.Bank, "", onSave, onClose)
+
+/** The same short form, starting with [type] and [name], or for an account that is there already: [before]. */
+@Composable
+fun AccountSheet(before: Account?, type: AccountType, name: String, onSave: (AccountForm) -> Unit, onClose: () -> Unit) {
+    val form = rememberForm(before?.id, type) { AccountForm(before, type, name) }
+    FormSheet(stringResource(if (before == null) Res.string.add_account else Res.string.edit_account), form, { onSave(form) }, onClose) { state ->
+        Fields(form, state, isNew = before == null, short = true)
         Text(stringResource(Res.string.account_rest), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -140,5 +145,6 @@ private fun Fields(form: AccountForm, state: FormSnapshot<AccountField, StringRe
     if (type.group != AccountGroup.Owed) {
         SwitchRow(stringResource(Res.string.in_safety_net), stringResource(Res.string.in_safety_net_help), state[AccountField.SafetyNet].toBoolean()) { form.change(AccountField.SafetyNet, it.toString()) }
     }
+    SwitchRow(stringResource(Res.string.counted), stringResource(Res.string.counted_help), state[AccountField.NetWorth].toBoolean()) { form.change(AccountField.NetWorth, it.toString()) }
     if (!isNew) ArchiveSwitch(state[AccountField.Archived].toBoolean()) { form.change(AccountField.Archived, it.toString()) }
 }

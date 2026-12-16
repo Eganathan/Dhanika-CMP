@@ -1,5 +1,8 @@
 package dev.eknath.widgetkit.editor
 
+import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.animation.animateBounds
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -78,22 +81,22 @@ public class WidgetEditorTexts(
  * Builds a layout by dragging components into a live widget. Everything also works by tapping:
  * a tap on a component adds it, and a tap on a placed one offers to move or remove it.
  *
- * [layout] belongs to the caller. [onChange] is called with a layout that follows the kit's rules.
+ * With [calm] nothing glides. [layout] belongs to the caller. [onChange] is called with a layout that follows the kit's rules.
  */
 @Composable
-public fun WidgetEditor(kit: WidgetKit, layout: WidgetLayout, onChange: (WidgetLayout) -> Unit, texts: WidgetEditorTexts, dark: Boolean, modifier: Modifier = Modifier) {
+public fun WidgetEditor(kit: WidgetKit, layout: WidgetLayout, onChange: (WidgetLayout) -> Unit, texts: WidgetEditorTexts, dark: Boolean, modifier: Modifier = Modifier, calm: Boolean = false) {
     val editor = remember(kit) { EditorState(kit) }
     editor.layout = layout
     editor.onChange = onChange
     BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { editor.root = it }) {
         if (maxWidth >= 700.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                Canvas(editor, texts, dark, Modifier.weight(1f))
+                Canvas(editor, texts, dark, calm, Modifier.weight(1f))
                 Shelf(editor, texts, Modifier.weight(1f))
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Canvas(editor, texts, dark, Modifier)
+                Canvas(editor, texts, dark, calm, Modifier)
                 Shelf(editor, texts, Modifier.weight(1f))
             }
         }
@@ -184,8 +187,9 @@ private fun Modifier.draggable(editor: EditorState, placed: Placed, label: Strin
 private fun LayoutCoordinates.boundsIn(root: LayoutCoordinates?): Rect = boundsInRoot().translate(-(root?.positionInRoot() ?: Offset.Zero))
 
 /** The widget being built. */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun Canvas(editor: EditorState, texts: WidgetEditorTexts, dark: Boolean, modifier: Modifier) {
+private fun Canvas(editor: EditorState, texts: WidgetEditorTexts, dark: Boolean, calm: Boolean, modifier: Modifier) {
     val kit = editor.kit
     val shown = editor.shown
     val line = MaterialTheme.colorScheme.outline
@@ -196,7 +200,7 @@ private fun Canvas(editor: EditorState, texts: WidgetEditorTexts, dark: Boolean,
                 .border(1.dp, line.copy(alpha = if (editor.drag != null) 1f else 0.4f), RoundedCornerShape(kit.tokens.cornerRadius.dp))
                 .onGloballyPositioned { editor.canvas = it.boundsIn(editor.root) },
         ) {
-            Column(Modifier.fillMaxWidth().heightIn(min = 120.dp)) {
+            LookaheadScope { Column(Modifier.fillMaxWidth().heightIn(min = 120.dp)) {
                 if (shown.isEmpty()) Text(texts.empty, Modifier.padding(vertical = 40.dp).fillMaxWidth(), color = kit.tokens.mutedText.pick(dark), textAlign = TextAlign.Center)
                 shown.forEach { placed ->
                     key(placed) {
@@ -205,6 +209,7 @@ private fun Canvas(editor: EditorState, texts: WidgetEditorTexts, dark: Boolean,
                         val shape = RoundedCornerShape(10.dp)
                         Box(
                             Modifier.fillMaxWidth().onGloballyPositioned { editor.places[placed] = it.boundsIn(editor.root) }
+                                .then(if (calm) Modifier else Modifier.animateBounds(this@LookaheadScope)) // glides to its place. Its real place is measured outside of this
                                 .alpha(if (editor.drag?.placed == placed) 0.4f else 1f).clip(shape)
                                 .then(if (selected) Modifier.border(2.dp, kit.tokens.accent.pick(dark), shape) else Modifier)
                                 .clickable(onClickLabel = label, role = Role.Button) { editor.selected = if (selected) null else placed }
@@ -213,7 +218,7 @@ private fun Canvas(editor: EditorState, texts: WidgetEditorTexts, dark: Boolean,
                         ) { Placed(kit, placed, dark) }
                     }
                 }
-            }
+            } }
         }
         val selected = editor.selected?.takeIf { it in editor.layout.components }
         if (selected == null) {

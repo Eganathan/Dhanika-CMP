@@ -1,5 +1,14 @@
 package dev.eknath.dhanika.ui
 
+import dev.eknath.dhanika.ui.settings.HelpScreen
+import dev.eknath.dhanika.ui.budget.BudgetsScreen
+import dev.eknath.dhanika.ui.transactions.TransactionsActions
+import dev.eknath.dhanika.ui.analysis.AnalysisScreen
+import dev.eknath.dhanika.ui.entry.EntryDetail
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -13,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -39,8 +47,11 @@ import dev.eknath.dhanika.ui.accounts.AccountScreen
 import dev.eknath.dhanika.ui.accounts.AccountsScreen
 import dev.eknath.dhanika.ui.budget.BudgetScreen
 import dev.eknath.dhanika.ui.categories.CategoriesScreen
+import dev.eknath.dhanika.ui.categories.TagsScreen
+import dev.eknath.dhanika.ui.data.DataScreen
 import dev.eknath.dhanika.ui.entry.EntryScreen
 import dev.eknath.dhanika.ui.home.HomeScreen
+import dev.eknath.dhanika.ui.repeats.RepeatsScreen
 import dev.eknath.dhanika.ui.settings.SettingsScreen
 import dev.eknath.dhanika.ui.transactions.TransactionsScreen
 import dev.eknath.dhanika.ui.widgets.WidgetEditorScreen
@@ -53,6 +64,7 @@ import dhanika.shared.generated.resources.add_transaction
 import dhanika.shared.generated.resources.app_name
 import dhanika.shared.generated.resources.budget
 import dhanika.shared.generated.resources.home
+import dhanika.shared.generated.resources.settings
 import dhanika.shared.generated.resources.transactions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -64,17 +76,28 @@ import org.jetbrains.compose.resources.stringResource
 @Serializable object BudgetRoute
 @Serializable object AccountsRoute
 @Serializable object CategoriesRoute
+@Serializable object TagsRoute
+@Serializable object BudgetsRoute
+@Serializable data class BudgetDetailRoute(val id: Long)
 @Serializable object SettingsRoute
 @Serializable object WidgetsRoute
+@Serializable object RepeatsRoute
+@Serializable object DataRoute
+@Serializable object HelpRoute
 @Serializable data class WidgetEditorRoute(val id: Long)
 
 @Serializable data class AccountRoute(val id: Long)
+@Serializable data class EntryDetailRoute(val id: Long)
 
-/** The forms. An id of 0 is a new one. With [to], a new transaction starts as a transfer to that account; otherwise as [kind], an EntryKind, in [account]. */
+/** [period] is a [dev.eknath.dhanika.util.Period] as text. */
+@Serializable data class AnalysisRoute(val period: String)
+
+/** The forms. An id of 0 is a new one. With [to], a new transaction starts as a transfer to that account; otherwise as [kind], an EntryKind, in [account], or as a [copy] of another one. */
 @Serializable data class AccountFormRoute(val id: Long = 0)
-@Serializable data class EntryRoute(val id: Long = 0, val to: Long = 0, val kind: String = EntryKind.Expense.name, val account: Long = 0)
+@Serializable data class EntryRoute(val id: Long = 0, val to: Long = 0, val kind: String = EntryKind.Expense.name, val account: Long = 0, val copy: Long = 0)
 
 val LocalCurrency = staticCompositionLocalOf { Currency.INR }
+val LocalHours24 = staticCompositionLocalOf { false }
 val LocalMessages = staticCompositionLocalOf<Messages> { error("No messages outside MainScreen") }
 
 /** Short messages at the bottom of the window. They outlive the screen that sent them. */
@@ -94,7 +117,9 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
     val host = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val asked by FormRequest.pending.collectAsStateWithLifecycle()
-    var untouchedForm by remember { mutableStateOf<String?>(null) }
+    val leaving = remember { Leaving() }
+    val trail = remember(nav) { Trail(nav, leaving) }
+    val wide = LocalWindowWidth.current != WindowWidth.Compact
     val destination = current?.destination
     val motion = rememberScreenMotion()
     val touch = remember { LastTouch() }
@@ -105,7 +130,17 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
         val open = top?.takeIf { it.destination.hasRoute<EntryRoute>() }
         if (open?.toRoute<EntryRoute>() == form) return
         nav.navigate(form) {
-            if (open != null && open.id == untouchedForm) popUpTo<EntryRoute> { inclusive = true }
+            if (open != null && !leaving.isChanged(open.id)) popUpTo<EntryRoute> { inclusive = true }
+        }
+    }
+
+    /** Shows a main place from anywhere. What is open on top of one closes first, or it would be saved with that place and come straight back. */
+    fun goTo(place: Any) {
+        fun onPlace() = nav.currentDestination?.isPlace() != false
+        if (onPlace()) return nav.openPlace(place)
+        leaving.leave {
+            do nav.popBackStack() while (!onPlace() && nav.currentBackStackEntry?.let { leaving.isChanged(it.id) } != true) // a form with changes below is shown, not lost
+            if (onPlace() && nav.currentDestination?.hasRoute(place::class) != true) nav.openPlace(place)
         }
     }
 
@@ -120,30 +155,38 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
     val actions = remember(nav) {
         AccountActions(
             onForm = { nav.navigate(AccountFormRoute(it)) },
-            onEntry = { nav.navigate(EntryRoute(it)) },
+            onEntry = { nav.navigate(EntryDetailRoute(it)) },
             onMoveTo = { nav.navigate(EntryRoute(to = it)) },
             onAdd = { nav.navigate(EntryRoute(account = it)) },
         )
     }
 
+    val list = remember(nav) {
+        TransactionsActions(onAdd = { nav.navigate(EntryRoute()) }, onCopy = { nav.navigate(EntryRoute(copy = it)) }, onAnalyse = { nav.navigate(AnalysisRoute(it.toString())) })
+    }
+
     @Composable
     fun place(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, route: Any) =
-        Place(label, icon, destination?.hasRoute(route::class) == true) { nav.openPlace(route) }
+        Place(label, icon, (if (wide) trail.place?.destination else destination)?.hasRoute(route::class) == true) { goTo(route) } // beside a page, the menu says where it belongs
 
-    val places = listOf(
+    val places = listOfNotNull(
         place(stringResource(Res.string.home), AppIcons.Home, HomeRoute),
         place(stringResource(Res.string.transactions), AppIcons.List, TransactionsRoute),
         place(stringResource(Res.string.budget), AppIcons.Budget, BudgetRoute),
         place(stringResource(Res.string.accounts), AppIcons.Accounts, AccountsRoute),
+        if (wide) place(stringResource(Res.string.settings), AppIcons.Settings, SettingsRoute) else null, // on a phone it is on Home
     )
     val addsAccount = destination?.hasRoute<AccountsRoute>() == true // the add button adds what the screen lists
     CompositionLocalProvider(
         LocalCurrency provides preferences.currency,
+        LocalHours24 provides preferences.hours24,
         LocalMessages provides remember { Messages(host, scope) },
+        LocalLeaving provides leaving,
+        LocalTrail provides trail,
     ) {
         Box(Modifier.fillMaxSize().tracksTouch(touch)) { AppFrame(
             places = places,
-            showPlaces = places.any { it.selected } || LocalWindowWidth.current != WindowWidth.Compact,
+            showPlaces = wide || places.any { it.selected },
             appName = stringResource(Res.string.app_name),
             addLabel = stringResource(if (addsAccount) Res.string.add_account else Res.string.add_transaction),
             addIcon = AppIcons.Add,
@@ -154,38 +197,54 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 nav, startDestination = HomeRoute,
                 enterTransition = { motion.enter(this, back = false) }, exitTransition = { motion.exit(this, back = false) },
                 popEnterTransition = { motion.enter(this, back = true) }, popExitTransition = { motion.exit(this, back = true) },
+                predictivePopEnterTransition = { motion.enterUnderFinger(this, it) }, predictivePopExitTransition = { motion.exitUnderFinger(this, it) },
             ) {
-                composable<HomeRoute> {
+                page<HomeRoute> {
+                    val fail = rememberFail()
                     HomeScreen(
+                        onEndDemo = { app.startAgain(fail) }.takeIf { preferences.demo },
                         onAdd = { nav.navigate(EntryRoute()) },
-                        onOpen = { nav.navigate(EntryRoute(it)) },
+                        onOpen = { nav.navigate(EntryDetailRoute(it)) },
                         onSeeAll = { nav.openPlace(TransactionsRoute) },
                         onBudget = { nav.openPlace(BudgetRoute) },
-                        onSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                        onSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }.takeIf { !wide },
                     )
                 }
-                composable<TransactionsRoute> { TransactionsScreen(onOpen = { nav.navigate(EntryRoute(it)) }) }
-                composable<BudgetRoute> { BudgetScreen() }
-                composable<AccountsRoute> {
+                page<TransactionsRoute> { TransactionsScreen(list, onOpen = { nav.navigate(EntryDetailRoute(it)) }) }
+                page<BudgetRoute> { BudgetScreen(onOpen = { nav.navigate(EntryDetailRoute(it)) }) }
+                page<AccountsRoute> {
                     AccountsScreen(preferences.safetyMonths, app::coverMonths, actions, onOpen = { nav.navigate(AccountRoute(it)) })
                 }
-                composable<AccountRoute> { AccountScreen(it.toRoute<AccountRoute>().id, actions, onClose = { nav.navigateUp() }) }
-                composable<AccountFormRoute> { InkReveal(touch) { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) } }
-                composable<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
-                composable<SettingsRoute> {
-                    SettingsScreen(preferences, app, onBack = nav::navigateUp, onCategories = { nav.navigate(CategoriesRoute) }, onWidgets = { nav.navigate(WidgetsRoute) })
+                page<AccountRoute> { AccountScreen(it.toRoute<AccountRoute>().id, actions, onClose = { nav.navigateUp() }) }
+                page<AnalysisRoute> { AnalysisScreen(it.toRoute<AnalysisRoute>().period, onOpen = { id -> nav.navigate(EntryDetailRoute(id)) }, onBack = { nav.navigateUp() }) }
+                page<EntryDetailRoute> { entry ->
+                    val id = entry.toRoute<EntryDetailRoute>().id
+                    EntryDetail(id, onEdit = { nav.navigate(EntryRoute(id)) }, onCopy = { nav.navigate(EntryRoute(copy = id)) }, onOpen = { nav.navigate(EntryDetailRoute(it)) }, onClose = { nav.navigateUp() })
                 }
-                composable<WidgetsRoute> { WidgetsScreen(onBack = { nav.navigateUp() }, onEdit = { nav.navigate(WidgetEditorRoute(it)) }) }
-                composable<WidgetEditorRoute> { WidgetEditorScreen(it.toRoute<WidgetEditorRoute>().id, onClose = { nav.navigateUp() }) }
+                composable<AccountFormRoute> { InkReveal(touch) { trail.Around(it) { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) } } }
+                page<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
+                page<TagsRoute> { TagsScreen(onBack = nav::navigateUp) }
+                page<BudgetsRoute> { BudgetsScreen(onOpen = { nav.navigate(BudgetDetailRoute(it)) }, onBack = nav::navigateUp) }
+                page<BudgetDetailRoute> { BudgetScreen(onOpen = { row -> nav.navigate(EntryDetailRoute(row)) }, it.toRoute<BudgetDetailRoute>().id, onClose = { nav.navigateUp() }) }
+                page<SettingsRoute> {
+                    SettingsScreen(preferences, app, onBack = if (wide) null else ({ nav.navigateUp() }), onCategories = { nav.navigate(CategoriesRoute) }, onTags = { nav.navigate(TagsRoute) }, onBudgets = { nav.navigate(BudgetsRoute) }, onWidgets = { nav.navigate(WidgetsRoute) }, onRepeats = { nav.navigate(RepeatsRoute) }, onData = { nav.navigate(DataRoute) }, onHelp = { nav.navigate(HelpRoute) })
+                }
+                page<RepeatsRoute> { RepeatsScreen(onBack = { nav.navigateUp() }) }
+                page<DataRoute> { DataScreen(onBack = { nav.navigateUp() }) }
+                page<HelpRoute> { HelpScreen(onBack = { nav.navigateUp() }) }
+                page<WidgetsRoute> { WidgetsScreen(onBack = { nav.navigateUp() }, onEdit = { nav.navigate(WidgetEditorRoute(it)) }) }
+                page<WidgetEditorRoute> { WidgetEditorScreen(it.toRoute<WidgetEditorRoute>().id, onClose = { nav.navigateUp() }) }
                 composable<EntryRoute> { entry ->
-                    InkReveal(touch) { EntryScreen(
-                        entry.toRoute<EntryRoute>(), onClose = { nav.navigateUp() },
-                        onChanged = { changed -> if (!changed) untouchedForm = entry.id else if (untouchedForm == entry.id) untouchedForm = null },
-                    ) }
+                    InkReveal(touch) { trail.Around(entry) { EntryScreen(entry.toRoute<EntryRoute>(), onClose = { nav.navigateUp() }) } }
                 }
             }
         } }
     }
+}
+
+/** A screen with paper of its own, so the one below doesn't show through while it is dragged away. A form gets its paper from InkReveal. */
+private inline fun <reified T : Any> NavGraphBuilder.page(crossinline content: @Composable (NavBackStackEntry) -> Unit) = composable<T> { entry ->
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { LocalTrail.current.Around(entry) { content(entry) } }
 }
 
 /** Opens a main place. Each one keeps its own state, and Back always leads to Home. */
