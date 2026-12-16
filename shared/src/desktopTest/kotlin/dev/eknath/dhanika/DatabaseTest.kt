@@ -1,5 +1,14 @@
 package dev.eknath.dhanika
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonArray
+import kotlinx.datetime.LocalTime
+import kotlinx.coroutines.flow.flowOf
+import dev.eknath.dhanika.ui.repeats.dailyReminders
+import dev.eknath.dhanika.data.worth
+import dev.eknath.dhanika.data.WeekSummary
+import dev.eknath.dhanika.data.Budget
 import dev.eknath.dhanika.util.Currency
 import dev.eknath.dhanika.data.demo
 import kotlinx.serialization.json.jsonPrimitive
@@ -43,7 +52,6 @@ import dev.eknath.dhanika.data.Repeat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -54,7 +62,7 @@ import kotlin.test.assertTrue
 class DatabaseTest {
     private val file = File.createTempFile("dhanika", ".db").apply { delete() }
     private var open: AppDatabase? = null
-    private val december = YearMonth(2026, 12)
+    private val december = Period(2026, 12)
 
     private fun ledger(): Ledger {
         open?.close()
@@ -80,7 +88,7 @@ class DatabaseTest {
         assertEquals(150_30, summary.spentMinor)
         assertEquals(500_00, summary.earnedMinor)
         assertEquals(49_70, summary.leftMinor)
-        assertEquals(listOf(31, 5, 1), again.entries(Period(december)).first().map { it.entry.day.day })
+        assertEquals(listOf(31, 5, 1), again.entries(december).first().map { it.entry.day.day })
         assertEquals(7, again.categories.first().size) // the first rows are added once
     }
 
@@ -99,22 +107,44 @@ class DatabaseTest {
         fun version(number: Int) = BundledSQLiteDriver().open(file.absolutePath).apply { execSQL("PRAGMA user_version = $number"); close() }
         version(99)
         assertTrue(runCatching { ledger().recent(1).first() }.isFailure)
-        version(7)
+        version(12)
         assertEquals(100_00, ledger().recent(1).first().single().entry.amountMinor)
     }
 
-    @Test fun anUpgradeKeepsCategoriesAndGivesTheFirstOnesTheirIcon() = runBlocking {
-        val old = Json.parseToJsonElement(File("schemas/dev.eknath.dhanika.data.AppDatabase/5.json").readText()).jsonObject.getValue("database").jsonObject
+    /** The database as an earlier release left it. */
+    private fun old(version: Int, vararg rows: String) {
+        val schema = Json.parseToJsonElement(File("schemas/dev.eknath.dhanika.data.AppDatabase/$version.json").readText()).jsonObject.getValue("database").jsonObject
         BundledSQLiteDriver().open(file.absolutePath).apply {
-            old.getValue("entities").jsonArray.forEach { table ->
+            schema.getValue("entities").jsonArray.forEach { table ->
                 val name = table.jsonObject.getValue("tableName").jsonPrimitive.content
                 val indices = table.jsonObject["indices"]?.jsonArray.orEmpty()
                 (listOf(table) + indices).forEach { execSQL(it.jsonObject.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", name)) }
             }
-            old.getValue("setupQueries").jsonArray.forEach { execSQL(it.jsonPrimitive.content) }
-            execSQL("INSERT INTO categories (id, name, kind, color, archived) VALUES (1, 'Food', 'Expense', 1, 0), (2, 'Holidays', 'Expense', 2, 0), (8, 'Pets', 'Expense', 3, 0)")
-            execSQL("PRAGMA user_version = 5"); close()
+            schema.getValue("setupQueries").jsonArray.forEach { execSQL(it.jsonPrimitive.content) }
+            rows.forEach { execSQL(it) }
+            execSQL("PRAGMA user_version = $version"); close()
         }
+    }
+
+    /** Every version people may have, so none of the steps is missing. */
+    @Test fun anUpgradeFromAnyVersionKeepsTheMoney() = runBlocking {
+        for (version in 2..11) {
+            clean()
+            old(
+                version,
+                "INSERT INTO categories (id, name, kind, color, archived) VALUES (1, 'Food', 'Expense', 1, 0)",
+            )
+            val ledger = ledger()
+            assertEquals("Food", ledger.categories.first().first().name, "from $version")
+            assertIs<Answer.Success<*>>(ledger.save(Account(1, "Cash")), "from $version")
+            assertIs<Answer.Success<*>>(ledger.save(expense(100, day = 1).copy(tags = listOf("Trip"), time = LocalTime(9, 5))), "from $version")
+            assertEquals(1, ledger.preferences.first().monthStart)
+            assertEquals(null, ledger.thisWeek(flowOf(LocalDate(2026, 12, 16))).first())
+        }
+    }
+
+    @Test fun anUpgradeKeepsCategoriesAndGivesTheFirstOnesTheirIcon() = runBlocking {
+        old(5, "INSERT INTO categories (id, name, kind, color, archived) VALUES (1, 'Food', 'Expense', 1, 0), (2, 'Holidays', 'Expense', 2, 0), (8, 'Pets', 'Expense', 3, 0)")
         val categories = ledger().categories.first().associate { it.name to it.icon }
         assertEquals(CategoryIcon.Food, categories["Food"])
         assertTrue("Holidays" in categories && categories["Holidays"] == null) // renamed, so the first icon would be wrong
@@ -217,7 +247,7 @@ class DatabaseTest {
         val food = ledger.categories.first().first { it.name == "Food" }
         ledger.save(food.copy(archived = true))
         assertTrue(ledger.spending(december).first().any { it.name == "Food" })
-        assertTrue(ledger.spending(YearMonth(2027, 1)).first().none { it.name == "Food" })
+        assertTrue(ledger.spending(Period(2027, 1)).first().none { it.name == "Food" })
     }
 
     @Test fun anUnknownCategoryIsRefused() = runBlocking<Unit> {
@@ -228,7 +258,7 @@ class DatabaseTest {
         val ledger = ledger()
         ledger.save(expense(10_00, day = 1)); ledger.save(Category(name = "Pets", kind = EntryKind.Expense, color = 1))
         ledger.startAgain()
-        assertEquals(0, ledger.entries(Period(december)).first().size)
+        assertEquals(0, ledger.entries(december).first().size)
         assertEquals(7, ledger.categories.first().size)
         assertEquals("Cash", ledger.accounts.first().single().name)
     }
@@ -333,5 +363,145 @@ class DatabaseTest {
         assertEquals(listOf("Rent is due tomorrow" to "2027-01-30", "Deposit ends today" to "2027-01-05"), found.map { it.title to it.day.toString() })
         assertTrue(found.none { "900" in it.title + it.text })
         assertEquals(1, remindersOf(ledger.repeats.first(), ledger.accounts.first(), LocalDate(2027, 1, 6)).size) // the deposit is over
+    }
+
+    @Test fun aMonthThatStartsOnAPaydayAddsUp() = runBlocking {
+        val ledger = ledger()
+        ledger.change { it.copy(monthStart = 25) }
+        ledger.save(expense(10_00, day = 24, month = 11)); ledger.save(expense(20_00, day = 25, month = 11)); ledger.save(expense(40_00, day = 24)); ledger.save(expense(80_00, day = 25))
+        val month = ledger.currentMonth(flowOf(LocalDate(2026, 12, 16))).first()
+        assertEquals(Period(2026, 12, 25), month)
+        assertEquals(60_00, ledger.summary(month).first().spentMinor)
+        assertEquals(2, ledger.entries(month).first().size)
+    }
+
+    @Test fun aWeekHasItsPartOfTheMonthlyLimit() = runBlocking {
+        val ledger = ledger()
+        val now = flowOf(LocalDate(2026, 12, 16))
+        assertEquals(null, ledger.thisWeek(now).first())
+        ledger.change { it.copy(monthlyLimitMinor = 3100_00) } // 100 a day
+        listOf(13 to 999_00L, 14 to 100_00L, 20 to 50_00L, 21 to 999_00L).forEach { (day, amount) -> ledger.save(expense(amount, day)) }
+        assertEquals(WeekSummary(december, 3, 550_00), ledger.thisWeek(now).first())
+        ledger.save(expense(600_00, day = 15))
+        assertEquals(-50_00, ledger.thisWeek(now).first()?.leftMinor)
+        assertEquals(600_00, ledger.thisWeek(flowOf(LocalDate(2026, 12, 1))).first()?.leftMinor) // the first week has six days
+    }
+
+    @Test fun theNewestOfADayComesFirst() = runBlocking {
+        val ledger = ledger()
+        listOf(LocalTime(9, 0) to 1L, null to 2L, LocalTime(18, 30) to 3L, LocalTime(9, 0) to 4L).forEach { (time, amount) -> ledger.save(expense(amount, day = 1).copy(time = time)) }
+        assertEquals(listOf(3L, 4L, 1L, 2L), ledger.recent(9).first().map { it.entry.amountMinor })
+    }
+
+    @Test fun categoriesKeepTheOrderSomeoneGaveThem() = runBlocking {
+        val ledger = ledger()
+        val turned = ledger.categories.first().reversed()
+        ledger.arrange(turned)
+        ledger.save(Category(name = "Pets", kind = EntryKind.Expense, color = 1))
+        assertEquals(turned.map { it.name } + "Pets", ledger().categories.first().map { it.name })
+    }
+
+    @Test fun moneyOfOthersStaysOutOfTheNetWorth() = runBlocking {
+        val ledger = ledger()
+        ledger.save(Account(1, "Cash", openingMinor = 100_00)); ledger.save(Account(2, "Family", openingMinor = 900_00, inNetWorth = false)); ledger.save(Account(3, "Their loan", AccountType.Loan, openingMinor = -500_00, inNetWorth = false))
+        val worth = worth(ledger.balances.first(), null)
+        assertEquals(100_00L to 0L, worth.ownedMinor to worth.owedMinor)
+        ledger.save(expense(30_00, day = 1).copy(accountId = 2))
+        assertEquals(30_00, ledger.summary(december).first().spentMinor) // spending from it still counts
+    }
+
+    @Test fun aTagIsRenamedJoinedAndTakenOff() = runBlocking {
+        val ledger = ledger()
+        listOf(listOf("Trip", "Gift"), listOf("Trip"), listOf("Trips"), emptyList()).forEachIndexed { index, tags -> ledger.save(expense(100, day = index + 1).copy(tags = tags)) }
+        assertEquals(mapOf("Trips" to 1, "Trip" to 2, "Gift" to 1), ledger.tagCounts.first())
+        ledger.renameTag("Trip", "Gift") // onto one that the first has already
+        assertEquals(mapOf("Trips" to 1, "Gift" to 2), ledger.tagCounts.first())
+        assertEquals(2, ledger.tagged("Gift").first().size)
+        ledger.deleteTag("Gift")
+        assertEquals(listOf("Trips"), ledger.tags.first())
+        assertEquals(4, ledger.recent(9).first().size)
+    }
+
+    @Test fun aCategoryInUseIsOnlyDeletedByMovingWhatUsesIt() = runBlocking<Unit> {
+        val ledger = ledger()
+        ledger.save(expense(100, day = 1)); ledger.save(Repeat(expense(900, day = 5), Every.Month, addsItself = false))
+        assertEquals(mapOf(1L to 2), ledger.categoryUses.first())
+        assertIs<Answer.Failure>(ledger.deleteCategory(1, null))
+        assertIs<Answer.Success<*>>(ledger.deleteCategory(1, 4))
+        val again = ledger()
+        assertTrue(again.categories.first().none { it.name == "Food" }) // and the first rows don't come back
+        assertEquals(4L to 4L, again.recent(1).first().single().entry.categoryId to again.repeats.first().single().repeat.categoryId)
+        assertIs<Answer.Success<*>>(again.deleteCategory(5, null)) // not used
+    }
+
+    @Test fun switchingBudgetsKeepsTheLimitsOfEach() = runBlocking {
+        val ledger = ledger()
+        suspend fun named(name: String) = ledger.budgets.first().single { it.name == name }
+        suspend fun inUse() = ledger.preferences.first().monthlyLimitMinor to ledger.categories.first().first { it.id == 1L }.limitMinor
+        assertEquals("" to true, ledger.budgets.first().single().let { it.name to it.inUse })
+        ledger.setLimit(named(""), null, 500_00); ledger.setLimit(named(""), 1, 100_00)
+        ledger.save(Budget(name = "Vacation", limitMinor = 900_00))
+        ledger.setLimit(named("Vacation"), 1, 400_00); ledger.setLimit(named("Vacation"), 2, 50_00); ledger.setLimit(named("Vacation"), 2, null)
+        assertEquals(500_00L to 100_00L, inUse()) // not the one in use yet
+        ledger.use(named("Vacation"))
+        assertEquals(900_00L to 400_00L, inUse())
+        assertEquals(listOf("Vacation"), ledger.budgets.first().filter { it.inUse }.map { it.name })
+        ledger.setLimit(named("Vacation"), null, 800_00)
+        val text = ledger.backup()
+        ledger.use(named(""))
+        assertEquals(500_00L to 100_00L, inUse())
+        assertEquals(800_00L to mapOf(1L to 400_00L), named("Vacation").let { it.limitMinor to it.limits })
+        ledger.delete(named("Vacation"))
+        assertEquals(1, ledger.budgets.first().size)
+        ledger.restore(assertIs<Backup.Reading.Good>(Backup.read(text)).backup)
+        assertEquals(800_00L to 400_00L, inUse())
+        assertEquals(2, ledger.budgets.first().size)
+    }
+
+    @Test fun aBackupDoesNotChangeTheLockOfThisDevice() = runBlocking {
+        val ledger = ledger().filled()
+        val open = assertIs<Backup.Reading.Good>(Backup.read(ledger.backup())).backup
+        ledger.change { it.copy(locked = true) }
+        ledger.restore(open)
+        assertEquals(true, ledger.preferences.first().locked)
+        val locked = assertIs<Backup.Reading.Good>(Backup.read(ledger.backup())).backup
+        ledger.change { it.copy(locked = false) }
+        ledger.restore(locked)
+        assertEquals(false, ledger.preferences.first().locked)
+    }
+
+    /** One from before times, tags, budgets, paydays and the order of categories. */
+    @Test fun anOldBackupCanStillBeRestored() = runBlocking {
+        val ledger = ledger().filled()
+        val since = setOf("budgets", "time", "tags", "monthStart", "hours24", "locked", "remindsDaily", "demo", "inNetWorth", "place")
+        fun without(json: JsonElement): JsonElement = when (json) {
+            is JsonObject -> JsonObject(json.filterKeys { it !in since }.mapValues { without(it.value) })
+            is JsonArray -> JsonArray(json.map(::without))
+            else -> json
+        }
+        val old = without(Json.parseToJsonElement(ledger.backup())).toString()
+        since.forEach { assertTrue("\"$it\"" !in old) }
+        ledger.startAgain()
+        assertIs<Answer.Success<*>>(ledger.restore(assertIs<Backup.Reading.Good>(Backup.read(old)).backup))
+        assertEquals(4, ledger.recent(99).first().size)
+        assertEquals(700_00L to 1, ledger.preferences.first().let { it.monthlyLimitMinor to it.monthStart })
+        assertTrue(ledger.accounts.first().all { it.inNetWorth })
+    }
+
+    @Test fun aTableKeepsTimesAndTags() = runBlocking {
+        val ledger = ledger()
+        ledger.save(expense(5_00, day = 1).copy(time = LocalTime(9, 5), tags = listOf("Goa, 2026", "Gift")))
+        val table = ledger.table()
+        ledger.startAgain()
+        ledger.add(ledger.look(table))
+        assertEquals(LocalTime(9, 5) to listOf("Goa, 2026", "Gift"), ledger.recent(1).first().single().entry.let { it.time to it.tags })
+        assertEquals(1, ledger.look("Date,Amount\n2026-12-01,5\n").let { it.count + it.known }) // and works without them
+    }
+
+    @Test fun theDailyReminderWaitsForADayWithoutTransactions() = runBlocking {
+        val now = LocalDate(2026, 12, 16)
+        assertEquals("2026-12-16", dailyReminders(now, isRecorded = false).first().day.toString())
+        assertEquals("2026-12-17", dailyReminders(now, isRecorded = true).first().day.toString())
+        assertEquals(14, dailyReminders(now, isRecorded = true).map { it.id }.distinct().size)
     }
 }

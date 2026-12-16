@@ -48,10 +48,10 @@ private const val DAY = "day"
 /** Each day as a card of its own, with a strip on top that names it. [showsMonth] is for when the part above doesn't say the month. Goes with [PinnedDay]. */
 fun LazyListScope.days(parts: List<Part>, showsMonth: Boolean, row: @Composable (EntryRow) -> Unit) = parts.forEach { part ->
     item(key = part.key, contentType = PART) { PartHeader(part) }
-    days(part.groups, showsMonth, row)
+    cards(part.groups, showsMonth, row)
 }
 
-private fun LazyListScope.days(groups: List<DayGroup>, showsMonth: Boolean, row: @Composable (EntryRow) -> Unit) = groups.forEach { group ->
+private fun LazyListScope.cards(groups: List<DayGroup>, showsMonth: Boolean, row: @Composable (EntryRow) -> Unit) = groups.forEach { group ->
     item(key = "day-${group.day}", contentType = DAY) { DayHeader(group, showsMonth) }
     itemsIndexed(group.rows, key = { _, it -> it.entry.id }, contentType = { _, _ -> "entry" }) { index, it ->
         val last = index == group.rows.lastIndex

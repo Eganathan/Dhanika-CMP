@@ -1,5 +1,10 @@
 package dev.eknath.dhanika
 
+import kotlin.test.assertTrue
+import kotlinx.datetime.plus
+import kotlinx.datetime.DateTimeUnit
+import dev.eknath.dhanika.util.Week
+import dev.eknath.dhanika.util.Period
 import dev.eknath.dhanika.util.Currency
 import dev.eknath.dhanika.util.currentDay
 import dev.eknath.dhanika.util.editableMoney
@@ -54,5 +59,33 @@ class MoneyAndDatesTest {
         }
         val days = currentDay(clock) { TimeZone.of("Asia/Kolkata") }.take(2).toList()
         assertEquals(listOf(LocalDate(2026, 12, 31), LocalDate(2027, 1, 1)), days)
+    }
+
+    @Test fun aMonthCanStartOnAPayday() {
+        assertEquals("2026-11-25" to "2026-12-24", Period(2026, 12, 25).let { it.firstDay.toString() to it.lastDay.toString() })
+        assertEquals("2026-12-05" to "2027-01-04", Period(2026, 12, 5).let { it.firstDay.toString() to it.lastDay.toString() })
+        for (start in Period.Starts) {
+            var day = LocalDate(2027, 12, 1) // across a year and the 29th of February
+            repeat(120) {
+                val month = Period.of(day, start)
+                assertTrue(day in month.firstDay..month.lastDay, "$day, $start")
+                assertEquals(month, month.earlier().later())
+                assertEquals(month.lastDay.plus(1, DateTimeUnit.DAY), month.later().firstDay)
+                day = day.plus(1, DateTimeUnit.DAY)
+            }
+        }
+        assertEquals(Period(2026, 12, 25), Period.parse(Period(2026, 12, 25).toString(), 25))
+    }
+
+    @Test fun theWeeksOfAMonthCoverEachOfItsDaysOnce() {
+        assertEquals(Week(3, LocalDate(2026, 12, 14), LocalDate(2026, 12, 20)), Period(2026, 12).week(LocalDate(2026, 12, 16)))
+        assertEquals(6, Period(2026, 12).week(LocalDate(2026, 12, 1)).dayCount) // starts on a Tuesday
+        for (start in Period.Starts) (1..12).forEach { number ->
+            val month = Period(2028, number, start)
+            val weeks = List(month.dayCount) { month.week(month.firstDay.plus(it, DateTimeUnit.DAY)) }.distinct()
+            assertEquals(month.dayCount, weeks.sumOf { it.dayCount })
+            assertEquals(weeks.indices.map { it + 1 }, weeks.map { it.number })
+            assertEquals(month.firstDay to month.lastDay, weeks.first().firstDay to weeks.last().lastDay)
+        }
     }
 }
