@@ -3,6 +3,7 @@ package dev.eknath.dhanika.di
 import dev.eknath.dhanika.room.AppDatabase
 import dev.eknath.dhanika.room.dao.UserInfoDao
 import dev.eknath.dhanika.room.getRoomDatabase
+import dev.eknath.dhanika.widget.dhanikaWidgets
 import org.koin.core.context.startKoin
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
@@ -25,6 +26,7 @@ val sharedModule = module {
     single { get<AppDatabase>().categoryDao() }
     single { get<AppDatabase>().expenseDao() }
     single { get<AppDatabase>().incomeDao() }
+    single { dhanikaWidgets(get()) }
 }
 
 fun initKoin(config: KoinAppDeclaration? = null) { // the config is required to pass the application context etc
