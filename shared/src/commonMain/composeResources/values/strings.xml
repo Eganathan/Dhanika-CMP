@@ -134,7 +134,17 @@
     <string name="start_again_text">All transactions, accounts, categories, tags and budgets are deleted. This can't be undone.</string>
 
     <string name="welcome">Know what is left to spend</string>
-    <string name="welcome_text">Dhanika keeps your expenses on this device. Choose a currency and, if you like, how much you want to spend in a month.</string>
+    <string name="welcome_text">Press a part of the ring to try it.</string>
+    <string name="welcome_limit">A limit for the month</string>
+    <string name="welcome_limit_text">See what is left, also for this week.</string>
+    <string name="welcome_places">All your money in one place</string>
+    <string name="welcome_places_text">Cash, cards, deposits, investments and loans.</string>
+    <string name="welcome_private">Only on this device</string>
+    <string name="welcome_private_text">No sign-up, and nothing is sent anywhere.</string>
+    <string name="welcome_counting">How much do you want to spend?</string>
+    <string name="welcome_counting_text">Choose your currency and, if you like, a limit for each month. You can change both later.</string>
+    <string name="welcome_step">Step %1$d of %2$d</string>
+    <string name="set_up">Set up my own</string>
     <string name="start">Start</string>
     <string name="next">Next</string>
     <string name="demo_look">Look around with example data</string>
@@ -419,4 +429,37 @@
     <string-array name="weekdays">
         <item>Monday</item><item>Tuesday</item><item>Wednesday</item><item>Thursday</item><item>Friday</item><item>Saturday</item><item>Sunday</item>
     </string-array>
+
+    <string name="help">Help</string>
+    <string name="help_text">How things work, and where to report a problem</string>
+    <string name="help_basics">The basics</string>
+    <string name="help_order">Your budget and charts</string>
+    <string name="help_data">Your data</string>
+    <string name="help_where">Where is my data?</string>
+    <string name="help_more">Something isn't right?</string>
+    <string name="report">Report a problem</string>
+    <string name="report_text">Opens GitHub in your browser</string>
+    <string name="report_private">Tell us on GitHub, where you need an account. Anyone can read a report, so leave out names and amounts.</string>
+    <string name="help_left">What does “left” mean?</string>
+    <string name="help_left_text">Your monthly limit, minus what you spent. Money you move between your own accounts doesn't count. The amount for this week is the same limit, shared out by the days in each week. What you don't use in one week isn't added to the next.</string>
+    <string name="help_card">How do I record a credit card?</string>
+    <string name="help_card_text">Add each purchase when you make it, with the card as its account. Record the payment of the bill as a self transfer to the card. That way nothing is counted twice.</string>
+    <string name="help_balance">An account shows the wrong balance</string>
+    <string name="help_balance_text">Open the account and choose Correct balance. Your transactions stay as they are.</string>
+    <string name="help_worth">Can I leave an account out of my net worth?</string>
+    <string name="help_worth_text">Yes. Edit the account and turn off Part of my net worth. What you spend from it still counts.</string>
+    <string name="help_tag">Category or tag?</string>
+    <string name="help_tag_text">A category says what kind of spending it is, like food. Each expense has one. Tags say what it was for, like a trip, and you can add several. Press a tag under Settings, Tags to see what it cost altogether.</string>
+    <string name="help_budget">What are budgets for?</string>
+    <string name="help_budget_text">For different limits at different times, like one for a vacation. One of them is current, and Home, Budget and your widgets use its limits. Switching doesn't change your transactions.</string>
+    <string name="help_payday">I am not paid on the 1st</string>
+    <string name="help_payday_text">Under Settings, set First day of the month to your payday. Limits and totals then run from one payday to the next.</string>
+    <string name="help_charts">Can I press the charts?</string>
+    <string name="help_charts_text">Yes. Press a part of the ring to see what it is, or slide around it. Then press the middle for its transactions. The bars and the days in Analysis can be pressed too.</string>
+    <string name="help_move">How do I move to another device?</string>
+    <string name="help_move_text">Save a backup under Settings, Backup and import, and bring the file to the new device. There, choose Restore a backup on the first page, or later in the same place. It replaces what is there.</string>
+    <string name="help_import">Can I bring transactions from another app?</string>
+    <string name="help_import_text">Yes, as a CSV file, under Settings, Backup and import. Before anything is added, you see how many transactions are new. The ones you already have are left out.</string>
+    <string name="help_lock">Does App lock protect my backups?</string>
+    <string name="help_lock_text">No. It only locks the app on this device. Anyone who opens a backup file can read it, so keep it somewhere safe.</string>
 </resources>

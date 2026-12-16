@@ -100,7 +100,6 @@ class DataViewModel(private val ledger: Ledger) : ViewModel() {
 @Composable
 fun DataScreen(onBack: () -> Unit) {
     val model = koinViewModel<DataViewModel>()
-    val question by model.question.collectAsStateWithLifecycle()
     val news by model.news.collectAsStateWithLifecycle()
     val messages = LocalMessages.current
     val text = news?.let { stringResource(it) }
@@ -118,6 +117,13 @@ fun DataScreen(onBack: () -> Unit) {
             Part(Res.string.table, Res.string.table_text, Res.string.table_save, { saveTable("dhanika-${today()}") }, Res.string.table_open, openTable)
         }
     }
+    Asks(model)
+}
+
+/** The question about an opened file. */
+@Composable
+fun Asks(model: DataViewModel) {
+    val question by model.question.collectAsStateWithLifecycle()
     SheetFor(question) {
         when (it) {
             is Question.Restore -> ConfirmDialog(

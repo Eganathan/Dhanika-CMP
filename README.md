@@ -22,8 +22,9 @@ It runs on Android, iOS, desktop and the web from one Kotlin Multiplatform codeb
 | `shortcuts` | The actions shown when someone holds the app icon, on Android and iOS |
 | `files` | Saves a text file where the person chooses, and opens one, on all platforms |
 | `reminders` | Notifications on a day, planned on the device, for Android and iOS |
+| `applock` | Asks the device whose it is, with a face, a fingerprint or the code, for Android and iOS |
 
-`components`, `state`, `state-compose`, `sqlite-web-worker`, `widgetkit`, `widgetkit-editor`, `shortcuts`, `files` and `reminders` never depend on Dhanika, so another app can take any of them.
+`components`, `state`, `state-compose`, `sqlite-web-worker`, `widgetkit`, `widgetkit-editor`, `shortcuts`, `files`, `reminders` and `applock` never depend on Dhanika, so another app can take any of them.
 
 `widgetkit` and `widgetkit-editor` stay two modules, because the widget itself runs without Compose UI and an app can draw its widgets without offering an editor. `shared` stays one: its screens all use the same data and change together, and what another app can use is already outside it.
 

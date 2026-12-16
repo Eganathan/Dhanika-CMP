@@ -10,8 +10,8 @@ import dev.eknath.dhanika.ui.transactions.FilterChip
 import androidx.compose.runtime.remember
 import dev.eknath.dhanika.util.Period
 import dev.eknath.dhanika.ui.periodName
-import dev.eknath.dhanika.designsystem.PairBars
-import dev.eknath.dhanika.designsystem.BarPair
+import dev.eknath.components.PairBars
+import dev.eknath.components.BarPair
 import dev.eknath.dhanika.data.EntryKind
 import androidx.compose.runtime.mutableIntStateOf
 import dev.eknath.state.compose.submit

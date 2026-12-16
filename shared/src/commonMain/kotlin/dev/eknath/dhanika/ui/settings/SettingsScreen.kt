@@ -67,7 +67,7 @@ import org.koin.compose.getKoin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> Unit)?, onCategories: () -> Unit, onTags: () -> Unit, onBudgets: () -> Unit, onWidgets: () -> Unit, onRepeats: () -> Unit, onData: () -> Unit) {
+fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> Unit)?, onCategories: () -> Unit, onTags: () -> Unit, onBudgets: () -> Unit, onWidgets: () -> Unit, onRepeats: () -> Unit, onData: () -> Unit, onHelp: () -> Unit) {
     var asksToDelete by rememberSaveable { mutableStateOf(false) }
     val fail = rememberFail()
     Page(maxWidth = 640) {
@@ -112,6 +112,7 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> U
                 Text(stringResource(Res.string.your_data_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton({ asksToDelete = true }) { Text(stringResource(Res.string.start_again), color = MaterialTheme.colorScheme.error) }
             }
+            Panel { Opens(Res.string.help, Res.string.help_text, onHelp) }
             SelectionContainer(Modifier.align(Alignment.CenterHorizontally)) { // to copy into a report
                 Text(
                     stringResource(Res.string.version, if (APP_COMMIT.isEmpty()) APP_VERSION else "$APP_VERSION ($APP_COMMIT)"),
@@ -131,7 +132,7 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> U
 
 /** Settings that belong together, with their title above. */
 @Composable
-private fun Group(title: StringResource, content: @Composable ColumnScope.() -> Unit) = Column {
+internal fun Group(title: StringResource, content: @Composable ColumnScope.() -> Unit) = Column {
     SectionTitle(stringResource(title))
     Panel(content = content)
 }

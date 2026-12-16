@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.sp
 import dev.eknath.dhanika.data.CategoryIcon
 import dev.eknath.dhanika.data.CategorySpend
 import dev.eknath.dhanika.data.Ledger
-import dev.eknath.dhanika.designsystem.Ring
-import dev.eknath.dhanika.designsystem.Slice
+import dev.eknath.components.Ring
+import dev.eknath.components.Slice
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.designsystem.forMoney
 import dev.eknath.dhanika.ui.transactions.of
@@ -46,11 +46,11 @@ import org.koin.compose.koinInject
 class RingPart(val name: String, val minor: Long, val color: Long, val icon: CategoryIcon?)
 
 /**
- * Categories as a ring of [whole]. Pressing one puts it in the middle, and pressing the middle then opens it. Otherwise [idle] is there.
+ * Categories as a ring of [whole]. Pressing one puts it in the middle, and pressing the middle then opens it, if there is something [to open][onOpen]. Otherwise [idle] is there.
  * The same categories are always in a list on the screen too, which is what a screen reader uses.
  */
 @Composable
-fun PartsRing(parts: List<RingPart>, whole: Long, modifier: Modifier = Modifier, onOpen: (Int) -> Unit, idle: @Composable () -> Unit) {
+fun PartsRing(parts: List<RingPart>, whole: Long, modifier: Modifier = Modifier, onOpen: ((Int) -> Unit)?, idle: @Composable () -> Unit) {
     var name by rememberSaveable { mutableStateOf<String?>(null) }
     val chosen = parts.indexOfFirst { it.name == name }.takeIf { it >= 0 }
     val all = parts.sumOf { it.minor }
@@ -59,7 +59,7 @@ fun PartsRing(parts: List<RingPart>, whole: Long, modifier: Modifier = Modifier,
             val part = index?.let(parts::getOrNull)
             if (part == null) idle()
             else Column(
-                Modifier.size(180.dp).clip(CircleShape).clickable(onClickLabel = stringResource(Res.string.ring_open)) { onOpen(index) }.padding(Space.m),
+                Modifier.size(180.dp).clip(CircleShape).then(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = stringResource(Res.string.ring_open)) { onOpen(index) }).padding(Space.m),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 Icon(part.icon.vector, null, Modifier.size(24.dp), tint = dotColor(part.color))
@@ -69,7 +69,7 @@ fun PartsRing(parts: List<RingPart>, whole: Long, modifier: Modifier = Modifier,
                     maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 28.sp),
                 )
                 Text(shareOf(part.minor, all), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(Res.string.ring_open), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                if (onOpen != null) Text(stringResource(Res.string.ring_open), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
             }
         }
     }

@@ -49,8 +49,8 @@ import dev.eknath.components.SheetWhile
 import dev.eknath.components.SlidePicker
 import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.designsystem.AppIcons
-import dev.eknath.dhanika.designsystem.Bar
-import dev.eknath.dhanika.designsystem.Bars
+import dev.eknath.components.Bar
+import dev.eknath.components.Bars
 import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.ListRow
 import dev.eknath.dhanika.designsystem.MoneyText

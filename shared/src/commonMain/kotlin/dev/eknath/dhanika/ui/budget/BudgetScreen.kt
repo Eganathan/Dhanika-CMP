@@ -68,10 +68,10 @@ import dev.eknath.dhanika.data.MonthSummary
 import dev.eknath.dhanika.designsystem.ListRow
 import dev.eknath.dhanika.designsystem.LocalWindowWidth
 import dev.eknath.dhanika.designsystem.Page
-import dev.eknath.dhanika.designsystem.Ring
+import dev.eknath.components.Ring
 import dev.eknath.dhanika.designsystem.ScreenTitle
 import dev.eknath.dhanika.designsystem.SectionTitle
-import dev.eknath.dhanika.designsystem.Slice
+import dev.eknath.components.Slice
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.designsystem.WindowWidth
 import dev.eknath.dhanika.designsystem.forMoney

@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui
 
+import dev.eknath.dhanika.ui.settings.HelpScreen
 import dev.eknath.dhanika.ui.budget.BudgetsScreen
 import dev.eknath.dhanika.ui.transactions.TransactionsActions
 import dev.eknath.dhanika.ui.analysis.AnalysisScreen
@@ -82,6 +83,7 @@ import org.jetbrains.compose.resources.stringResource
 @Serializable object WidgetsRoute
 @Serializable object RepeatsRoute
 @Serializable object DataRoute
+@Serializable object HelpRoute
 @Serializable data class WidgetEditorRoute(val id: Long)
 
 @Serializable data class AccountRoute(val id: Long)
@@ -225,10 +227,11 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 page<BudgetsRoute> { BudgetsScreen(onOpen = { nav.navigate(BudgetDetailRoute(it)) }, onBack = nav::navigateUp) }
                 page<BudgetDetailRoute> { BudgetScreen(onOpen = { row -> nav.navigate(EntryDetailRoute(row)) }, it.toRoute<BudgetDetailRoute>().id, onClose = { nav.navigateUp() }) }
                 page<SettingsRoute> {
-                    SettingsScreen(preferences, app, onBack = if (wide) null else ({ nav.navigateUp() }), onCategories = { nav.navigate(CategoriesRoute) }, onTags = { nav.navigate(TagsRoute) }, onBudgets = { nav.navigate(BudgetsRoute) }, onWidgets = { nav.navigate(WidgetsRoute) }, onRepeats = { nav.navigate(RepeatsRoute) }, onData = { nav.navigate(DataRoute) })
+                    SettingsScreen(preferences, app, onBack = if (wide) null else ({ nav.navigateUp() }), onCategories = { nav.navigate(CategoriesRoute) }, onTags = { nav.navigate(TagsRoute) }, onBudgets = { nav.navigate(BudgetsRoute) }, onWidgets = { nav.navigate(WidgetsRoute) }, onRepeats = { nav.navigate(RepeatsRoute) }, onData = { nav.navigate(DataRoute) }, onHelp = { nav.navigate(HelpRoute) })
                 }
                 page<RepeatsRoute> { RepeatsScreen(onBack = { nav.navigateUp() }) }
                 page<DataRoute> { DataScreen(onBack = { nav.navigateUp() }) }
+                page<HelpRoute> { HelpScreen(onBack = { nav.navigateUp() }) }
                 page<WidgetsRoute> { WidgetsScreen(onBack = { nav.navigateUp() }, onEdit = { nav.navigate(WidgetEditorRoute(it)) }) }
                 page<WidgetEditorRoute> { WidgetEditorScreen(it.toRoute<WidgetEditorRoute>().id, onClose = { nav.navigateUp() }) }
                 composable<EntryRoute> { entry ->
