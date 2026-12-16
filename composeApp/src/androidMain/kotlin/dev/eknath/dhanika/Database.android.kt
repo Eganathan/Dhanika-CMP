@@ -7,7 +7,7 @@ import dev.eknath.dhanika.room.AppDatabase
 
 internal fun getDatabaseBuilder(context: Context): RoomDatabase.Builder<AppDatabase> {
     val appContext = context.applicationContext
-    val dbFile = appContext.getDatabasePath("dhanika_.db")
+    val dbFile = appContext.getDatabasePath("dhanika.db")
     return Room.databaseBuilder<AppDatabase>(
         context = appContext,
         name = dbFile.absolutePath

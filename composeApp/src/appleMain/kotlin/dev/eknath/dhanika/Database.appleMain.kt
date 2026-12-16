@@ -9,7 +9,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
 internal fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> {
-    val dbFilePath = documentDirectory() + "/dhanika_.db"
+    val dbFilePath = documentDirectory() + "/dhanika.db"
     return Room.databaseBuilder<AppDatabase>(
         name = dbFilePath,
     )

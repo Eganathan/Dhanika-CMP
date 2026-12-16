@@ -7,10 +7,10 @@ import androidx.room.PrimaryKey
 data class LocalAccount(
     @PrimaryKey val accountId: Long,
     val accountName: String,
-    val openingBalance: Double = 0.0,
-    val balance: Double,
+    val openingBalanceMinor: Long = 0,
+    val balanceMinor: Long,
     val color: Long,
     val accountType: Int,// CURRENT, SAVINGS, RECURRING, SERVICE(GEMINI,YT,SPOTIFY...),INVESTMENTS
-    val recurringAmount: Double = 0.0,//RECURRING, SERVICE, SAVINGS,
+    val recurringAmountMinor: Long = 0,//RECURRING, SERVICE, SAVINGS,
     val recurringType: Int // Daily,Weekly,Monthly,BiMonthly,Quarterly,HalfYearly,Annual
 )

@@ -25,6 +25,9 @@ interface IncomeDao {
     @Query("SELECT * FROM INCOME WHERE date BETWEEN :startDate AND :endDate ORDER BY date DESC")
     fun getIncomesByDateRange(startDate: Long, endDate: Long): Flow<List<LocalIncome>>
 
+    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM INCOME WHERE date >= :start AND date < :end")
+    fun observeTotal(start: Long, end: Long): Flow<Long>
+
     @Upsert
     suspend fun upsertIncome(income: LocalIncome)
 

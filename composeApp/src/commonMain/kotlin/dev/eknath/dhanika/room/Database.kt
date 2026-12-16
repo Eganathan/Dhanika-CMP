@@ -26,8 +26,8 @@ import kotlinx.coroutines.IO
         LocalExpense::class,
         LocalIncome::class
     ],
-    version = 2,
-    exportSchema = false
+    version = 1,
+    exportSchema = true
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {

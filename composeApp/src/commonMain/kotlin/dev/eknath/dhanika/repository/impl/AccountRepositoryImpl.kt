@@ -29,7 +29,7 @@ class AccountRepositoryImpl(override val localSource: AccountDao) : AccountRepos
         localSource.deleteAccount(account)
     }
 
-    override suspend fun updateBalance(accountId: Long, newBalance: Double) {
+    override suspend fun updateBalance(accountId: Long, newBalance: Long) {
         localSource.updateBalance(accountId, newBalance)
     }
 }

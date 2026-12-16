@@ -3,7 +3,9 @@ package dev.eknath.dhanika.ui.viewmodel
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.eknath.dhanika.repository.CategoryRepository
 import dev.eknath.dhanika.repository.TransactionRepository
+import dev.eknath.dhanika.room.models.LocalCategory
 import dev.eknath.dhanika.room.models.transactions.LocalExpense
 import dev.eknath.dhanika.room.models.transactions.LocalIncome
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,7 +15,13 @@ import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 
 @KoinViewModel
-class TransactionViewModel(private val transactionRepository: TransactionRepository) : ViewModel() {
+class TransactionViewModel(
+    private val transactionRepository: TransactionRepository,
+    categoryRepository: CategoryRepository
+) : ViewModel() {
+
+    val categories: StateFlow<List<LocalCategory>> = categoryRepository.getAllCategories()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val expenses: StateFlow<List<LocalExpense>> = transactionRepository.getAllExpenses()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

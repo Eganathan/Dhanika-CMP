@@ -25,6 +25,6 @@ interface AccountDao {
     @Delete
     suspend fun deleteAccount(account: LocalAccount)
 
-    @Query("UPDATE ACCOUNT SET balance = :newBalance WHERE accountId = :accountId")
-    suspend fun updateBalance(accountId: Long, newBalance: Double)
+    @Query("UPDATE ACCOUNT SET balanceMinor = :newBalance WHERE accountId = :accountId")
+    suspend fun updateBalance(accountId: Long, newBalance: Long)
 }

@@ -52,7 +52,7 @@ class AccountViewModel(private val accountRepository: AccountRepository) : ViewM
         }
     }
 
-    fun updateBalance(accountId: Long, newBalance: Double) {
+    fun updateBalance(accountId: Long, newBalance: Long) {
         viewModelScope.launch {
             try {
                 accountRepository.updateBalance(accountId, newBalance)

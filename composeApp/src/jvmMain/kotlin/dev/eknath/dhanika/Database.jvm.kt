@@ -6,7 +6,7 @@ import dev.eknath.dhanika.room.AppDatabase
 import java.io.File
 
 internal fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> {
-    val dbFile = File(System.getProperty("java.io.tmpdir"), "dhanika_.db")
+    val dbFile = File(System.getProperty("user.home"), ".dhanika/dhanika.db").apply { parentFile.mkdirs() }
     return Room.databaseBuilder<AppDatabase>(
         name = dbFile.absolutePath,
     )

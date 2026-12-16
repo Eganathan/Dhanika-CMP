@@ -16,7 +16,7 @@ import dev.eknath.dhanika.room.models.LocalCategory
 data class LocalIncome(
     @PrimaryKey override val id: Long,
     override val title: String,
-    override val amount: Double,
+    override val amountMinor: Long,
     override val date: Long,
     override val createdDate: Long,
     override val updatedDate: Long,

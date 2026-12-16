@@ -5,6 +5,7 @@ import dev.eknath.dhanika.room.dao.ExpenseDao
 import dev.eknath.dhanika.room.dao.IncomeDao
 import dev.eknath.dhanika.room.models.transactions.LocalExpense
 import dev.eknath.dhanika.room.models.transactions.LocalIncome
+import dev.eknath.dhanika.util.MonthRange
 import kotlinx.coroutines.flow.Flow
 import org.koin.core.annotation.Single
 
@@ -35,6 +36,12 @@ class TransactionRepositoryImpl(
         return expenseSource.getExpensesByDateRange(startDate, endDate)
     }
 
+    override fun observeExpenseTotal(month: MonthRange): Flow<Long> =
+        expenseSource.observeTotal(month.start, month.end)
+
+    override fun observeRecentExpenses(limit: Int): Flow<List<LocalExpense>> =
+        expenseSource.observeRecent(limit)
+
     override suspend fun saveExpense(expense: LocalExpense) {
         expenseSource.upsertExpense(expense)
     }
@@ -63,6 +70,9 @@ class TransactionRepositoryImpl(
     override fun getIncomesByDateRange(startDate: Long, endDate: Long): Flow<List<LocalIncome>> {
         return incomeSource.getIncomesByDateRange(startDate, endDate)
     }
+
+    override fun observeIncomeTotal(month: MonthRange): Flow<Long> =
+        incomeSource.observeTotal(month.start, month.end)
 
     override suspend fun saveIncome(income: LocalIncome) {
         incomeSource.upsertIncome(income)

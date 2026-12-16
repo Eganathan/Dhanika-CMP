@@ -1,7 +1,7 @@
 package dev.eknath.dhanika.ui.screens.category
 
 import androidx.compose.foundation.background
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,12 +17,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.eknath.dhanika.room.models.LocalCategory
+import dev.eknath.dhanika.ui.ErrorText
 import dev.eknath.dhanika.ui.viewmodel.CategoryViewModel
 
 @Composable
 fun CategoryScreen(viewModel: CategoryViewModel) {
     val categories by viewModel.categories.collectAsState()
     val isLoading by viewModel.isLoading
+    val error by viewModel.error
     var showAddDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -44,6 +46,7 @@ fun CategoryScreen(viewModel: CategoryViewModel) {
                 fontWeight = FontWeight.Bold
             )
 
+            ErrorText(error)
             Spacer(modifier = Modifier.height(16.dp))
 
             if (isLoading) {

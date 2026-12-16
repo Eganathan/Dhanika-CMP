@@ -44,7 +44,7 @@ class CategoryViewModel(private val categoryRepository: CategoryRepository) : Vi
                 categoryRepository.deleteCategory(category)
                 onSuccess()
             } catch (e: Exception) {
-                error.value = e.message ?: "Failed to delete category"
+                error.value = "Couldn't delete ${category.name}. It may still be used by a transaction."
                 onError(error.value!!)
             } finally {
                 isLoading.value = false

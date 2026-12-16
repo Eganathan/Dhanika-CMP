@@ -25,6 +25,12 @@ interface ExpenseDao {
     @Query("SELECT * FROM EXPENSE WHERE date BETWEEN :startDate AND :endDate ORDER BY date DESC")
     fun getExpensesByDateRange(startDate: Long, endDate: Long): Flow<List<LocalExpense>>
 
+    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM EXPENSE WHERE date >= :start AND date < :end")
+    fun observeTotal(start: Long, end: Long): Flow<Long>
+
+    @Query("SELECT * FROM EXPENSE ORDER BY date DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<LocalExpense>>
+
     @Upsert
     suspend fun upsertExpense(expense: LocalExpense)
 

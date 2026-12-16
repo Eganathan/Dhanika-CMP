@@ -1,6 +1,8 @@
 package dev.eknath.dhanika.ui.screens.account
 
 import androidx.compose.foundation.background
+import dev.eknath.dhanika.util.formatMoney
+import dev.eknath.dhanika.util.parseMoney
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,7 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.eknath.dhanika.room.models.accounts.LocalAccount
 import dev.eknath.dhanika.ui.viewmodel.AccountViewModel
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 
 @Composable
 fun AccountScreen(viewModel: AccountViewModel) {
@@ -106,9 +108,9 @@ fun AccountItem(account: LocalAccount, onDelete: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Balance: ${account.balance}",
+                    text = "Balance: ${formatMoney(account.balanceMinor)}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (account.balance >= 0) Color(0xFF4CAF50) else Color(0xFFF44336)
+                    color = if (account.balanceMinor >= 0) Color(0xFF4CAF50) else Color(0xFFF44336)
                 )
                 Text(
                     text = "Type: ${getAccountTypeName(account.accountType)}",
@@ -131,11 +133,11 @@ fun AccountItem(account: LocalAccount, onDelete: () -> Unit) {
 @Composable
 fun AddAccountDialog(onDismiss: () -> Unit, onSave: (LocalAccount) -> Unit) {
     var accountName by remember { mutableStateOf("") }
-    var balance by remember { mutableStateOf("0.0") }
-    var openingBalance by remember { mutableStateOf("0.0") }
+    var balance by remember { mutableStateOf("0") }
+    var openingBalance by remember { mutableStateOf("0") }
     var accountType by remember { mutableStateOf(0) }
     var color by remember { mutableStateOf(0xFF2196F3L) }
-    var recurringAmount by remember { mutableStateOf("0.0") }
+    var recurringAmount by remember { mutableStateOf("0") }
     var recurringType by remember { mutableStateOf(0) }
 
     AlertDialog(
@@ -191,16 +193,17 @@ fun AddAccountDialog(onDismiss: () -> Unit, onSave: (LocalAccount) -> Unit) {
         },
         confirmButton = {
             TextButton(
+                enabled = accountName.isNotBlank() && parseMoney(openingBalance) != null && parseMoney(balance) != null,
                 onClick = {
                     onSave(
                         LocalAccount(
                             accountId = Clock.System.now().toEpochMilliseconds(),
                             accountName = accountName,
-                            openingBalance = openingBalance.toDoubleOrNull() ?: 0.0,
-                            balance = balance.toDoubleOrNull() ?: 0.0,
+                            openingBalanceMinor = parseMoney(openingBalance)!!,
+                            balanceMinor = parseMoney(balance)!!,
                             color = color,
                             accountType = accountType,
-                            recurringAmount = recurringAmount.toDoubleOrNull() ?: 0.0,
+                            recurringAmountMinor = parseMoney(recurringAmount) ?: 0,
                             recurringType = recurringType
                         )
                     )

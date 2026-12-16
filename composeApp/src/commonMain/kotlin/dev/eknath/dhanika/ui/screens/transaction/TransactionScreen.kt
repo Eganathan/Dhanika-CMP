@@ -1,6 +1,9 @@
 package dev.eknath.dhanika.ui.screens.transaction
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -8,25 +11,46 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.eknath.dhanika.room.EXPENSE_CATEGORY
+import dev.eknath.dhanika.room.INCOME_CATEGORY
+import dev.eknath.dhanika.room.models.LocalCategory
 import dev.eknath.dhanika.room.models.transactions.LocalExpense
 import dev.eknath.dhanika.room.models.transactions.LocalIncome
+import dev.eknath.dhanika.ui.AddExpenseRequest
+import dev.eknath.dhanika.ui.ErrorText
 import dev.eknath.dhanika.ui.viewmodel.TransactionViewModel
-import kotlinx.datetime.*
+import dev.eknath.dhanika.util.formatDate
+import dev.eknath.dhanika.util.formatMoney
+import dev.eknath.dhanika.util.parseMoney
+import kotlin.time.Clock
 
-@OptIn(kotlin.time.ExperimentalTime::class)
 @Composable
 fun TransactionScreen(viewModel: TransactionViewModel) {
     val expenses by viewModel.expenses.collectAsState()
     val incomes by viewModel.incomes.collectAsState()
+    val categories by viewModel.categories.collectAsState()
     val isLoading by viewModel.isLoading
-    var showAddDialog by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableStateOf(0) }
-    var transactionType by remember { mutableStateOf(TransactionType.EXPENSE) }
+    val error by viewModel.error
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableStateOf(0) }
+    var transactionType by rememberSaveable { mutableStateOf(TransactionType.EXPENSE) }
+
+    val addExpenseRequested by AddExpenseRequest.pending.collectAsState()
+    LaunchedEffect(addExpenseRequested) {
+        if (addExpenseRequested) {
+            selectedTab = 0
+            transactionType = TransactionType.EXPENSE
+            showAddDialog = true
+            AddExpenseRequest.done()
+        }
+    }
 
     Scaffold(
         floatingActionButton = {
@@ -82,6 +106,8 @@ fun TransactionScreen(viewModel: TransactionViewModel) {
         if (showAddDialog) {
             AddTransactionDialog(
                 type = transactionType,
+                categories = categories,
+                error = error,
                 onDismiss = { showAddDialog = false },
                 onSave = { transaction ->
                     when (transaction) {
@@ -106,7 +132,7 @@ fun ExpenseList(expenses: List<LocalExpense>, viewModel: TransactionViewModel) {
         items(expenses) { expense ->
             TransactionItem(
                 title = expense.title,
-                amount = expense.amount,
+                amountMinor = expense.amountMinor,
                 date = expense.date,
                 isExpense = true,
                 onDelete = { viewModel.deleteExpense(expense) }
@@ -123,7 +149,7 @@ fun IncomeList(incomes: List<LocalIncome>, viewModel: TransactionViewModel) {
         items(incomes) { income ->
             TransactionItem(
                 title = income.title,
-                amount = income.amount,
+                amountMinor = income.amountMinor,
                 date = income.date,
                 isExpense = false,
                 onDelete = { viewModel.deleteIncome(income) }
@@ -135,7 +161,7 @@ fun IncomeList(incomes: List<LocalIncome>, viewModel: TransactionViewModel) {
 @Composable
 fun TransactionItem(
     title: String,
-    amount: Double,
+    amountMinor: Long,
     date: Long,
     isExpense: Boolean,
     onDelete: () -> Unit
@@ -167,7 +193,7 @@ fun TransactionItem(
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "${if (isExpense) "-" else "+"}$$amount",
+                    text = "${if (isExpense) "-" else "+"}${formatMoney(amountMinor)}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (isExpense) Color(0xFFF44336) else Color(0xFF4CAF50)
@@ -188,13 +214,19 @@ fun TransactionItem(
 @Composable
 fun AddTransactionDialog(
     type: TransactionType,
+    categories: List<LocalCategory>,
+    error: String?,
     onDismiss: () -> Unit,
     onSave: (Any) -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-    var categoryId by remember { mutableStateOf(1L) }
-    var accountId by remember { mutableStateOf<Long?>(null) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var amount by rememberSaveable { mutableStateOf("") }
+    var pickedCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    val wanted = if (type == TransactionType.EXPENSE) EXPENSE_CATEGORY else INCOME_CATEGORY
+    val options = categories.filter { it.accountType == wanted }
+    val categoryId = pickedCategoryId ?: options.firstOrNull()?.categoryId
+    val amountMinor = parseMoney(amount)?.takeIf { it > 0 }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -210,6 +242,7 @@ fun AddTransactionDialog(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Title") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -217,44 +250,60 @@ fun AddTransactionDialog(
                     value = amount,
                     onValueChange = { amount = it },
                     label = { Text("Amount") },
+                    singleLine = true,
+                    isError = amount.isNotEmpty() && amountMinor == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (options.isEmpty()) {
+                    ErrorText("Add a category first, on the Categories screen.")
+                } else {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        options.forEach {
+                            FilterChip(
+                                selected = it.categoryId == categoryId,
+                                onClick = { pickedCategoryId = it.categoryId },
+                                label = { Text(it.name) }
+                            )
+                        }
+                    }
+                }
+
+                ErrorText(error)
             }
         },
         confirmButton = {
             TextButton(
+                enabled = title.isNotBlank() && amountMinor != null && categoryId != null,
                 onClick = {
-                    val currentTime = Clock.System.now().toEpochMilliseconds()
-                    when (type) {
-                        TransactionType.EXPENSE -> {
-                            onSave(
-                                LocalExpense(
-                                    id = currentTime,
-                                    title = title,
-                                    amount = amount.toDoubleOrNull() ?: 0.0,
-                                    date = currentTime,
-                                    createdDate = currentTime,
-                                    updatedDate = currentTime,
-                                    associatedCategoryId = categoryId,
-                                    associatedAccountId = accountId
-                                )
+                    val now = Clock.System.now().toEpochMilliseconds()
+                    onSave(
+                        when (type) {
+                            TransactionType.EXPENSE -> LocalExpense(
+                                id = now,
+                                title = title.trim(),
+                                amountMinor = amountMinor!!,
+                                date = now,
+                                createdDate = now,
+                                updatedDate = now,
+                                associatedCategoryId = categoryId!!
+                            )
+
+                            TransactionType.INCOME -> LocalIncome(
+                                id = now,
+                                title = title.trim(),
+                                amountMinor = amountMinor!!,
+                                date = now,
+                                createdDate = now,
+                                updatedDate = now,
+                                associatedCategoryId = categoryId!!
                             )
                         }
-                        TransactionType.INCOME -> {
-                            onSave(
-                                LocalIncome(
-                                    id = currentTime,
-                                    title = title,
-                                    amount = amount.toDoubleOrNull() ?: 0.0,
-                                    date = currentTime,
-                                    createdDate = currentTime,
-                                    updatedDate = currentTime,
-                                    associatedCategoryId = categoryId,
-                                    associatedAccountId = accountId
-                                )
-                            )
-                        }
-                    }
+                    )
                 }
             ) {
                 Text("Save")
@@ -270,10 +319,4 @@ fun AddTransactionDialog(
 
 enum class TransactionType {
     EXPENSE, INCOME
-}
-
-fun formatDate(timestamp: Long): String {
-    val instant = Instant.fromEpochMilliseconds(timestamp)
-    val localDateTime = instant.toLocalDateTime(TimeZone.UTC)
-    return "${localDateTime.dayOfMonth}/${localDateTime.monthNumber}/${localDateTime.year}"
 }

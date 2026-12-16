@@ -3,7 +3,6 @@ package dev.eknath.dhanika.util
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -29,25 +28,25 @@ internal fun dhanikaCustomTypography(): Typography {
     )
     return with(MaterialTheme.typography) {
         copy(
-            displayLarge = TextStyle(fontFamily = ubuntuFonts),
-            displayMedium = TextStyle(fontFamily = ubuntuFonts),
-            displaySmall = TextStyle(fontFamily = ubuntuFonts),
+            displayLarge = displayLarge.copy(fontFamily = ubuntuFonts),
+            displayMedium = displayMedium.copy(fontFamily = ubuntuFonts),
+            displaySmall = displaySmall.copy(fontFamily = ubuntuFonts),
 
-            headlineLarge = TextStyle(fontFamily = ubuntuFonts),
-            headlineMedium = TextStyle(fontFamily = ubuntuFonts),
-            headlineSmall = TextStyle(fontFamily = ubuntuFonts),
+            headlineLarge = headlineLarge.copy(fontFamily = ubuntuFonts),
+            headlineMedium = headlineMedium.copy(fontFamily = ubuntuFonts),
+            headlineSmall = headlineSmall.copy(fontFamily = ubuntuFonts),
 
-            titleLarge = TextStyle(fontFamily = ubuntuFonts),
-            titleMedium = TextStyle(fontFamily = ubuntuFonts),
-            titleSmall = TextStyle(fontFamily = ubuntuFonts),
+            titleLarge = titleLarge.copy(fontFamily = ubuntuFonts),
+            titleMedium = titleMedium.copy(fontFamily = ubuntuFonts),
+            titleSmall = titleSmall.copy(fontFamily = ubuntuFonts),
 
-            bodyLarge = TextStyle(fontFamily = ubuntuFonts),
-            bodyMedium = TextStyle(fontFamily = ubuntuFonts),
-            bodySmall = TextStyle(fontFamily = ubuntuFonts),
+            bodyLarge = bodyLarge.copy(fontFamily = ubuntuFonts),
+            bodyMedium = bodyMedium.copy(fontFamily = ubuntuFonts),
+            bodySmall = bodySmall.copy(fontFamily = ubuntuFonts),
 
-            labelLarge = TextStyle(fontFamily = ubuntuFonts),
-            labelMedium = TextStyle(fontFamily = ubuntuFonts),
-            labelSmall = TextStyle(fontFamily = ubuntuFonts),
+            labelLarge = labelLarge.copy(fontFamily = ubuntuFonts),
+            labelMedium = labelMedium.copy(fontFamily = ubuntuFonts),
+            labelSmall = labelSmall.copy(fontFamily = ubuntuFonts),
         )
     }
 }

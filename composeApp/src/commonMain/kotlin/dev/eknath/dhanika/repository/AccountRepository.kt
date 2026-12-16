@@ -11,5 +11,5 @@ interface AccountRepository {
     fun getAccountsByType(accountType: Int): Flow<List<LocalAccount>>
     suspend fun saveAccount(account: LocalAccount)
     suspend fun deleteAccount(account: LocalAccount)
-    suspend fun updateBalance(accountId: Long, newBalance: Double)
+    suspend fun updateBalance(accountId: Long, newBalance: Long)
 }

@@ -6,6 +6,7 @@ import dev.eknath.dhanika.room.getRoomDatabase
 import org.koin.core.context.startKoin
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
+import org.koin.mp.KoinPlatformTools
 
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Module
@@ -27,6 +28,7 @@ val sharedModule = module {
 }
 
 fun initKoin(config: KoinAppDeclaration? = null) { // the config is required to pass the application context etc
+    if (KoinPlatformTools.defaultContext().getOrNull() != null) return // already started
     startKoin {
         config?.invoke(this)
         modules(platformModule)
