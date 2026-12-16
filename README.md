@@ -64,6 +64,12 @@ The version of all platforms is in `version.properties`. Settings shows it with 
 
 Copyright 2025-2026 Eganathan R. The source is under the [Apache License 2.0](LICENSE): use it, change it and ship it, also in an app you sell. Keep the licence and the copyright notice with it, and say which files you changed. It gives no right to the name Dhanika or its logo.
 
+## Licence
+
+Copyright 2025-2026 Eganathan R. All rights reserved.
+
+You are welcome to read the code and to use the app. Please ask first, in an [issue](https://github.com/Eganathan/Dhanika-CMP/issues), before you copy, change or publish any of it. The libraries and the typeface it uses keep their own licences.
+
 ## Credits
 
 The typeface is [Manrope](https://github.com/googlefonts/manrope), under the SIL Open Font License (`designsystem/Manrope-OFL.txt`).
