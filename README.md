@@ -60,6 +60,10 @@ The web version is published to [dhanika.eknath.dev](https://dhanika.eknath.dev)
 
 The version of all platforms is in `version.properties`. Settings shows it with the commit it was built from.
 
+## Licence
+
+Copyright 2025-2026 Eganathan R. The source is under the [Apache License 2.0](LICENSE): use it, change it and ship it, also in an app you sell. Keep the licence and the copyright notice with it, and say which files you changed. It gives no right to the name Dhanika or its logo.
+
 ## Credits
 
 The typeface is [Manrope](https://github.com/googlefonts/manrope), under the SIL Open Font License (`designsystem/Manrope-OFL.txt`).
