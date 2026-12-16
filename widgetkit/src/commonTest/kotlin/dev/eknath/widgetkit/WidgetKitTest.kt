@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -74,5 +75,16 @@ class WidgetKitTest {
         assertFailsWith<IllegalArgumentException> {
             widgetKit { component("a") {}; component("a") {} }
         }
+    }
+
+    /** The Swift renderer depends on these names. */
+    @Test fun snapshotsHaveStableNames() = runTest {
+        val json = kit.snapshots(layout("total", "add")).first()
+        assertContains(
+            json,
+            """"content":{"type":"column","children":[{"type":"text","text":"10","style":"title"},{"type":"button","text":"Add","action":"add"}]}"""
+        )
+        assertContains(json, """"background":{"light":4294967295,"dark":""")
+        assertContains(json, """"version":1""")
     }
 }

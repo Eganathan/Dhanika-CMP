@@ -1,0 +1,31 @@
+package dev.eknath.dhanika.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.eknath.dhanika.data.Ledger
+import dev.eknath.dhanika.data.Preferences
+import dev.eknath.dhanika.data.ThemeChoice
+import dev.eknath.dhanika.state.Answer
+import dev.eknath.dhanika.state.asContent
+import dev.eknath.dhanika.state.stateFor
+import dev.eknath.dhanika.util.Currency
+import kotlinx.coroutines.launch
+
+/** The choices that the whole app depends on. */
+class AppViewModel(private val ledger: Ledger) : ViewModel() {
+    val state = ledger.preferences.asContent().stateFor(viewModelScope)
+
+    fun start(currency: Currency, limitMinor: Long?, onFail: () -> Unit) =
+        change(onFail) { it.copy(currency = currency, monthlyLimitMinor = limitMinor, welcomed = true) }
+
+    fun choose(currency: Currency, onFail: () -> Unit) = change(onFail) { it.copy(currency = currency) }
+    fun choose(theme: ThemeChoice, onFail: () -> Unit) = change(onFail) { it.copy(theme = theme) }
+    fun startAgain(onFail: () -> Unit) = write(onFail) { ledger.startAgain() }
+
+    private fun change(onFail: () -> Unit, change: (Preferences) -> Preferences) = write(onFail) { ledger.change(change) }
+}
+
+/** Runs a save that outlives the composable that asked for it. */
+internal fun ViewModel.write(onFail: () -> Unit, block: suspend () -> Answer<*>) {
+    viewModelScope.launch { if (block() is Answer.Failure) onFail() }
+}

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dhanika</string>
+    <string name="home">Home</string>
+    <string name="transactions">Transactions</string>
+    <string name="budget">Budget</string>
+    <string name="accounts">Accounts</string>
+    <string name="categories">Categories</string>
+    <string name="settings">Settings</string>
+
+    <string name="add">Add</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="undo">Undo</string>
+    <string name="retry_later">That didn't work. Nothing was changed, please try again.</string>
+    <string name="load_failed">Your data could not be opened</string>
+    <string name="load_failed_text">Close Dhanika and open it again. Nothing was deleted.</string>
+
+    <string name="left_to_spend">Left to spend in %1$s</string>
+    <string name="over_limit">Over your limit in %1$s</string>
+    <string name="spent_in">Spent in %1$s</string>
+    <string name="spent_of">%1$s spent of %2$s</string>
+    <string name="per_day">About %1$s a day until the month ends</string>
+    <string name="set_limit">Set a monthly limit</string>
+    <string name="received">Received</string>
+    <string name="spent">Spent</string>
+    <string name="where_it_went">Where it went</string>
+    <string name="recent">Recent</string>
+    <string name="see_all">See all</string>
+    <string name="home_empty">Nothing here yet</string>
+    <string name="home_empty_text">Add what you spent today and this page starts to fill up.</string>
+    <string name="add_first">Add the first one</string>
+
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="search">Search</string>
+    <string name="clear_search">Clear search</string>
+    <string name="all">All</string>
+    <string name="expenses">Expenses</string>
+    <string name="income">Income</string>
+    <string name="month_empty">Nothing in %1$s</string>
+    <string name="month_empty_text">Transactions you add for this month show up here.</string>
+    <string name="no_match">No match</string>
+    <string name="no_match_text">Try another word or another month.</string>
+    <string name="pick_one">Pick a transaction</string>
+    <string name="pick_one_text">Its details open here.</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+
+    <string name="add_transaction">Add transaction</string>
+    <string name="edit_transaction">Edit transaction</string>
+    <string name="expense">Expense</string>
+    <string name="amount">Amount</string>
+    <string name="category">Category</string>
+    <string name="account">Account</string>
+    <string name="date">Date</string>
+    <string name="note">Note (optional)</string>
+    <string name="deleted">Transaction deleted</string>
+    <string name="gone">This transaction is gone</string>
+    <string name="gone_text">It was deleted.</string>
+    <string name="discard">Leave without saving?</string>
+    <string name="discard_text">What you typed will be lost.</string>
+    <string name="leave">Leave</string>
+    <string name="stay">Keep editing</string>
+
+    <string name="need_amount">Enter an amount, like 250 or 99.50</string>
+    <string name="need_more_than_zero">Enter an amount above zero</string>
+    <string name="need_category">Pick a category</string>
+    <string name="need_account">Pick an account</string>
+    <string name="need_name">Enter a name</string>
+
+    <string name="monthly_limit">Monthly limit</string>
+    <string name="no_limit">No limit</string>
+    <string name="limit_help">Leave it empty for no limit.</string>
+    <string name="category_limits">Category limits</string>
+    <string name="left">%1$s left</string>
+    <string name="over_by">Over by %1$s</string>
+    <string name="change">Change</string>
+
+    <string name="total_balance">Total balance</string>
+    <string name="add_account">Add account</string>
+    <string name="edit_account">Edit account</string>
+    <string name="name">Name</string>
+    <string name="opening_balance">Balance before the first transaction</string>
+    <string name="archived">Archived</string>
+    <string name="archive_help">Hidden when you add a transaction. Its history stays.</string>
+
+    <string name="add_category">Add category</string>
+    <string name="edit_category">Edit category</string>
+    <string name="color">Colour</string>
+    <string name="color_number">Colour %1$d</string>
+
+    <string name="currency">Currency</string>
+    <string name="currency_help">Changes the symbol only. Amounts are not converted.</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="your_data">Your data</string>
+    <string name="your_data_text">Everything stays on this device. There is no account and nothing is sent anywhere.</string>
+    <string name="start_again">Delete everything</string>
+    <string name="start_again_title">Delete everything?</string>
+    <string name="start_again_text">All transactions, accounts, categories and limits are deleted. This can't be undone.</string>
+
+    <string name="welcome">Know what is left to spend</string>
+    <string name="welcome_text">Dhanika keeps your expenses on this device. Choose a currency and, if you like, how much you want to spend in a month.</string>
+    <string name="start">Start</string>
+
+    <string-array name="months">
+        <item>January</item><item>February</item><item>March</item><item>April</item><item>May</item><item>June</item>
+        <item>July</item><item>August</item><item>September</item><item>October</item><item>November</item><item>December</item>
+    </string-array>
+    <string-array name="weekdays">
+        <item>Monday</item><item>Tuesday</item><item>Wednesday</item><item>Thursday</item><item>Friday</item><item>Saturday</item><item>Sunday</item>
+    </string-array>
+</resources>

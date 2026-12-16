@@ -1,0 +1,84 @@
+package dev.eknath.dhanika.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import dev.eknath.dhanika.data.Preferences
+import dev.eknath.dhanika.data.ThemeChoice
+import dev.eknath.dhanika.designsystem.AppIcons
+import dev.eknath.dhanika.designsystem.ListRow
+import dev.eknath.dhanika.designsystem.Page
+import dev.eknath.dhanika.designsystem.Panel
+import dev.eknath.dhanika.designsystem.ScreenTitle
+import dev.eknath.dhanika.designsystem.SectionTitle
+import dev.eknath.dhanika.designsystem.Space
+import dev.eknath.dhanika.ui.AppViewModel
+import dev.eknath.dhanika.ui.ConfirmDialog
+import dev.eknath.dhanika.ui.rememberFail
+import dev.eknath.dhanika.util.Currency
+import dhanika.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Unit, onCategories: () -> Unit) {
+    var asksToDelete by rememberSaveable { mutableStateOf(false) }
+    val fail = rememberFail()
+    Page(maxWidth = 640) {
+        ScreenTitle(stringResource(Res.string.settings), back = AppIcons.Back to stringResource(Res.string.back), onBack = { onBack() })
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.l)) {
+            ListRow(stringResource(Res.string.categories), null, onClick = onCategories) { Icon(AppIcons.Next, null) }
+            Panel {
+                SectionTitle(stringResource(Res.string.currency))
+                CurrencyChoice(preferences.currency) { app.choose(it, fail) }
+                Text(stringResource(Res.string.currency_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Panel {
+                SectionTitle(stringResource(Res.string.theme))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                    listOf(ThemeChoice.System to Res.string.theme_system, ThemeChoice.Light to Res.string.theme_light, ThemeChoice.Dark to Res.string.theme_dark).forEach { (value, label) ->
+                        FilterChip(preferences.theme == value, { app.choose(value, fail) }, label = { Text(stringResource(label)) })
+                    }
+                }
+            }
+            Panel {
+                SectionTitle(stringResource(Res.string.your_data))
+                Text(stringResource(Res.string.your_data_text), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton({ asksToDelete = true }) { Text(stringResource(Res.string.start_again), color = MaterialTheme.colorScheme.error) }
+            }
+        }
+    }
+    if (asksToDelete) {
+        ConfirmDialog(
+            stringResource(Res.string.start_again_title), stringResource(Res.string.start_again_text),
+            stringResource(Res.string.start_again), stringResource(Res.string.cancel),
+            onConfirm = { asksToDelete = false; app.startAgain(fail) }, onClose = { asksToDelete = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CurrencyChoice(chosen: Currency, onChoose: (Currency) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        Currency.entries.forEach {
+            val label = if (it.symbol.startsWith(it.name)) it.name else "${it.symbol} ${it.name}"
+            FilterChip(chosen == it, { onChoose(it) }, label = { Text(label) })
+        }
+    }
+}

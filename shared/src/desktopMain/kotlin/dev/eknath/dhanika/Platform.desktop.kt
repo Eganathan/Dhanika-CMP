@@ -1,0 +1,15 @@
+package dev.eknath.dhanika
+
+import androidx.room.Room
+import dev.eknath.dhanika.data.AppDatabase
+import dev.eknath.dhanika.data.DATABASE_FILE
+import org.koin.core.module.Module
+import org.koin.dsl.module
+import java.io.File
+
+internal actual val platformModule: Module = module {
+    single {
+        val folder = File(System.getProperty("dhanika.data") ?: "${System.getProperty("user.home")}/.dhanika").apply { mkdirs() }
+        Room.databaseBuilder<AppDatabase>(File(folder, DATABASE_FILE).absolutePath)
+    }
+}

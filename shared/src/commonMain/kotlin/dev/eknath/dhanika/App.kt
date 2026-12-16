@@ -1,0 +1,48 @@
+package dev.eknath.dhanika
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.eknath.dhanika.data.Preferences
+import dev.eknath.dhanika.data.ThemeChoice
+import dev.eknath.dhanika.designsystem.DhanikaTheme
+import dev.eknath.dhanika.designsystem.MeasureWindow
+import dev.eknath.dhanika.state.ContentState
+import dev.eknath.dhanika.ui.AppViewModel
+import dev.eknath.dhanika.ui.LoadFailed
+import dev.eknath.dhanika.ui.MainScreen
+import dev.eknath.dhanika.ui.welcome.WelcomeScreen
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+fun App() {
+    val model = koinViewModel<AppViewModel>()
+    val state by model.state.collectAsStateWithLifecycle()
+    val preferences = (state as? ContentState.Content<Preferences>)?.data
+    val dark = when (preferences?.theme) {
+        ThemeChoice.Light -> false
+        ThemeChoice.Dark -> true
+        else -> isSystemInDarkTheme()
+    }
+    SystemBars(dark)
+    DhanikaTheme(dark) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            when {
+                state is ContentState.Error -> LoadFailed()
+                preferences == null -> Box(Modifier) // a moment, while the database opens
+                !preferences.welcomed -> WelcomeScreen(onStart = model::start)
+                else -> MeasureWindow { MainScreen(preferences, model) }
+            }
+        }
+    }
+}
+
+/** Makes the system bar icons readable on the theme chosen in the app. */
+@Composable
+internal expect fun SystemBars(dark: Boolean)
