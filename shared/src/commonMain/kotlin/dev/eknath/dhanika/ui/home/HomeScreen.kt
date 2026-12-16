@@ -1,13 +1,13 @@
 package dev.eknath.dhanika.ui.home
 
+import dev.eknath.dhanika.designsystem.bottomRoom
+import dev.eknath.components.RollingNumber
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -17,8 +17,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -80,7 +78,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, 
         })
         AccountFilterChip()
         ContentHost(state) { data ->
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = bottomRoom), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
                 if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.xxl)) {
                         Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(Space.xl)) { MonthFigure(data, onBudget); Spending(data) }
@@ -108,12 +106,10 @@ private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
             stringResource(if (left == null) Res.string.spent_in else if (over) Res.string.over_limit else Res.string.left_to_spend, name),
             style = MaterialTheme.typography.bodyLarge, color = quiet,
         )
-        BasicText(
+        RollingNumber(
             money(if (left == null) month.spentMinor else if (over) -left else left),
             style = MaterialTheme.typography.displayLarge.forMoney()
                 .copy(color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 56.sp),
         )
         val limit = month.limitMinor
         if (limit == null) {

@@ -1,7 +1,16 @@
 package dev.eknath.dhanika.designsystem
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import dev.eknath.components.growing
+import dev.eknath.components.PressButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +18,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,9 +34,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,12 +105,15 @@ fun MoneyText(text: String, modifier: Modifier = Modifier, style: TextStyle = Ma
 @Composable
 fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
     val over = fraction > 1f
-    Box(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant).clearAndSetSemantics {}) {
-        Box(
-            Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).clip(CircleShape)
-                .background(if (over) MaterialTheme.colorScheme.error else color)
-        )
-    }
+    val grown by growing(fraction.coerceIn(0f, 1f))
+    val fill = if (over) MaterialTheme.colorScheme.error else color
+    Box(
+        modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant).drawBehind {
+            val length = size.width * grown.coerceIn(0f, 1f)
+            val left = if (layoutDirection == LayoutDirection.Rtl) size.width - length else 0f
+            drawRoundRect(fill, Offset(left, 0f), Size(length, size.height), CornerRadius(size.height / 2))
+        }.clearAndSetSemantics {},
+    )
 }
 
 /**
@@ -130,7 +142,7 @@ fun ListRow(
             .clip(MaterialTheme.shapes.medium)
             .then(if (selected) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .heightIn(min = 56.dp)
+            .heightIn(min = if (subtitle.isNullOrEmpty()) 56.dp else 72.dp) // the Material heights for one and two lines
             .padding(horizontal = Space.s, vertical = Space.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.m),
@@ -139,7 +151,7 @@ fun ListRow(
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrEmpty()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         trailing()
@@ -155,10 +167,10 @@ fun EmptyMessage(title: String, text: String, modifier: Modifier = Modifier, act
         verticalArrangement = Arrangement.spacedBy(Space.s),
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 360.dp))
+        if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 360.dp))
         if (action != null) {
             Spacer(Modifier.height(Space.s))
-            Button(onAction) { Text(action) }
+            PressButton(action, onAction)
         }
     }
 }
@@ -191,6 +203,27 @@ fun FormField(
         modifier = modifier.fillMaxWidth().onFocusChanged {
             if (it.isFocused) hadFocus = true else if (hadFocus) { hadFocus = false; onLeave() }
         },
+    )
+}
+
+/** A field filled by choosing, not typing. Pressing it anywhere opens the choice; the [icon] button is there for keyboards and screen readers. */
+@Composable
+fun PickField(label: String, value: String, message: String?, icon: ImageVector, iconLabel: String, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+    val presses = remember { MutableInteractionSource() }
+    val open by rememberUpdatedState(onOpen)
+    LaunchedEffect(presses) { presses.interactions.collect { if (it is PressInteraction.Release) open() } }
+    OutlinedTextField(
+        value = value,
+        onValueChange = {},
+        readOnly = true,
+        label = { Text(label) },
+        isError = message != null,
+        supportingText = message?.let { { Text(it) } },
+        trailingIcon = { IconButton(onOpen) { Icon(icon, iconLabel) } },
+        singleLine = true,
+        shape = MaterialTheme.shapes.medium,
+        interactionSource = presses,
+        modifier = modifier.fillMaxWidth(),
     )
 }
 

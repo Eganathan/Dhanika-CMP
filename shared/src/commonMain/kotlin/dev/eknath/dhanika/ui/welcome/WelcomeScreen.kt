@@ -1,17 +1,16 @@
 package dev.eknath.dhanika.ui.welcome
 
+import dev.eknath.components.PressButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,10 +59,10 @@ fun WelcomeScreen(onStart: (Currency, Long?, onFail: () -> Unit) -> Unit) {
                 keyboard = moneyKeyboard,
             )
             if (failed) Text(stringResource(Res.string.retry_later), color = MaterialTheme.colorScheme.error)
-            Button({
+            PressButton(stringResource(Res.string.start), {
                 tried = true
                 if (ready) onStart(currency, parseMoney(limit)?.takeIf { it > 0 }) { failed = true }
-            }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(Res.string.start)) }
+            }, Modifier.fillMaxWidth())
         }
     }
 }

@@ -12,6 +12,7 @@ It runs on Android, iOS and desktop from one Kotlin Multiplatform codebase, on p
 | --- | --- |
 | `androidApp`, `desktopApp`, `iosApp` | Small entry points, and the Android Home Screen widget |
 | `shared` | Data (Room), screens, navigation and the parts the widget is made of |
+| `components` | Buttons, chips, a number pad and more with a look of their own, for any app. It knows nothing about Dhanika or Material |
 | `designsystem` | Colours, type, shared components, and the frame that becomes a bottom bar, a rail or a sidebar |
 | `widgetkit` | A small library for Home Screen widgets described in shared Kotlin. It knows nothing about Dhanika |
 | `widgetkit-editor` | The screen where people drag those parts into their own widget. It knows nothing about Dhanika either |
@@ -26,6 +27,7 @@ You need JDK 17 or newer.
 ```sh
 ./gradlew :desktopApp:run            # desktop
 ./gradlew :androidApp:installDebug   # a connected Android device or emulator
+./gradlew :androidApp:installFast    # the same without debugging, to judge how smooth it is
 ./gradlew :shared:desktopTest        # tests
 ```
 

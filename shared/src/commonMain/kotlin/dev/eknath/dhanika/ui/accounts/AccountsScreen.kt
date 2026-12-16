@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dev.eknath.dhanika.designsystem.bottomRoom
+import dev.eknath.components.SheetWhile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -128,7 +129,7 @@ private fun AccountList(safetyMonths: Int, onSafetyMonths: (Int, () -> Unit) -> 
         ScreenTitle(stringResource(Res.string.accounts))
         ContentHost(state) { data ->
             val (archived, active) = data.accounts.partition { it.account.archived }
-            LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
+            LazyColumn(contentPadding = PaddingValues(bottom = bottomRoom)) {
                 item { WorthFigure(data.worth) }
                 item { SafetyNet(data, safetyMonths, Modifier.padding(top = Space.xl)) { editsGoal = true } }
                 listOf(
@@ -138,7 +139,7 @@ private fun AccountList(safetyMonths: Int, onSafetyMonths: (Int, () -> Unit) -> 
             }
         }
     }
-    if (editsGoal) {
+    SheetWhile(editsGoal) {
         var months by rememberSaveable { mutableStateOf(safetyMonths) }
         EditDialog(stringResource(Res.string.safety_net), onSave = { onSafetyMonths(months, fail); editsGoal = false }, onClose = { editsGoal = false }) {
             Choices(stringResource(Res.string.safety_months), listOf(3, 6, 9, 12).map { it to "$it" }, months) { months = it }
@@ -154,7 +155,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(title: String
         }
     }
     items(accounts, key = { it.account.id }) {
-        ListRow(it.account.name, describe(it.account), selected = it.account.id == selected, onClick = { onOpen(it.account.id) }) { Balance(it.balanceMinor) }
+        ListRow(it.account.name, describe(it.account), Modifier.animateItem(), selected = it.account.id == selected, onClick = { onOpen(it.account.id) }) { Balance(it.balanceMinor) }
     }
 }
 

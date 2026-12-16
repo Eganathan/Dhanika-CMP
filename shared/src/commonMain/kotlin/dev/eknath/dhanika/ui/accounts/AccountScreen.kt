@@ -1,5 +1,9 @@
 package dev.eknath.dhanika.ui.accounts
 
+import androidx.compose.foundation.layout.Box
+import dev.eknath.components.SheetWhile
+import dev.eknath.components.PressLook
+import dev.eknath.components.PressButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,9 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -103,12 +105,12 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
                             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Balance(balance.balanceMinor, MaterialTheme.typography.displayMedium)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                            if (account.canSpend) FilledTonalButton({ actions.onAdd(id) }) { Text(stringResource(Res.string.add_transaction)) }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                            if (account.canSpend) PressButton(stringResource(Res.string.add_transaction), { actions.onAdd(id) })
                             if (account.type.group != AccountGroup.Everyday) {
-                                FilledTonalButton({ actions.onMoveTo(id) }) { Text(stringResource(if (owed) Res.string.pay_back else Res.string.add_money)) }
+                                PressButton(stringResource(if (owed) Res.string.pay_back else Res.string.add_money), { actions.onMoveTo(id) }, look = if (account.canSpend) PressLook.Soft else PressLook.Solid)
                             }
-                            OutlinedButton({ corrects = true }) { Text(stringResource(if (isInvestment) Res.string.update_value else Res.string.correct_balance)) }
+                            PressButton(stringResource(if (isInvestment) Res.string.update_value else Res.string.correct_balance), { corrects = true }, look = PressLook.Soft)
                         }
                         when (account.type) {
                             AccountType.Investment -> InvestmentTerms(balance)
@@ -120,10 +122,10 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
                 }
                 item { SectionTitle(stringResource(Res.string.transactions), Modifier.padding(top = Space.xl)) }
                 if (data.rows.isEmpty()) item { EmptyMessage(stringResource(Res.string.account_empty), "") }
-                items(data.rows, key = { it.entry.id }) { EntryLine(it, showDay = true, inAccount = id) { actions.onEntry(it.entry.id) } }
+                items(data.rows, key = { it.entry.id }) { Box(Modifier.animateItem()) { EntryLine(it, showDay = true, inAccount = id) { actions.onEntry(it.entry.id) } } }
             }
         }
-        if (corrects) {
+        SheetWhile(corrects) {
             CorrectDialog(balance, onSave = { model.correct(balance, it, fail) }, onClose = { corrects = false })
         }
     }

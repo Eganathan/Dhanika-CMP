@@ -1,5 +1,8 @@
 package dev.eknath.dhanika.ui.budget
 
+import dev.eknath.dhanika.designsystem.bottomRoom
+import dev.eknath.components.SheetFor
+import dev.eknath.components.PressButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -101,7 +103,7 @@ fun BudgetScreen() {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.xxl)) {
                 if (wide) Box(Modifier.weight(1f).padding(top = Space.xl)) { MonthRing(data) { editing = TOTAL } }
                 LazyVerticalGrid(
-                    GridCells.Adaptive(150.dp), Modifier.weight(1.2f), contentPadding = PaddingValues(bottom = 96.dp),
+                    GridCells.Adaptive(150.dp), Modifier.weight(1.2f), contentPadding = PaddingValues(bottom = bottomRoom),
                     verticalArrangement = Arrangement.spacedBy(Space.m), horizontalArrangement = Arrangement.spacedBy(Space.m),
                 ) {
                     if (!wide) item(span = full) { MonthRing(data) { editing = TOTAL } }
@@ -119,7 +121,7 @@ fun BudgetScreen() {
                     }
                 }
             }
-            editing?.let { id ->
+            SheetFor(editing) { id ->
                 val category = data.categories.find { it.id == id }
                 LimitDialog(
                     title = category?.name ?: stringResource(Res.string.monthly_limit),
@@ -157,7 +159,7 @@ private fun MonthRing(data: BudgetData, onChange: () -> Unit) {
         val limit = month.limitMinor
         if (limit == null) {
             Text(stringResource(Res.string.limit_hint), style = MaterialTheme.typography.bodyMedium, color = quiet, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 320.dp))
-            FilledTonalButton(onChange) { Text(stringResource(Res.string.set_limit)) }
+            PressButton(stringResource(Res.string.set_limit), onChange)
         } else {
             Text(stringResource(Res.string.spent_of, money(month.spentMinor), money(limit)), style = MaterialTheme.typography.titleMedium)
             val days = month.daysLeft(data.day)

@@ -1,5 +1,9 @@
 package dev.eknath.dhanika.designsystem
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.getValue
+import dev.eknath.components.growing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +42,7 @@ class Slice(val fraction: Float, val color: Color)
 @Composable
 fun Ring(slices: List<Slice>, modifier: Modifier = Modifier, width: Dp = 18.dp, center: @Composable BoxScope.() -> Unit) {
     val track = MaterialTheme.colorScheme.outlineVariant
+    val grown by growing(1f)
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
             val line = width.toPx()
@@ -50,7 +54,7 @@ fun Ring(slices: List<Slice>, modifier: Modifier = Modifier, width: Dp = 18.dp, 
             val gap = if (slices.size > 1) 1.5f else 0f
             var from = -90f
             slices.forEach {
-                val sweep = it.fraction * scale * 360f
+                val sweep = it.fraction * scale * 360f * grown.coerceIn(0f, 1f)
                 if (sweep > gap) drawArc(it.color, from, sweep - gap, false, corner, area, style = Stroke(line, cap = StrokeCap.Butt))
                 from += sweep
             }
@@ -67,18 +71,19 @@ fun Bars(bars: List<Bar>, modifier: Modifier = Modifier) {
     val most = bars.maxOfOrNull { it.value }?.takeIf { it > 0 } ?: 1f
     Row(modifier.fillMaxWidth().height(160.dp), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
         bars.forEach { bar ->
+            val grown by growing(bar.value / most)
             Column(
                 Modifier.weight(1f).fillMaxHeight().clip(MaterialTheme.shapes.extraSmall).clickable(onClick = bar.onClick)
                     .semantics { contentDescription = bar.spoken },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                    Box(
-                        Modifier.fillMaxWidth().padding(horizontal = 2.dp).fillMaxHeight((bar.value / most).coerceAtLeast(0.015f))
-                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                            .background(if (bar.value > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
-                    )
-                }
+                val fill = if (bar.value > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = 2.dp).drawBehind {
+                        val height = size.height * grown.coerceIn(0.015f, 1f)
+                        drawRoundRect(fill, Offset(0f, size.height - height), Size(size.width, height), CornerRadius(minOf(6.dp.toPx(), height / 2)))
+                    },
+                )
                 Text(bar.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = Space.xs).clearAndSetSemantics {})
             }
         }

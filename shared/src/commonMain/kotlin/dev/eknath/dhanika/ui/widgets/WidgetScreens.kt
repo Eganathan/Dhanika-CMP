@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.widgets
 
+import dev.eknath.components.PressLook
+import dev.eknath.components.PressButton
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -93,7 +94,7 @@ fun WidgetsScreen(onBack: () -> Unit, onEdit: (Long) -> Unit) {
                         WidgetPreview(kit, design.layout, isDark(), Modifier.widthIn(max = 380.dp).fillMaxWidth()
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(kit.tokens.cornerRadius.dp)))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.Center) {
-                            if (host?.canAdd == true) FilledTonalButton({ host.add(design.id) }) { Text(stringResource(Res.string.add_to_home)) }
+                            if (host?.canAdd == true) PressButton(stringResource(Res.string.add_to_home), { host.add(design.id) }, look = PressLook.Soft)
                             TextButton({ onEdit(design.id) }) { Text(stringResource(Res.string.edit)) }
                             if (design.id != 0L) IconButton({ model.delete(design.id, fail) }) { Icon(AppIcons.Delete, stringResource(Res.string.delete)) }
                         }

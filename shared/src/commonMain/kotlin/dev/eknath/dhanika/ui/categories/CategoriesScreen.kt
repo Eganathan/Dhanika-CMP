@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.categories
 
+import dev.eknath.components.InkChip
+import dev.eknath.components.SheetFor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,11 +81,11 @@ fun CategoriesScreen(onBack: () -> Unit) {
                 listOf(EntryKind.Expense to Res.string.expenses, EntryKind.Income to Res.string.income).forEach { (kind, title) ->
                     item { SectionTitle(stringResource(title), Modifier.padding(top = Space.m)) }
                     items(categories.filter { it.kind == kind }, key = { it.id }) {
-                        ListRow(it.name, if (it.archived) stringResource(Res.string.archived) else null, dot = dotColor(it.color), onClick = { editing = it.id })
+                        ListRow(it.name, if (it.archived) stringResource(Res.string.archived) else null, Modifier.animateItem(), dot = dotColor(it.color), onClick = { editing = it.id })
                     }
                 }
             }
-            editing?.let { id ->
+            SheetFor(editing) { id ->
                 CategoryDialog(categories.find { it.id == id }, onSave = { model.save(it, fail) }, onClose = { editing = null })
             }
         }
@@ -110,7 +111,7 @@ private fun CategoryDialog(category: Category?, onSave: (Category) -> Unit, onCl
         if (category == null) { // the kind of a used category can't change, its transactions depend on it
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 listOf(EntryKind.Expense to Res.string.expense, EntryKind.Income to Res.string.income).forEach { (value, label) ->
-                    FilterChip(kind == value, { kind = value }, label = { Text(stringResource(label)) })
+                    InkChip(kind == value, stringResource(label), { kind = value })
                 }
             }
         }

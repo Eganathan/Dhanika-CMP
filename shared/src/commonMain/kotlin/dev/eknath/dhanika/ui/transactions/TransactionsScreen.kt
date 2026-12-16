@@ -1,5 +1,17 @@
 package dev.eknath.dhanika.ui.transactions
 
+import dev.eknath.dhanika.designsystem.bottomRoom
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.fillMaxSize
+import dev.eknath.dhanika.designsystem.forMoney
+import dev.eknath.components.RollingNumber
+import dev.eknath.components.SlidePicker
+import dev.eknath.components.InkChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,23 +35,18 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.eknath.dhanika.data.EntryKind
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.Bar
 import dev.eknath.dhanika.designsystem.Bars
 import dev.eknath.dhanika.designsystem.Panel
-import dev.eknath.dhanika.ui.AccountFilterChip
 import dev.eknath.dhanika.ui.Figure
 import dev.eknath.dhanika.ui.SpentRow
 import dev.eknath.dhanika.util.Period
@@ -106,17 +112,15 @@ private fun PeriodPane(selected: Long, onOpen: (Long) -> Unit) {
             IconButton({ model.show(period.later()) }) { Icon(AppIcons.Next, stringResource(Res.string.later)) }
         })
         PeriodChips(period, now, model::show)
-        AccountFilterChip()
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = Space.s)) {
-            listOf(Res.string.list, Res.string.summary).forEachIndexed { i, label ->
-                SegmentedButton(showsTotals == (i == 1), { showsTotals = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label)) }
-            }
-        }
+        SlidePicker(listOf(false to stringResource(Res.string.list), true to stringResource(Res.string.summary)), showsTotals, { showsTotals = it }, Modifier.padding(vertical = Space.s))
         ContentHost(state) { data ->
-            if (showsTotals) {
+            AnimatedContent(showsTotals, Modifier.fillMaxSize(), transitionSpec = {
+                val way = if (targetState) 1 else -1
+                (slideInHorizontally { it / 4 * way } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 * way } + fadeOut())
+            }) { totals -> if (totals) {
                 TotalsPane(data.totals, period, now, name, model::show)
             } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
+                LazyColumn(contentPadding = PaddingValues(bottom = bottomRoom)) {
                     item(key = "filters") { Filters(search, model::search, kind, model::show) }
                     if (data.list.groups.isEmpty()) item(key = "empty") {
                         if (data.list.filtered) EmptyMessage(stringResource(Res.string.no_match), stringResource(Res.string.no_match_text))
@@ -124,18 +128,18 @@ private fun PeriodPane(selected: Long, onOpen: (Long) -> Unit) {
                     }
                     data.list.groups.forEach { group ->
                         item(key = "day-${group.day}", contentType = "day") {
-                            SectionTitle(dayName(group.day), Modifier.padding(top = Space.m)) {
+                            SectionTitle(dayName(group.day), Modifier.animateItem().padding(top = Space.m)) {
                                 if (group.spentMinor > 0) {
                                     MoneyText(money(group.spentMinor), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
                         items(group.rows, key = { it.entry.id }, contentType = { "entry" }) { row ->
-                            EntryLine(row, showDay = false, selected = row.entry.id == selected, inAccount = data.account) { onOpen(row.entry.id) }
+                            Box(Modifier.animateItem()) { EntryLine(row, showDay = false, selected = row.entry.id == selected, inAccount = data.account) { onOpen(row.entry.id) } }
                         }
                     }
                 }
-            }
+            } }
         }
     }
 }
@@ -155,7 +159,7 @@ private fun Filters(search: String, onSearch: (String) -> Unit, kind: EntryKind?
         )
         Row(Modifier.padding(top = Space.s).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             listOf(null to Res.string.all, EntryKind.Expense to Res.string.expenses, EntryKind.Income to Res.string.income, EntryKind.Transfer to Res.string.transfers).forEach { (value, label) ->
-                FilterChip(kind == value, { onKind(value) }, label = { Text(stringResource(label)) })
+                InkChip(kind == value, stringResource(label), { onKind(value) })
             }
         }
     }
@@ -168,10 +172,10 @@ private fun TotalsPane(totals: Totals, period: Period, now: YearMonth, name: Str
         return
     }
     val months = stringArrayResource(Res.array.months)
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(top = Space.s, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(top = Space.s, bottom = bottomRoom), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
         Column {
             Text(stringResource(Res.string.spent), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            MoneyText(money(totals.spentMinor), style = MaterialTheme.typography.displayMedium)
+            RollingNumber(money(totals.spentMinor), MaterialTheme.typography.displayMedium.forMoney().copy(color = MaterialTheme.colorScheme.onBackground))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
             Figure(stringResource(Res.string.received), money(totals.receivedMinor), MaterialTheme.colorScheme.tertiary)
