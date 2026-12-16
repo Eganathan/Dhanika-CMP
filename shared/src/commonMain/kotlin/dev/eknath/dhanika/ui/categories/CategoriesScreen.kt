@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.categories
 
+import dev.eknath.dhanika.ui.vector
 import dev.eknath.state.compose.submit
 import dev.eknath.components.SheetFor
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,7 +54,7 @@ fun CategoriesScreen(onBack: () -> Unit) {
                 listOf(EntryKind.Expense to Res.string.expenses, EntryKind.Income to Res.string.income).forEach { (kind, title) ->
                     item { SectionTitle(stringResource(title), Modifier.padding(top = Space.m)) }
                     items(categories.filter { it.kind == kind }, key = { it.id }) {
-                        ListRow(it.name, if (it.archived) stringResource(Res.string.archived) else null, Modifier.animateItem(), dot = dotColor(it.color), onClick = { editing = it.id })
+                        ListRow(it.name, if (it.archived) stringResource(Res.string.archived) else null, Modifier.animateItem(), dot = dotColor(it.color), icon = it.icon.vector, onClick = { editing = it.id })
                     }
                 }
             }

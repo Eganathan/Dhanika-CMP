@@ -1,5 +1,8 @@
 package dev.eknath.dhanika.ui
 
+import dev.eknath.dhanika.designsystem.IconDisc
+import dev.eknath.dhanika.data.CategoryIcon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavBackStackEntry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.DisposableEffect
@@ -154,12 +157,13 @@ fun EntryLine(row: EntryRow, showDay: Boolean, selected: Boolean = false, inAcco
         title = entry.note.ifEmpty { what },
         subtitle = if (entry.note.isEmpty() || transfer) place else "$what, $place",
         dot = row.categoryColor?.let(::dotColor) ?: MaterialTheme.colorScheme.outline,
+        icon = iconOf(entry.kind, row.categoryIcon),
         selected = selected,
         onClick = onClick,
         trailing = {
             MoneyText(
                 (if (arrives) "+" else "") + money(entry.amountMinor),
-                color = if (arrives) MaterialTheme.colorScheme.tertiary else if (transfer) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                color = if (transfer && arrives) MaterialTheme.colorScheme.tertiary else entry.kind.color ?: MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
     )
@@ -203,13 +207,13 @@ fun SwitchRow(title: String, text: String, on: Boolean, onChange: (Boolean) -> U
 @Composable
 fun <T> Choices(
     title: String, options: List<Pair<T, String>>, chosen: T?, message: String? = null, color: (T) -> Color? = { null },
-    modifier: Modifier = Modifier, addLabel: String = "", onAdd: (() -> Unit)? = null, onChoose: (T) -> Unit,
+    modifier: Modifier = Modifier, addLabel: String = "", onAdd: (() -> Unit)? = null, icon: (T) -> ImageVector? = { null }, onChoose: (T) -> Unit,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
             options.forEach { (value, name) ->
-                InkChip(chosen == value, name, { onChoose(value) }, color = color(value))
+                InkChip(chosen == value, name, { onChoose(value) }, color = color(value), icon = icon(value))
             }
             if (onAdd != null) InkChip(false, stringResource(Res.string.add_new), onAdd, Modifier.semantics { contentDescription = addLabel }, trailing = AppIcons.Add, role = Role.Button)
         }
@@ -257,7 +261,7 @@ fun rememberDelete(): (Entry, onDone: () -> Unit) -> Unit {
     }
 }
 
-/** An [EntryLine] in a list, that can be pushed away to delete it. Not while it is [selected], because its form is open beside the list. */
+/** An [EntryLine] in a list, that can be pushed away to delete it. Not while it is [selected], because it is open beside the list. */
 @Composable
 fun EntryItem(row: EntryRow, showDay: Boolean, modifier: Modifier = Modifier, selected: Boolean = false, inAccount: Long? = null, onClick: () -> Unit) {
     val delete = rememberDelete()
@@ -294,12 +298,17 @@ fun Figure(label: String, text: String, color: Color = Color.Unspecified) {
     }
 }
 
+/** "27%", and "<1%" for something that would round to nothing. */
+fun shareOf(minor: Long, allMinor: Long): String = if (allMinor <= 0) "" else (minor * 100 + allMinor / 2).div(allMinor).let { if (it == 0L) "<1%" else "$it%" }
+
 /** A category and its share of everything spent. */
 @Composable
-fun SpentRow(name: String, minor: Long, color: Long, allMinor: Long) {
+fun SpentRow(name: String, minor: Long, color: Long, allMinor: Long, icon: CategoryIcon?, percent: Boolean = false) {
     Column(Modifier.padding(vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            IconDisc(icon.vector, dotColor(color), size = 28.dp)
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            if (percent) Text(shareOf(minor, allMinor), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             MoneyText(money(minor), style = MaterialTheme.typography.titleSmall)
         }
         Meter(minor.toFloat() / allMinor, color = dotColor(color))

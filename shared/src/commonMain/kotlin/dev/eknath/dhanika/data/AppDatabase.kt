@@ -13,8 +13,8 @@ import kotlinx.datetime.LocalDate
 
 @Database(
     entities = [Category::class, Account::class, Entry::class, Repeat::class, Preferences::class, SavedDesign::class, WidgetPlace::class],
-    version = 5,
-    autoMigrations = [AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5)], // these only add tables and columns
+    version = 7,
+    autoMigrations = [AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7)], // these only add tables and columns
 )
 @ColumnTypeConverters(DayConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -45,13 +45,13 @@ internal fun RoomDatabase.Builder<AppDatabase>.open(): AppDatabase = this
 
 /** An entry needs a category and an account, so a new database has some. */
 internal val defaultCategories = listOf(
-    Category(1, "Food", EntryKind.Expense, 0xFFD9772B),
-    Category(2, "Travel", EntryKind.Expense, 0xFF3C7EBB),
-    Category(3, "Bills", EntryKind.Expense, 0xFF8A63B8),
-    Category(4, "Shopping", EntryKind.Expense, 0xFFC24E77),
-    Category(5, "Other", EntryKind.Expense, 0xFF8C8577),
-    Category(6, "Salary", EntryKind.Income, 0xFF3B8A55),
-    Category(7, "Other income", EntryKind.Income, 0xFF6FA287),
+    Category(1, "Food", EntryKind.Expense, 0xFFD9772B, icon = CategoryIcon.Food),
+    Category(2, "Travel", EntryKind.Expense, 0xFF3C7EBB, icon = CategoryIcon.Travel),
+    Category(3, "Bills", EntryKind.Expense, 0xFF8A63B8, icon = CategoryIcon.Bills),
+    Category(4, "Shopping", EntryKind.Expense, 0xFFC24E77, icon = CategoryIcon.Shopping),
+    Category(5, "Other", EntryKind.Expense, 0xFF8C8577, icon = CategoryIcon.Tag),
+    Category(6, "Salary", EntryKind.Income, 0xFF3B8A55, icon = CategoryIcon.Pay),
+    Category(7, "Other income", EntryKind.Income, 0xFF6FA287, icon = CategoryIcon.Star),
 )
 internal val defaultAccount = Account(1, "Cash")
 
@@ -59,7 +59,8 @@ internal val defaultAccount = Account(1, "Cash")
 private object FirstRows : RoomDatabase.Callback() {
     override suspend fun onOpen(connection: SQLiteConnection) {
         defaultCategories.forEach {
-            connection.executeSQL("INSERT OR IGNORE INTO categories (id, name, kind, color, archived) VALUES (${it.id}, '${it.name}', '${it.kind}', ${it.color}, 0)")
+            connection.executeSQL("INSERT OR IGNORE INTO categories (id, name, kind, color, archived, icon) VALUES (${it.id}, '${it.name}', '${it.kind}', ${it.color}, 0, '${it.icon}')")
+            connection.executeSQL("UPDATE categories SET icon = '${it.icon}' WHERE id = ${it.id} AND name = '${it.name}' AND icon IS NULL") // from before there were icons
         }
         connection.executeSQL("INSERT OR IGNORE INTO accounts (id, name, type, purpose, openingMinor, adjustMinor, inSafetyNet, archived) VALUES (1, '${defaultAccount.name}', 'Cash', '', 0, 0, 0, 0)")
     }

@@ -1,5 +1,8 @@
 package dev.eknath.dhanika.ui
 
+import dev.eknath.dhanika.ui.transactions.TransactionsActions
+import dev.eknath.dhanika.ui.analysis.AnalysisScreen
+import dev.eknath.dhanika.ui.entry.EntryDetail
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.navigation.NavBackStackEntry
@@ -17,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -77,10 +79,14 @@ import org.jetbrains.compose.resources.stringResource
 @Serializable data class WidgetEditorRoute(val id: Long)
 
 @Serializable data class AccountRoute(val id: Long)
+@Serializable data class EntryDetailRoute(val id: Long)
 
-/** The forms. An id of 0 is a new one. With [to], a new transaction starts as a transfer to that account; otherwise as [kind], an EntryKind, in [account]. */
+/** [period] is a [dev.eknath.dhanika.util.Period] as text. */
+@Serializable data class AnalysisRoute(val period: String)
+
+/** The forms. An id of 0 is a new one. With [to], a new transaction starts as a transfer to that account; otherwise as [kind], an EntryKind, in [account], or as a [copy] of another one. */
 @Serializable data class AccountFormRoute(val id: Long = 0)
-@Serializable data class EntryRoute(val id: Long = 0, val to: Long = 0, val kind: String = EntryKind.Expense.name, val account: Long = 0)
+@Serializable data class EntryRoute(val id: Long = 0, val to: Long = 0, val kind: String = EntryKind.Expense.name, val account: Long = 0, val copy: Long = 0)
 
 val LocalCurrency = staticCompositionLocalOf { Currency.INR }
 val LocalMessages = staticCompositionLocalOf<Messages> { error("No messages outside MainScreen") }
@@ -138,10 +144,14 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
     val actions = remember(nav) {
         AccountActions(
             onForm = { nav.navigate(AccountFormRoute(it)) },
-            onEntry = { nav.navigate(EntryRoute(it)) },
+            onEntry = { nav.navigate(EntryDetailRoute(it)) },
             onMoveTo = { nav.navigate(EntryRoute(to = it)) },
             onAdd = { nav.navigate(EntryRoute(account = it)) },
         )
+    }
+
+    val list = remember(nav) {
+        TransactionsActions(onAdd = { nav.navigate(EntryRoute()) }, onCopy = { nav.navigate(EntryRoute(copy = it)) }, onAnalyse = { nav.navigate(AnalysisRoute(it.toString())) })
     }
 
     @Composable
@@ -176,20 +186,27 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 predictivePopEnterTransition = { motion.enterUnderFinger(this, it) }, predictivePopExitTransition = { motion.exitUnderFinger(this, it) },
             ) {
                 page<HomeRoute> {
+                    val fail = rememberFail()
                     HomeScreen(
+                        onEndDemo = { app.startAgain(fail) }.takeIf { preferences.demo },
                         onAdd = { nav.navigate(EntryRoute()) },
-                        onOpen = { nav.navigate(EntryRoute(it)) },
+                        onOpen = { nav.navigate(EntryDetailRoute(it)) },
                         onSeeAll = { nav.openPlace(TransactionsRoute) },
                         onBudget = { nav.openPlace(BudgetRoute) },
                         onSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     )
                 }
-                page<TransactionsRoute> { TransactionsScreen(onAdd = { nav.navigate(EntryRoute()) }, onOpen = { nav.navigate(EntryRoute(it)) }) }
+                page<TransactionsRoute> { TransactionsScreen(list, onOpen = { nav.navigate(EntryDetailRoute(it)) }) }
                 page<BudgetRoute> { BudgetScreen() }
                 page<AccountsRoute> {
                     AccountsScreen(preferences.safetyMonths, app::coverMonths, actions, onOpen = { nav.navigate(AccountRoute(it)) })
                 }
                 page<AccountRoute> { AccountScreen(it.toRoute<AccountRoute>().id, actions, onClose = { nav.navigateUp() }) }
+                page<AnalysisRoute> { AnalysisScreen(it.toRoute<AnalysisRoute>().period, onOpen = { id -> nav.navigate(EntryDetailRoute(id)) }, onBack = { nav.navigateUp() }) }
+                page<EntryDetailRoute> { entry ->
+                    val id = entry.toRoute<EntryDetailRoute>().id
+                    EntryDetail(id, onEdit = { nav.navigate(EntryRoute(id)) }, onCopy = { nav.navigate(EntryRoute(copy = id)) }, onClose = { nav.navigateUp() })
+                }
                 composable<AccountFormRoute> { InkReveal(touch) { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) } }
                 page<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
                 page<SettingsRoute> {

@@ -9,13 +9,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 
 private const val ROWS = """
-    SELECT e.*, c.name AS categoryName, c.color AS categoryColor, a.name AS accountName, t.name AS toAccountName
+    SELECT e.*, c.name AS categoryName, c.color AS categoryColor, c.icon AS categoryIcon, a.name AS accountName, t.name AS toAccountName
     FROM entries e JOIN accounts a ON a.id = e.accountId
     LEFT JOIN categories c ON c.id = e.categoryId LEFT JOIN accounts t ON t.id = e.toAccountId
 """
 
 private const val REPEATS = """
-    SELECT r.*, c.name AS categoryName, c.color AS categoryColor, a.name AS accountName, t.name AS toAccountName
+    SELECT r.*, c.name AS categoryName, c.color AS categoryColor, c.icon AS categoryIcon, a.name AS accountName, t.name AS toAccountName
     FROM repeats r JOIN accounts a ON a.id = r.accountId
     LEFT JOIN categories c ON c.id = r.categoryId LEFT JOIN accounts t ON t.id = r.toAccountId ORDER BY r.nextDay, r.id
 """
@@ -40,7 +40,7 @@ interface LedgerDao {
     /** Every active expense category, and archived ones that were used. */
     @Query(
         """
-        SELECT c.id, c.name, c.color, c.limitMinor, COALESCE(SUM(e.amountMinor), 0) AS spentMinor
+        SELECT c.id, c.name, c.color, c.icon, c.limitMinor, COALESCE(SUM(e.amountMinor), 0) AS spentMinor
         FROM categories c LEFT JOIN entries e ON e.categoryId = c.id AND e.day BETWEEN :from AND :to AND (:account IS NULL OR e.accountId = :account)
         WHERE c.kind = 'Expense' GROUP BY c.id HAVING c.archived = 0 OR spentMinor > 0
         ORDER BY spentMinor DESC, c.name
@@ -66,6 +66,17 @@ interface LedgerDao {
 
     @Query("SELECT * FROM preferences WHERE id = 1")
     fun preferences(): Flow<Preferences?>
+
+    @Query("$ROWS WHERE e.id = :id") fun row(id: Long): Flow<EntryRow?>
+
+    /** The newest of each transaction that was recorded at least three times since [since], the most frequent first. */
+    @Query(
+        """
+        $ROWS JOIN (SELECT MAX(id) AS newest, COUNT(*) AS times FROM entries WHERE kind != 'Transfer' AND day >= :since
+        GROUP BY kind, amountMinor, categoryId, accountId, note HAVING COUNT(*) >= 3) o ON o.newest = e.id ORDER BY o.times DESC, e.id DESC LIMIT 5
+        """
+    )
+    suspend fun often(since: LocalDate): List<EntryRow>
 
     /** False only while nothing was ever recorded. */
     @Query("SELECT EXISTS(SELECT 1 FROM entries)") fun hasEntries(): Flow<Boolean>
@@ -134,6 +145,13 @@ interface LedgerDao {
         clear()
         saveCategories(backup.categories); saveAccounts(backup.accounts); saveEntries(backup.entries); saveRepeats(backup.repeats)
         save(backup.preferences); saveDesigns(backup.designs)
+    }
+
+    /** Only into an empty app, so that made-up money never takes the place of real money. */
+    @Transaction
+    suspend fun fillWith(demo: Backup) {
+        check(allEntries().isEmpty()) { "There are entries already" }
+        replaceWith(demo)
     }
 
     /** Adds what a table of transactions holds. [make] gets the ids of the names, and what is new is added first. */

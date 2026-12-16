@@ -1,5 +1,8 @@
 package dev.eknath.dhanika.ui.budget
 
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.material3.Icon
+import dev.eknath.dhanika.ui.vector
 import dev.eknath.state.compose.submit
 import dev.eknath.dhanika.ui.LimitForm
 import dev.eknath.dhanika.ui.LimitSheet
@@ -46,7 +49,6 @@ import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.MonthSummary
 import dev.eknath.dhanika.designsystem.ListRow
 import dev.eknath.dhanika.designsystem.LocalWindowWidth
-import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.Ring
 import dev.eknath.dhanika.designsystem.ScreenTitle
@@ -113,7 +115,7 @@ fun BudgetScreen() {
                     if (free.isNotEmpty()) {
                         item(span = full) { SectionTitle(stringResource(Res.string.without_limit), Modifier.padding(top = Space.m)) }
                         items(free, key = { it.id }, span = { full() }) {
-                            ListRow(it.name, money(it.spentMinor), dot = dotColor(it.color), onClick = { editing = it.id }) {
+                            ListRow(it.name, money(it.spentMinor), dot = dotColor(it.color), icon = it.icon.vector, onClick = { editing = it.id }) {
                                 Text(stringResource(Res.string.set_a_limit), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             }
                         }
@@ -177,25 +179,30 @@ private fun MonthRing(data: BudgetData, onChange: () -> Unit) {
     }
 }
 
+/** Every text has one line, shrinking if it must, so all cards are the same size. */
 @Composable
 private fun LimitCard(item: CategorySpend, onClick: () -> Unit) {
     val limit = item.limitMinor ?: return
-    val used = item.spentMinor.toFloat() / limit
+    val used = item.spentMinor.toFloat() / limit.coerceAtLeast(1)
     val over = item.spentMinor > limit
-    val color = if (over) MaterialTheme.colorScheme.error else dotColor(item.color)
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
-        Column(Modifier.clickable(onClick = onClick).padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-                Ring(listOf(Slice(used.coerceAtMost(1f), color)), Modifier.size(52.dp), width = 6.dp) {
-                    Text("${(used * 100).toInt().coerceAtMost(999)}%", style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                }
-                Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val colors = MaterialTheme.colorScheme
+    val color = if (over) colors.error else dotColor(item.color)
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = colors.surfaceContainer, contentColor = colors.onSurface) {
+        Column(Modifier.clickable(onClick = onClick).padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = Space.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Ring(listOf(Slice(used.coerceAtMost(1f), color)), Modifier.size(52.dp), width = 6.dp) { Icon(item.icon.vector, null, Modifier.size(22.dp), tint = dotColor(item.color)) }
+                Text("${(used * 100).toInt().coerceAtMost(999)}%", style = MaterialTheme.typography.titleMedium.forMoney(), color = if (over) colors.error else colors.onSurfaceVariant, maxLines = 1)
             }
-            MoneyText(
+            Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            OneLine(
                 if (over) stringResource(Res.string.over_by, money(item.spentMinor - limit)) else stringResource(Res.string.left, money(limit - item.spentMinor)),
-                color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                MaterialTheme.typography.titleMedium.forMoney().copy(color = if (over) colors.error else colors.onSurface),
             )
-            Text(stringResource(Res.string.spent_of, money(item.spentMinor), money(limit)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OneLine(stringResource(Res.string.spent_of, money(item.spentMinor), money(limit)), MaterialTheme.typography.bodySmall.copy(color = colors.onSurfaceVariant))
         }
     }
 }
+
+/** Keeps the height of [style], also when the text has to shrink to fit. */
+@Composable
+private fun OneLine(text: String, style: TextStyle) = BasicText(text, style = style, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize))

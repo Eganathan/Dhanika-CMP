@@ -47,6 +47,7 @@ class Ledger(private val dao: LedgerDao) {
     val repeats: Flow<List<RepeatRow>> = dao.repeats()
 
     fun entries(period: Period) = dao.entries(period.firstDay, period.lastDay)
+    fun row(id: Long): Flow<EntryRow?> = dao.row(id)
     val hasEntries: Flow<Boolean> = dao.hasEntries()
     fun entriesOf(account: Long) = dao.entriesOf(account)
 
@@ -68,6 +69,7 @@ class Ledger(private val dao: LedgerDao) {
         else dao.total(EntryKind.Expense, now.minus(months, DateTimeUnit.MONTH).firstDay, now.minusMonth().lastDay, null).map { it / months }
     }
 
+    suspend fun often(since: LocalDate): List<EntryRow> = dao.often(since)
     suspend fun entry(id: Long): Entry? = dao.entry(id)
 
     suspend fun save(entry: Entry): Answer<*> = answerOf { dao.save(entry) }
@@ -85,6 +87,9 @@ class Ledger(private val dao: LedgerDao) {
 
     /** Replaces everything. [backup] was read and checked by [Backup.read]. */
     suspend fun restore(backup: Backup): Answer<*> = answerOf { dao.replaceWith(backup) }
+
+    /** Fills an app that has no entries with a made-up year. */
+    suspend fun showDemo(currency: Currency): Answer<*> = answerOf { dao.fillWith(demo(currency)) }
 
     suspend fun table(): String = dao.all().toTable()
     suspend fun look(table: String): Import = readTable(table, dao.all())

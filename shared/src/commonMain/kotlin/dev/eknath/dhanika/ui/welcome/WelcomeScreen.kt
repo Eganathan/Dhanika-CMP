@@ -76,18 +76,20 @@ fun WelcomeScreen(app: AppViewModel) {
     val state by form.state.collectAsStateWithLifecycle()
     var atAccounts by rememberSaveable { mutableStateOf(false) }
     val calm = LocalCalm.current
+    val accounts by app.balances.collectAsStateWithLifecycle()
+    val untouched = accounts.size < 2 // accounts that were added already would be lost
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = atAccounts) { atAccounts = false }
     CompositionLocalProvider(LocalCurrency provides Currency.valueOf(state[WelcomeField.Currency])) {
         AnimatedContent(atAccounts, transitionSpec = {
             if (calm) return@AnimatedContent EnterTransition.None togetherWith ExitTransition.None
             val way = if (targetState) 1 else -1
             (slideInHorizontally(Motion.arrive()) { it / 3 * way } + fadeIn()) togetherWith (slideOutHorizontally(Motion.arrive()) { -it / 3 * way } + fadeOut())
-        }) { accounts ->
+        }) { second ->
             Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                 Column(
                     Modifier.widthIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(Space.xl),
                     verticalArrangement = Arrangement.spacedBy(Space.l),
-                ) { if (accounts) Accounts(app, form, state.submit) { atAccounts = false } else Counting(form, state) { atAccounts = true } }
+                ) { if (second) Accounts(app, form, state.submit) { atAccounts = false } else Counting(form, state, onDemo = { app.showDemo(Currency.valueOf(state[WelcomeField.Currency])) {} }.takeIf { untouched }) { atAccounts = true } }
             }
         }
     }
@@ -100,13 +102,14 @@ private fun Heading(title: String, text: String) {
 }
 
 @Composable
-private fun Counting(form: WelcomeForm, state: FormSnapshot<WelcomeField, StringResource>, onNext: () -> Unit) {
+private fun Counting(form: WelcomeForm, state: FormSnapshot<WelcomeField, StringResource>, onDemo: (() -> Unit)?, onNext: () -> Unit) {
     val currency = LocalCurrency.current
     Heading(stringResource(Res.string.welcome), stringResource(Res.string.welcome_text))
     Text(stringResource(Res.string.currency), style = MaterialTheme.typography.titleMedium)
     CurrencyChoice(currency) { form.change(WelcomeField.Currency, it.name) }
     TextOf(form, state, WelcomeField.Limit, stringResource(Res.string.monthly_limit), prefix = currency.symbol, keyboard = moneyKeyboard)
     PressButton(stringResource(Res.string.next), { form.leave(WelcomeField.Limit); if (isLimit(state[WelcomeField.Limit])) onNext() }, Modifier.fillMaxWidth())
+    if (onDemo != null) PressButton(stringResource(Res.string.demo_look), onDemo, Modifier.fillMaxWidth(), look = PressLook.Soft)
 }
 
 /** Cash is there from the start. The others are the usual ones; every kind can be picked in the sheet that opens. */

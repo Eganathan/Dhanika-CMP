@@ -28,6 +28,21 @@
     <string name="set_limit">Set a monthly limit</string>
     <string name="received">Received</string>
     <string name="spent">Spent</string>
+    <string name="analysis">Analysis</string>
+    <string name="where_it_came_from">Where it came from</string>
+    <string name="day_by_day">Day by day</string>
+    <string name="all_months">All of %1$s</string>
+    <string name="often">What you record often</string>
+    <string name="times">%1$d times</string>
+    <string name="same_as">The same as in %1$s</string>
+    <string name="more_than">%1$s more than in %2$s</string>
+    <string name="less_than">%1$s less than in %2$s</string>
+    <string name="more_by_now">%1$s more than by this day in %2$s</string>
+    <string name="less_by_now">%1$s less than by this day in %2$s</string>
+    <string name="kept_text">%1$s more came in than went out</string>
+    <string name="short_text">%1$s more went out than came in</string>
+    <string name="add_again">Add again today</string>
+    <string name="swap_accounts">Swap From and To</string>
     <string name="where_it_went">Where it went</string>
     <string name="recent">Recent</string>
     <string name="see_all">See all</string>
@@ -109,23 +124,25 @@
     <string name="welcome_text">Dhanika keeps your expenses on this device. Choose a currency and, if you like, how much you want to spend in a month.</string>
     <string name="start">Start</string>
     <string name="next">Next</string>
+    <string name="demo_look">Look around with example data</string>
+    <string name="demo">Example data</string>
+    <string name="demo_text">This money is made up, so you can try everything.</string>
+    <string name="demo_end">Start with my own</string>
+    <string name="demo_end_title">Start with your own money?</string>
+    <string name="demo_end_text">The examples are removed, and so is everything you added to them.</string>
     <string name="welcome_accounts">Where do you keep your money?</string>
     <string name="welcome_accounts_text">Add what you use, with what is in it now. Press a card to change it. You can do this later too, under Accounts.</string>
 
     <string name="this_month">This month</string>
     <string name="last_month">Last month</string>
     <string name="this_year">This year</string>
-    <string name="choose_period">Choose</string>
     <string name="pick_period">Show which time?</string>
     <string name="whole_year">Whole %1$s</string>
     <string name="earlier">Earlier</string>
     <string name="later">Later</string>
-    <string name="list">List</string>
-    <string name="summary">Summary</string>
-    <string name="difference">Kept</string>
-    <string name="month_by_month">Spending by month</string>
-    <string name="transfers">Transfers</string>
-    <string name="transfer">Transfer</string>
+    <string name="remove_filter">Remove filter: %1$s</string>
+    <string name="transfers">Self transfers</string>
+    <string name="transfer">Self transfer</string>
     <string name="from_account">From</string>
     <string name="to_account">To</string>
     <string name="need_other_account">Pick a different account to move the money to</string>
@@ -314,6 +331,10 @@
     <string name="table_nothing">There is nothing new to add in this file.</string>
     <string name="table_wrong">This file has no Date and Amount columns. Nothing was changed.</string>
 
+    <string name="icon">Icon</string>
+    <string-array name="category_icons">
+        <item>Food</item><item>Groceries</item><item>Home</item><item>Car</item><item>Travel</item><item>Bills</item><item>Electricity</item><item>Shopping</item><item>Phone</item><item>Health</item><item>Fitness</item><item>Entertainment</item><item>Learning</item><item>Gift</item><item>Pets</item><item>Pay</item><item>Star</item><item>Tag</item>
+    </string-array>
     <string-array name="months">
         <item>January</item><item>February</item><item>March</item><item>April</item><item>May</item><item>June</item>
         <item>July</item><item>August</item><item>September</item><item>October</item><item>November</item><item>December</item>

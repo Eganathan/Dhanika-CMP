@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.designsystem
 
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -42,7 +43,14 @@ object AppIcons {
 
     /** A wallet with a clasp. */
     val Accounts = icon("Accounts", "M4,5 H18 A2,2 0 0,1 20,7 V8 H13 A2,2 0 0,0 11,10 V14 A2,2 0 0,0 13,16 H20 V17 A2,2 0 0,1 18,19 H4 A2,2 0 0,1 2,17 V7 A2,2 0 0,1 4,5 Z M13,10 H22 V14 H13 Z")
+    val Chart = icon("Chart", "M4,11 H8 V20 H4 Z M10,4 H14 V20 H10 Z M16,8 H20 V20 H16 Z")
 
-    private fun icon(name: String, path: String): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(addPathNodes(path), fill = SolidColor(Color.Black)).build()
+    /** Money going out, coming in, and moving between one's own accounts. */
+    val Expense = icon("Expense", "M6,16.6 L14.6,8 H8 V6 H18 V16 H16 V9.4 L7.4,18 Z")
+    val Income = icon("Income", "M18,7.4 L9.4,16 H16 V18 H6 V8 H8 V14.6 L16.6,6 Z")
+    val Transfer = icon("Transfer", "M7,11 L3,15 L7,19 V16 H14 V14 H7 Z M21,9 L17,5 V8 H10 V10 H17 V13 Z")
 }
+
+/** A shape inside another one is a hole. */
+internal fun icon(name: String, path: String): ImageVector =
+    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(addPathNodes(path), PathFillType.EvenOdd, fill = SolidColor(Color.Black)).build()

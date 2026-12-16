@@ -133,8 +133,8 @@ private fun Charts() = Part("Ring, Meter, Bars and SplitBar") {
 
 @Composable
 private fun Lists() = Part("ListRow, Panel, EmptyMessage and InkScene") {
-    ListRow("Lunch", "Food, Cash", dot = Color(0xFFD9772B), onClick = {}) { MoneyText("₹250") }
-    ListRow("The chosen one", "Salary, Bank", dot = Color(0xFF3B8A55), selected = true, onClick = {}) { MoneyText("+₹50,000", color = MaterialTheme.colorScheme.tertiary) }
+    ListRow("Lunch", "Food, Cash", dot = Color(0xFFD9772B), icon = CategoryIcons.Food, onClick = {}) { MoneyText("₹250") }
+    ListRow("The chosen one", "Salary, Bank", dot = Color(0xFF3B8A55), icon = CategoryIcons.Pay, selected = true, onClick = {}) { MoneyText("+₹50,000", color = MaterialTheme.colorScheme.tertiary) }
     Panel { SectionTitle("A panel"); Text("It groups things that belong together.", style = MaterialTheme.typography.bodyMedium) }
     var scene by remember { mutableStateOf(Scene.Receipt) }
     key(scene) { EmptyMessage("Nothing here yet", "Says what to do about it.", scene = scene, action = "Add the first one") }

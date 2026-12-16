@@ -1,5 +1,12 @@
 package dev.eknath.dhanika
 
+import dev.eknath.dhanika.util.Currency
+import dev.eknath.dhanika.data.demo
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.Json
+import dev.eknath.dhanika.data.CategoryIcon
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
@@ -92,8 +99,54 @@ class DatabaseTest {
         fun version(number: Int) = BundledSQLiteDriver().open(file.absolutePath).apply { execSQL("PRAGMA user_version = $number"); close() }
         version(99)
         assertTrue(runCatching { ledger().recent(1).first() }.isFailure)
-        version(5)
+        version(7)
         assertEquals(100_00, ledger().recent(1).first().single().entry.amountMinor)
+    }
+
+    @Test fun anUpgradeKeepsCategoriesAndGivesTheFirstOnesTheirIcon() = runBlocking {
+        val old = Json.parseToJsonElement(File("schemas/dev.eknath.dhanika.data.AppDatabase/5.json").readText()).jsonObject.getValue("database").jsonObject
+        BundledSQLiteDriver().open(file.absolutePath).apply {
+            old.getValue("entities").jsonArray.forEach { table ->
+                val name = table.jsonObject.getValue("tableName").jsonPrimitive.content
+                val indices = table.jsonObject["indices"]?.jsonArray.orEmpty()
+                (listOf(table) + indices).forEach { execSQL(it.jsonObject.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", name)) }
+            }
+            old.getValue("setupQueries").jsonArray.forEach { execSQL(it.jsonPrimitive.content) }
+            execSQL("INSERT INTO categories (id, name, kind, color, archived) VALUES (1, 'Food', 'Expense', 1, 0), (2, 'Holidays', 'Expense', 2, 0), (8, 'Pets', 'Expense', 3, 0)")
+            execSQL("PRAGMA user_version = 5"); close()
+        }
+        val categories = ledger().categories.first().associate { it.name to it.icon }
+        assertEquals(CategoryIcon.Food, categories["Food"])
+        assertTrue("Holidays" in categories && categories["Holidays"] == null) // renamed, so the first icon would be wrong
+        assertTrue("Pets" in categories && categories["Pets"] == null)
+    }
+
+    @Test fun whatIsRecordedOftenIsOfferedAgain() = runBlocking {
+        val ledger = ledger()
+        listOf(1, 5, 9).forEach { ledger.save(expense(200_00, day = it).copy(note = "Petrol")) }
+        listOf(2, 3).forEach { ledger.save(expense(80_00, day = it)) }
+        val often = ledger.often(LocalDate(2026, 12, 1)).single()
+        assertEquals("Petrol" to 9, often.entry.note to often.entry.day.day)
+        assertTrue(ledger.often(LocalDate(2026, 12, 4)).isEmpty())
+        val copy = EntryViewModel(EntryRoute(copy = often.entry.id), ledger, AccountFilter(ledger), SavedStateHandle()).state
+            .filterIsInstance<ContentState.Content<EntryData>>().first().data
+        assertEquals("200", copy.form.state.value[EntryField.Amount])
+        assertEquals(null, copy.entry) // a new one, not an edit
+    }
+
+    @Test fun theDemoOnlyFillsAnEmptyAppAndIsAWholeBackup() = runBlocking {
+        val day = LocalDate(2026, 12, 16)
+        val demo = demo(Currency.INR, day)
+        assertIs<Backup.Reading.Good>(Backup.read(demo.toJson()))
+        assertTrue(demo.entries.all { it.day <= day } && demo.repeats.all { it.nextDay > day })
+        val ledger = ledger()
+        assertIs<Answer.Success<*>>(ledger.showDemo(Currency.USD))
+        assertTrue(ledger.preferences.first().demo)
+        ledger.startAgain()
+        assertEquals(false, ledger.preferences.first().demo)
+        ledger.save(expense(100_00, day = 1))
+        assertIs<Answer.Failure>(ledger.showDemo(Currency.INR))
+        assertEquals(100_00, ledger.recent(9).first().single().entry.amountMinor)
     }
 
     @Test fun balancesFollowEntries() = runBlocking {

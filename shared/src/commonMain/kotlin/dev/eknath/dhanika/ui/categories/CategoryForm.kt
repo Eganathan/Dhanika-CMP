@@ -1,5 +1,9 @@
 package dev.eknath.dhanika.ui.categories
 
+import org.jetbrains.compose.resources.stringArrayResource
+import dev.eknath.dhanika.ui.vector
+import dev.eknath.dhanika.designsystem.IconDisc
+import dev.eknath.dhanika.data.CategoryIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +44,7 @@ import dhanika.shared.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-enum class CategoryField { Name, Kind, Color, Archived }
+enum class CategoryField { Name, Kind, Color, Icon, Archived }
 
 private val swatches = listOf(0xFFD9772B, 0xFFC9A227, 0xFF6FA287, 0xFF3B8A55, 0xFF2E8C8C, 0xFF3C7EBB, 0xFF8A63B8, 0xFFC24E77, 0xFFB5482F, 0xFF8C8577)
 
@@ -50,6 +54,7 @@ class CategoryForm(before: Category?, kind: EntryKind = EntryKind.Expense) : For
         CategoryField.Name to before?.name.orEmpty(),
         CategoryField.Kind to (before?.kind ?: kind).name,
         CategoryField.Color to (before?.color ?: swatches.first()).toString(),
+        CategoryField.Icon to (before?.icon ?: CategoryIcon.Tag).name,
         CategoryField.Archived to (before?.archived ?: false).toString(),
     ),
     check = { if (it.getValue(CategoryField.Name).isBlank()) mapOf(CategoryField.Name to Res.string.need_name) else emptyMap() },
@@ -58,6 +63,7 @@ class CategoryForm(before: Category?, kind: EntryKind = EntryKind.Expense) : For
         (before ?: Category(name = "", kind = named, color = 0)).copy(
             name = it.getValue(CategoryField.Name).trim(),
             color = it.getValue(CategoryField.Color).toLong(),
+            icon = CategoryIcon.valueOf(it.getValue(CategoryField.Icon)),
             archived = it.getValue(CategoryField.Archived).toBoolean(),
         )
     },
@@ -87,6 +93,21 @@ fun CategorySheet(before: Category?, onSave: (CategoryForm) -> Unit, onClose: ()
                         .semantics { contentDescription = label }.padding(6.dp).clip(CircleShape).background(dotColor(swatch)),
                     contentAlignment = Alignment.Center,
                 ) { if (chosen) Icon(AppIcons.Check, null, tint = Color.White) }
+            }
+        }
+        Text(stringResource(Res.string.icon), style = MaterialTheme.typography.titleSmall)
+        val names = stringArrayResource(Res.array.category_icons)
+        FlowRow {
+            CategoryIcon.entries.forEachIndexed { index, icon ->
+                val chosen = state[CategoryField.Icon] == icon.name
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).selectable(chosen, role = Role.RadioButton) { form.change(CategoryField.Icon, icon.name) }
+                        .semantics { contentDescription = names.getOrElse(index) { icon.name } },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (chosen) IconDisc(icon.vector, dotColor(state[CategoryField.Color].toLong()))
+                    else Icon(icon.vector, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         if (before != null) ArchiveSwitch(state[CategoryField.Archived].toBoolean()) { form.change(CategoryField.Archived, it.toString()) }

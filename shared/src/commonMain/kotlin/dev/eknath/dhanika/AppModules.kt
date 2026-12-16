@@ -1,5 +1,7 @@
 package dev.eknath.dhanika
 
+import dev.eknath.dhanika.ui.analysis.AnalysisViewModel
+import dev.eknath.dhanika.ui.entry.EntryDetailViewModel
 import androidx.room3.RoomDatabase
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.Ledger
@@ -49,6 +51,8 @@ private val appModule = module {
     viewModelOf(::WidgetsViewModel)
     viewModel { (id: Long) -> WidgetEditorViewModel(id, get(), get()) }
     viewModel { (form: EntryRoute) -> EntryViewModel(form, get(), get(), get()) }
+    viewModel { (start: String) -> AnalysisViewModel(start, get(), get(), get()) }
+    viewModel { (id: Long) -> EntryDetailViewModel(id, get()) }
     viewModel { (id: Long) -> AccountViewModel(id, get()) }
     viewModel { (id: Long) -> AccountFormViewModel(id, get(), get()) }
 }

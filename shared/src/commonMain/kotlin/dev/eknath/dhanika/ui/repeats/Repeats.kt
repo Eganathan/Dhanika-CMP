@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.repeats
 
+import dev.eknath.dhanika.ui.color
+import dev.eknath.dhanika.ui.iconOf
 import dev.eknath.components.Scene
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -113,7 +115,7 @@ fun Due(due: List<RepeatRow>, onSettle: (Repeat, adds: Boolean) -> Unit) {
             val add = stringResource(Res.string.due_add_long, name)
             val skip = stringResource(Res.string.due_skip_long, name)
             Column(Modifier.fillMaxWidth().padding(bottom = Space.s), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                ListRow(name, dayName(row.repeat.nextDay), dot = row.categoryColor?.let(::dotColor) ?: MaterialTheme.colorScheme.outline) { MoneyText(money(row.repeat.amountMinor)) }
+                ListRow(name, dayName(row.repeat.nextDay), dot = row.categoryColor?.let(::dotColor) ?: MaterialTheme.colorScheme.outline, icon = iconOf(row.repeat.kind, row.categoryIcon)) { MoneyText(money(row.repeat.amountMinor), color = row.repeat.kind.color ?: MaterialTheme.colorScheme.onSurfaceVariant) }
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                     PressButton(stringResource(Res.string.due_skip), { onSettle(row.repeat, false) }, Modifier.weight(1f).semantics { contentDescription = skip }, look = PressLook.Soft)
                     PressButton(stringResource(Res.string.due_add), { onSettle(row.repeat, true) }, Modifier.weight(1f).semantics { contentDescription = add })
@@ -168,8 +170,8 @@ fun RepeatsScreen(onBack: () -> Unit) {
                 items(rows, key = { it.repeat.id }) { row ->
                     ListRow(
                         row.title(), stringResource(Res.string.repeat_next, stringResource(row.repeat.every.label), dateName(row.repeat.nextDay)), Modifier.animateItem(),
-                        dot = row.categoryColor?.let(::dotColor) ?: MaterialTheme.colorScheme.outline, onClick = { editing = row.repeat.id },
-                    ) { MoneyText(money(row.repeat.amountMinor)) }
+                        dot = row.categoryColor?.let(::dotColor) ?: MaterialTheme.colorScheme.outline, icon = iconOf(row.repeat.kind, row.categoryIcon), onClick = { editing = row.repeat.id },
+                    ) { MoneyText(money(row.repeat.amountMinor), color = row.repeat.kind.color ?: MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
             SheetFor(rows.find { it.repeat.id == editing }) { row ->

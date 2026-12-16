@@ -45,6 +45,7 @@ class AppViewModel(private val ledger: Ledger) : ViewModel() {
     fun choose(theme: ThemeChoice, onFail: () -> Unit) = change(onFail) { it.copy(theme = theme) }
     fun nameInShortcut(accountId: Long?, onFail: () -> Unit) = change(onFail) { it.copy(shortcutAccountId = accountId) }
     fun remind(on: Boolean, onFail: () -> Unit) = change(onFail) { it.copy(reminds = on) }
+    fun showDemo(currency: Currency, onFail: () -> Unit) = write(onFail) { ledger.showDemo(currency) }
     fun startAgain(onFail: () -> Unit) = write(onFail) { ledger.startAgain() }
 
     private fun change(onFail: () -> Unit, change: (Preferences) -> Preferences) = write(onFail) { ledger.change(change) }

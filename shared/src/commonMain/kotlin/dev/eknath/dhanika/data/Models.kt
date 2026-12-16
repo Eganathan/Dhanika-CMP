@@ -16,6 +16,8 @@ import kotlinx.serialization.Serializable
 
 // Names are stored as they are written here. Renaming a case needs a migration.
 enum class EntryKind { Expense, Income, Transfer }
+/** The picture of a category. The names for a screen reader are in category_icons, in the same order. */
+enum class CategoryIcon { Food, Groceries, Home, Car, Travel, Bills, Power, Shopping, Phone, Health, Fitness, Fun, Learning, Gift, Pets, Pay, Star, Tag }
 enum class AccountGroup { Everyday, Savings, Owed }
 enum class AccountType(val group: AccountGroup) {
     Cash(AccountGroup.Everyday),
@@ -40,6 +42,7 @@ data class Category(
     val color: Long,
     val limitMinor: Long? = null,
     val archived: Boolean = false,
+    val icon: CategoryIcon? = null,
 )
 
 @Entity(tableName = "accounts")
@@ -150,6 +153,8 @@ data class Preferences(
     val shortcutAccountId: Long? = null,
     val welcomed: Boolean = false,
     @ColumnInfo(defaultValue = "0") val reminds: Boolean = false,
+    /** What is in the app is made up, see [demo]. */
+    @ColumnInfo(defaultValue = "0") val demo: Boolean = false,
 )
 
 /** An entry with the names a list shows. */
@@ -159,12 +164,13 @@ data class EntryRow(
     val categoryColor: Long?,
     val accountName: String,
     val toAccountName: String?,
+    val categoryIcon: CategoryIcon? = null,
 )
 
 /** A repeating transaction with the names a list shows. */
-data class RepeatRow(@Embedded val repeat: Repeat, val categoryName: String?, val categoryColor: Long?, val accountName: String, val toAccountName: String?)
+data class RepeatRow(@Embedded val repeat: Repeat, val categoryName: String?, val categoryColor: Long?, val accountName: String, val toAccountName: String?, val categoryIcon: CategoryIcon? = null)
 
-data class CategorySpend(val id: Long, val name: String, val color: Long, val limitMinor: Long?, val spentMinor: Long)
+data class CategorySpend(val id: Long, val name: String, val color: Long, val limitMinor: Long?, val spentMinor: Long, val icon: CategoryIcon? = null)
 
 /** [paidInMinor] is worked out from the entries, so it can't disagree with them. */
 data class AccountBalance(@Embedded val account: Account, val paidInMinor: Long) {

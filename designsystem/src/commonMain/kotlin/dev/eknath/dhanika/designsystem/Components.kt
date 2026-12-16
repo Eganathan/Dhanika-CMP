@@ -69,24 +69,28 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     }
 }
 
-/** The top of a screen: an optional way back, the title, and actions. */
+/** The top of a screen: an optional way back, the title, and actions. With [menu], its label for a screen reader and what it does, the title itself can be pressed. */
 @Composable
 fun ScreenTitle(
     text: String,
     modifier: Modifier = Modifier,
     back: Pair<ImageVector, String>? = null,
     onBack: () -> Unit = {},
+    menu: Pair<String, () -> Unit>? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
         if (back != null) IconButton(onBack) { Icon(back.first, back.second) }
-        Text(
-            text,
-            style = MaterialTheme.typography.headlineSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = if (back != null) Space.xs else 0.dp).semantics { heading() },
-        )
+        Row(Modifier.weight(1f).padding(start = if (back != null) Space.xs else 0.dp)) {
+            Row(
+                if (menu == null) Modifier else Modifier.highlightPast().clip(MaterialTheme.shapes.medium)
+                    .clickable(onClickLabel = menu.first, role = Role.DropdownList, onClick = menu.second).heightIn(min = 48.dp).padding(horizontal = Space.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (menu != null) Icon(AppIcons.Down, null, Modifier.padding(start = Space.xs))
+            }
+        }
         actions()
     }
 }
@@ -129,13 +133,14 @@ fun Modifier.highlightPast(by: Dp = Space.s): Modifier = layout { measurable, co
     layout(placeable.width - extra * 2, placeable.height) { placeable.place(-extra, 0) }
 }
 
-/** One line of a list: a colour dot, two lines of text and an amount. */
+/** One line of a list: a colour dot, or an [icon] on that colour, two lines of text and an amount. */
 @Composable
 fun ListRow(
     title: String,
     subtitle: String?,
     modifier: Modifier = Modifier,
     dot: Color? = null,
+    icon: ImageVector? = null,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
@@ -150,7 +155,8 @@ fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.m),
     ) {
-        if (dot != null) Box(Modifier.size(12.dp).clip(CircleShape).background(dot))
+        if (dot != null && icon != null) IconDisc(icon, dot)
+        else if (dot != null) Box(Modifier.size(12.dp).clip(CircleShape).background(dot))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrEmpty()) {

@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /**
- * A choice that fills with ink from where it is pressed. With a [color], a dot shows it before that too.
+ * A choice that fills with ink from where it is pressed. With a [color], a dot or the [icon] shows it before that too.
  * For a chip that opens a menu, set [role] to [Role.DropdownList] and [trailing] to an arrow.
  */
 @Composable
@@ -50,6 +50,7 @@ public fun InkChip(
     color: Color? = null,
     trailing: ImageVector? = null,
     role: Role = Role.RadioButton,
+    icon: ImageVector? = null,
 ) {
     val kit = LocalKit.current
     val touch = LocalHapticFeedback.current
@@ -67,7 +68,7 @@ public fun InkChip(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).background(kit.surface)
             .drawBehind {
                 val at = 20.dp.toPx()
-                if (color != null) drawCircle(ink, 5.dp.toPx(), Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - at else at, size.height / 2))
+                if (color != null && icon == null) drawCircle(ink, 5.dp.toPx(), Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - at else at, size.height / 2))
             }
             .ink(ink, { filled }, { press })
             .then(if (focused) Modifier.border(2.dp, kit.ink, shape) else Modifier)
@@ -79,7 +80,8 @@ public fun InkChip(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (color != null) Spacer(Modifier.width(18.dp))
+        if (icon != null) Image(icon, null, Modifier.padding(end = 8.dp).size(20.dp), colorFilter = ColorFilter.tint(if (selected || color == null) textColor else ink))
+        else if (color != null) Spacer(Modifier.width(18.dp))
         Label(text, { textColor }, Modifier.widthIn(max = 220.dp)) // no weight: in a row that scrolls there is no width to share
         if (trailing != null) Image(trailing, null, Modifier.padding(start = 6.dp).size(18.dp), colorFilter = ColorFilter.tint(textColor))
     }

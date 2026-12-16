@@ -1,5 +1,10 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dev.eknath.dhanika.ui.transactions.days
+import dev.eknath.dhanika.ui.transactions.PinnedDay
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.rememberLazyListState
+import dev.eknath.dhanika.ui.transactions.byDay
 import dev.eknath.components.Scene
 import dev.eknath.dhanika.ui.EntryItem
 import dev.eknath.state.compose.submit
@@ -17,7 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,7 +68,9 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.math.absoluteValue
 
-data class AccountData(val balance: AccountBalance, val rows: List<EntryRow>)
+data class AccountData(val balance: AccountBalance, val rows: List<EntryRow>) {
+    val days = byDay(rows)
+}
 
 class AccountViewModel(id: Long, private val ledger: Ledger) : ViewModel() {
     val state = combine(ledger.balances.map { list -> list.find { it.account.id == id } }.filterNotNull(), ledger.entriesOf(id), ::AccountData)
@@ -92,32 +98,36 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
                 onBack = onClose,
                 actions = { TextButton({ actions.onForm(id) }) { Text(stringResource(Res.string.edit)) } },
             )
-            LazyColumn(contentPadding = PaddingValues(bottom = Space.xl)) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
-                        Text(
-                            listOf(stringResource(account.type.label), account.purpose).filter { it.isNotEmpty() }.joinToString(", "),
-                            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Balance(balance.balanceMinor, MaterialTheme.typography.displayMedium)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                            if (account.canSpend) PressButton(stringResource(Res.string.add_transaction), { actions.onAdd(id) })
-                            if (account.type.group != AccountGroup.Everyday) {
-                                PressButton(stringResource(if (owed) Res.string.pay_back else Res.string.add_money), { actions.onMoveTo(id) }, look = if (account.canSpend) PressLook.Soft else PressLook.Solid)
+            val list = rememberLazyListState()
+            Box {
+                LazyColumn(state = list, contentPadding = PaddingValues(bottom = Space.xl)) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                            Text(
+                                listOf(stringResource(account.type.label), account.purpose).filter { it.isNotEmpty() }.joinToString(", "),
+                                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Balance(balance.balanceMinor, MaterialTheme.typography.displayMedium)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                                if (account.canSpend) PressButton(stringResource(Res.string.add_transaction), { actions.onAdd(id) })
+                                if (account.type.group != AccountGroup.Everyday) {
+                                    PressButton(stringResource(if (owed) Res.string.pay_back else Res.string.add_money), { actions.onMoveTo(id) }, look = if (account.canSpend) PressLook.Soft else PressLook.Solid)
+                                }
+                                PressButton(stringResource(if (isInvestment) Res.string.update_value else Res.string.correct_balance), { corrects = true }, look = PressLook.Soft)
                             }
-                            PressButton(stringResource(if (isInvestment) Res.string.update_value else Res.string.correct_balance), { corrects = true }, look = PressLook.Soft)
-                        }
-                        when (account.type) {
-                            AccountType.Investment -> InvestmentTerms(balance)
-                            AccountType.FixedDeposit, AccountType.RecurringDeposit -> DepositTerms(balance)
-                            AccountType.Loan -> LoanTerms(balance)
-                            else -> {}
+                            when (account.type) {
+                                AccountType.Investment -> InvestmentTerms(balance)
+                                AccountType.FixedDeposit, AccountType.RecurringDeposit -> DepositTerms(balance)
+                                AccountType.Loan -> LoanTerms(balance)
+                                else -> {}
+                            }
                         }
                     }
+                    item { SectionTitle(stringResource(Res.string.transactions), Modifier.padding(top = Space.xl)) }
+                    if (data.rows.isEmpty()) item { EmptyMessage(stringResource(Res.string.account_empty), "", scene = Scene.Receipt) }
+                    days(data.days, showsMonth = true) { EntryItem(it, showDay = false, inAccount = id) { actions.onEntry(it.entry.id) } }
                 }
-                item { SectionTitle(stringResource(Res.string.transactions), Modifier.padding(top = Space.xl)) }
-                if (data.rows.isEmpty()) item { EmptyMessage(stringResource(Res.string.account_empty), "", scene = Scene.Receipt) }
-                items(data.rows, key = { it.entry.id }) { EntryItem(it, showDay = true, Modifier.animateItem(), inAccount = id) { actions.onEntry(it.entry.id) } }
+                PinnedDay(list, data.days, showsMonth = true)
             }
         }
         SheetWhile(corrects) {

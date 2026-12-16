@@ -1,5 +1,11 @@
 package dev.eknath.dhanika.ui.home
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import dev.eknath.dhanika.ui.ConfirmDialog
+import dev.eknath.components.SheetWhile
+import dev.eknath.components.PressButton
 import dev.eknath.state.ContentState
 import dev.eknath.components.Scene
 import dev.eknath.dhanika.designsystem.bottomRoom
@@ -79,7 +85,7 @@ class HomeViewModel(private val ledger: Ledger, accounts: AccountFilter) : ViewM
 }
 
 @Composable
-fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: () -> Unit, onEndDemo: (() -> Unit)? = null) {
     val model = koinViewModel<HomeViewModel>()
     val fail = rememberFail()
     val state by model.state.collectAsStateWithLifecycle()
@@ -89,9 +95,10 @@ fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, 
             IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
         })
         val shown = (state as? ContentState.Content<HomeData>)?.data
-        if (shown != null && (shown.recent.isNotEmpty() || shown.account != null)) AccountFilterChip() // nothing to filter before the first transaction
+        if (shown != null && (shown.recent.isNotEmpty() || shown.account != null)) AccountFilterChip(Modifier.padding(bottom = Space.m)) // nothing to filter before the first transaction
         ContentHost(state) { data ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = bottomRoom), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
+                if (onEndDemo != null) DemoCard(onEndDemo)
                 if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.xxl)) {
                         Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(Space.xl)) { MonthFigure(data, onBudget); Due(data.due) { it, adds -> model.settle(it, adds, fail) }; Spending(data) }
@@ -105,6 +112,23 @@ fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, 
                 }
             }
         }
+    }
+}
+
+/** Says that nothing here is real, and starts with one's own money. */
+@Composable
+private fun DemoCard(onEnd: () -> Unit) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    Panel {
+        SectionTitle(stringResource(Res.string.demo))
+        Text(stringResource(Res.string.demo_text), style = MaterialTheme.typography.bodyMedium)
+        PressButton(stringResource(Res.string.demo_end), { asks = true })
+    }
+    SheetWhile(asks) {
+        ConfirmDialog(
+            stringResource(Res.string.demo_end_title), stringResource(Res.string.demo_end_text), stringResource(Res.string.demo_end), stringResource(Res.string.cancel),
+            onConfirm = { asks = false; onEnd() }, onClose = { asks = false },
+        )
     }
 }
 
@@ -147,7 +171,7 @@ private fun Spending(data: HomeData) {
     if (data.spending.isEmpty()) return
     Panel {
         SectionTitle(stringResource(Res.string.where_it_went))
-        data.spending.take(5).forEach { SpentRow(it.name, it.spentMinor, it.color, data.month.spentMinor) }
+        data.spending.take(5).forEach { SpentRow(it.name, it.spentMinor, it.color, data.month.spentMinor, it.icon) }
     }
 }
 

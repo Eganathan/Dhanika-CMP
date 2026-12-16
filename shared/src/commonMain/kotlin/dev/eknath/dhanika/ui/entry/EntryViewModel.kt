@@ -1,5 +1,9 @@
 package dev.eknath.dhanika.ui.entry
 
+import kotlinx.datetime.minus
+import kotlinx.datetime.DateTimeUnit
+import dev.eknath.dhanika.util.today
+import dev.eknath.dhanika.data.EntryRow
 import kotlinx.coroutines.flow.combine
 import dev.eknath.dhanika.ui.categories.CategoryForm
 import dev.eknath.dhanika.ui.accounts.AccountForm
@@ -24,8 +28,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** The form, and what can be picked in it. */
-class EntryData(val form: EntryForm, val entry: Entry?, val categories: List<Category>, val accounts: List<AccountBalance>)
+/** The form, and what can be picked in it. [often] is what gets recorded again and again, to fill in at once. */
+class EntryData(val form: EntryForm, val entry: Entry?, val categories: List<Category>, val accounts: List<AccountBalance>, val often: List<EntryRow> = emptyList())
 
 /** Adds or edits a transaction, see [EntryRoute]. What was typed survives the system closing the app. */
 class EntryViewModel(route: EntryRoute, private val ledger: Ledger, private val filter: AccountFilter, private val saved: SavedStateHandle) : ViewModel() {
@@ -40,13 +44,18 @@ class EntryViewModel(route: EntryRoute, private val ledger: Ledger, private val 
                 _state.value = ContentState.Empty
                 return@launch
             }
-            val accounts = offered(ledger.balances.first(), entry)
+            val copy = if (route.copy == 0L) null else ledger.entry(route.copy)
+            val often = if (id == 0L && copy == null && route.to == 0L) ledger.often(today().minus(90, DateTimeUnit.DAY)) else emptyList()
+            val accounts = offered(ledger.balances.first(), entry ?: copy)
             val to = route.to.takeIf { to -> accounts.any { it.account.id == to } } // a pinned shortcut can outlive its account
-            val form = EntryForm(entry, startAccount(accounts.map { it.account }, route.account, to), to, if (to != null) EntryKind.Transfer else EntryKind.valueOf(route.kind))
+            val form = EntryForm(entry, startAccount(accounts.map { it.account }, route.account, to), to, if (to != null) EntryKind.Transfer else EntryKind.valueOf(route.kind), copy)
             form.restoreFrom(saved)
             launch { form.keepIn(saved) }
             combine(ledger.categories, ledger.balances) { categories, balances ->
-                EntryData(form, entry, categories.filter { !it.archived || it.id == entry?.categoryId }, offered(balances, entry))
+                val known = entry ?: copy
+                val offered = offered(balances, known)
+                val choices = categories.filter { !it.archived || it.id == known?.categoryId }
+                EntryData(form, entry, choices, offered, often.filter { row -> choices.any { it.id == row.entry.categoryId } && offered.any { it.account.id == row.entry.accountId } })
             }.collect { _state.value = ContentState.Content(it) }
         }
     }

@@ -46,24 +46,32 @@ internal fun Map<EntryField, String>.toEntry(id: Long) = Entry(
     note = getValue(EntryField.Note).trim(),
 )
 
-private fun valuesOf(entry: Entry?, account: Long?, to: Long?, kind: EntryKind) = mapOf(
+private fun valuesOf(entry: Entry?, day: LocalDate, account: Long?, to: Long?, kind: EntryKind) = mapOf(
     EntryField.Kind to (entry?.kind ?: kind).name,
     EntryField.Amount to (entry?.let { editableMoney(it.amountMinor) } ?: ""),
     EntryField.Category to (entry?.categoryId?.toString() ?: ""),
     EntryField.Account to (entry?.accountId ?: account)?.toString().orEmpty(),
     EntryField.ToAccount to (entry?.toAccountId ?: to)?.toString().orEmpty(),
-    EntryField.Day to (entry?.day ?: today()).toString(),
+    EntryField.Day to day.toString(),
     EntryField.Note to entry?.note.orEmpty(),
     EntryField.Every to "", // only a new one can start to repeat
     EntryField.AddsItself to "false",
 )
 
-/** Edits [entry], or adds one that starts with the rest. */
-class EntryForm(entry: Entry?, account: Long?, to: Long?, kind: EntryKind) : FormState<EntryField, StringResource, Entry> by FormHandler(
-    valuesOf(entry, account, to, kind), ::checkEntry, { it.toEntry(entry?.id ?: 0) },
+/** Edits [entry], or adds one that starts with the rest, or like [copy] but today. */
+class EntryForm(entry: Entry?, account: Long?, to: Long?, kind: EntryKind, copy: Entry? = null) : FormState<EntryField, StringResource, Entry> by FormHandler(
+    valuesOf(entry ?: copy, entry?.day ?: today(), account, to, kind), ::checkEntry, { it.toEntry(entry?.id ?: 0) },
 ) {
     /** The repeating transaction that starts with this [entry], or null. */
     fun repeatOf(entry: Entry): Repeat? = Every.entries.find { it.name == state.value[EntryField.Every] }?.let { Repeat(entry, it, state.value[EntryField.AddsItself].toBoolean()) }
+
+    /** Fills in what was recorded before. The day stays. */
+    fun fillIn(entry: Entry) = change(mapOf(
+        EntryField.Kind to entry.kind.name, EntryField.Amount to editableMoney(entry.amountMinor), EntryField.Category to entry.categoryId?.toString().orEmpty(),
+        EntryField.Account to entry.accountId.toString(), EntryField.Note to entry.note,
+    ))
+
+    fun swapAccounts() = state.value.let { change(mapOf(EntryField.Account to it[EntryField.ToAccount], EntryField.ToAccount to it[EntryField.Account])) }
 
     /** A category belongs to one kind, so changing the kind clears it. */
     fun changeKind(kind: EntryKind) {
