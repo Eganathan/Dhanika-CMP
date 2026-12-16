@@ -91,7 +91,7 @@ val Payout.label: StringResource
     }
 
 /** What can be opened from an account. */
-class AccountActions(val onForm: (id: Long) -> Unit, val onEntry: (id: Long) -> Unit, val onMoveTo: (account: Long) -> Unit)
+class AccountActions(val onForm: (id: Long) -> Unit, val onEntry: (id: Long) -> Unit, val onMoveTo: (account: Long) -> Unit, val onAdd: (account: Long) -> Unit)
 
 data class AccountsData(val accounts: List<AccountBalance>, val worth: Worth)
 
@@ -125,7 +125,7 @@ private fun AccountList(safetyMonths: Int, onSafetyMonths: (Int, () -> Unit) -> 
     var editsGoal by rememberSaveable { mutableStateOf(false) }
     val fail = rememberFail()
     Page(maxWidth = 640) {
-        ScreenTitle(stringResource(Res.string.accounts), actions = { TextButton({ actions.onForm(0) }) { Text(stringResource(Res.string.add_account)) } })
+        ScreenTitle(stringResource(Res.string.accounts))
         ContentHost(state) { data ->
             val (archived, active) = data.accounts.partition { it.account.archived }
             LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {

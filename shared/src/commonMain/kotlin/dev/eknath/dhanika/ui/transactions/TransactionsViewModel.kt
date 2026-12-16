@@ -9,6 +9,7 @@ import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.state.ContentState
 import dev.eknath.dhanika.state.asContent
 import dev.eknath.dhanika.state.stateFor
+import dev.eknath.dhanika.ui.AccountFilter
 import dev.eknath.dhanika.util.Period
 import dev.eknath.dhanika.util.today
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,17 +33,21 @@ data class Spent(val name: String, val color: Long, val minor: Long)
 /** [byMonth] has twelve amounts, January first. */
 data class Totals(val spentMinor: Long, val receivedMinor: Long, val byCategory: List<Spent>, val byMonth: List<Long>)
 
-data class TransactionsData(val list: EntryList, val totals: Totals)
+/** [account] is the one everything is about, or null for all. */
+data class TransactionsData(val list: EntryList, val totals: Totals, val account: Long?)
+
+/** Entries from or to [account]. */
+fun List<EntryRow>.of(account: Long?) = if (account == null) this else filter { it.entry.accountId == account || it.entry.toAccountId == account }
 
 private fun List<EntryRow>.total(kind: EntryKind) = filter { it.entry.kind == kind }.sumOf { it.entry.amountMinor }
 
-fun entryList(rows: List<EntryRow>, search: String, kind: EntryKind?): EntryList {
+fun entryList(rows: List<EntryRow>, search: String, kind: EntryKind?, inAccount: Boolean = false): EntryList {
     val word = search.trim()
     val shown = rows.filter { row ->
         (kind == null || row.entry.kind == kind) && (word.isEmpty() ||
             listOfNotNull(row.entry.note, row.categoryName, row.accountName, row.toAccountName).any { it.contains(word, ignoreCase = true) })
     }
-    return EntryList(shown.groupBy { it.entry.day }.map { (day, list) -> DayGroup(day, list) }, word.isNotEmpty() || kind != null)
+    return EntryList(shown.groupBy { it.entry.day }.map { (day, list) -> DayGroup(day, list) }, word.isNotEmpty() || kind != null || inAccount)
 }
 
 fun totals(rows: List<EntryRow>): Totals {
@@ -60,7 +65,7 @@ fun totals(rows: List<EntryRow>): Totals {
 
 /** The time shown and the filters survive rotation and the app being closed by the system. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class TransactionsViewModel(ledger: Ledger, private val saved: SavedStateHandle) : ViewModel() {
+class TransactionsViewModel(ledger: Ledger, accounts: AccountFilter, private val saved: SavedStateHandle) : ViewModel() {
     private val periodText: StateFlow<String> = saved.getStateFlow("period", Period(today().yearMonth).toString())
     val period = periodText.map(Period::parse)
     val search: StateFlow<String> = saved.getStateFlow("search", "")
@@ -68,7 +73,10 @@ class TransactionsViewModel(ledger: Ledger, private val saved: SavedStateHandle)
     val kind = kindName.map { name -> EntryKind.entries.find { it.name == name } }
 
     val state: StateFlow<ContentState<TransactionsData>> =
-        combine(period.flatMapLatest(ledger::entries), search, kind) { rows, search, kind -> TransactionsData(entryList(rows, search, kind), totals(rows)) }
+        combine(period.flatMapLatest(ledger::entries), search, kind, accounts.chosen) { all, search, kind, account ->
+            val rows = all.of(account?.id)
+            TransactionsData(entryList(rows, search, kind, account != null), totals(rows), account?.id)
+        }
             .asContent().stateFor(viewModelScope)
 
     fun show(period: Period) { saved["period"] = period.toString() }

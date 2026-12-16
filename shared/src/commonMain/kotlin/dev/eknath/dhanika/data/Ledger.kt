@@ -46,20 +46,23 @@ class Ledger(private val dao: LedgerDao) {
 
     fun entries(period: Period) = dao.entries(period.firstDay, period.lastDay)
     fun entriesOf(account: Long) = dao.entriesOf(account)
-    fun recent(limit: Int) = dao.recent(limit)
-    fun spending(month: YearMonth) = dao.spending(month.firstDay, month.lastDay)
 
-    fun summary(month: YearMonth): Flow<MonthSummary> = combine(
+    // Without an account, these are about all of them.
+    fun recent(limit: Int, account: Long? = null) = dao.recent(limit, account)
+    fun spending(month: YearMonth, account: Long? = null) = dao.spending(month.firstDay, month.lastDay, account)
+
+    /** The limit is for all accounts together, so the summary of one [account] has none. */
+    fun summary(month: YearMonth, account: Long? = null): Flow<MonthSummary> = combine(
         preferences,
-        dao.total(EntryKind.Expense, month.firstDay, month.lastDay),
-        dao.total(EntryKind.Income, month.firstDay, month.lastDay),
-    ) { chosen, spent, earned -> MonthSummary(month, chosen.currency, chosen.monthlyLimitMinor, spent, earned) }
+        dao.total(EntryKind.Expense, month.firstDay, month.lastDay, account),
+        dao.total(EntryKind.Income, month.firstDay, month.lastDay, account),
+    ) { chosen, spent, earned -> MonthSummary(month, chosen.currency, chosen.monthlyLimitMinor.takeIf { account == null }, spent, earned) }
 
     /** What a usual month costs: the average of up to three full months. Null before the first full month. */
     fun usualMonth(now: YearMonth): Flow<Long?> = dao.firstExpense().flatMapLatest { first ->
         val months = first?.let { minOf(3, it.yearMonth.monthsUntil(now)) } ?: 0
         if (months < 1) flowOf(null)
-        else dao.total(EntryKind.Expense, now.minus(months, DateTimeUnit.MONTH).firstDay, now.minusMonth().lastDay).map { it / months }
+        else dao.total(EntryKind.Expense, now.minus(months, DateTimeUnit.MONTH).firstDay, now.minusMonth().lastDay, null).map { it / months }
     }
 
     suspend fun entry(id: Long): Entry? = dao.entry(id)

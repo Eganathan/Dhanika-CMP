@@ -1,12 +1,12 @@
 package dev.eknath.dhanika.data
 
-import androidx.room.AutoMigration
-import androidx.room.ConstructedBy
-import androidx.room.Database
-import androidx.room.RoomDatabase
-import androidx.room.RoomDatabaseConstructor
-import androidx.room.TypeConverter
-import androidx.room.TypeConverters
+import androidx.room3.AutoMigration
+import androidx.room3.ConstructedBy
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+import androidx.room3.RoomDatabaseConstructor
+import androidx.room3.ColumnTypeConverter
+import androidx.room3.ColumnTypeConverters
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
@@ -19,7 +19,7 @@ import kotlinx.datetime.LocalDate
     version = 4,
     autoMigrations = [AutoMigration(2, 3), AutoMigration(3, 4)], // these only add tables and columns
 )
-@TypeConverters(DayConverter::class)
+@ColumnTypeConverters(DayConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun ledger(): LedgerDao
@@ -33,8 +33,8 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 
 /** A day is stored as a number, so it sorts and never moves with the time zone. */
 class DayConverter {
-    @TypeConverter fun toNumber(day: LocalDate): Long = day.toEpochDays()
-    @TypeConverter fun toDay(number: Long): LocalDate = LocalDate.fromEpochDays(number)
+    @ColumnTypeConverter fun toNumber(day: LocalDate): Long = day.toEpochDays()
+    @ColumnTypeConverter fun toDay(number: Long): LocalDate = LocalDate.fromEpochDays(number)
 }
 
 internal const val DATABASE_FILE = "ledger.db"
@@ -60,9 +60,9 @@ internal val defaultCategories = listOf(
 internal val defaultAccount = Account(1, "Cash")
 
 private object FirstRows : RoomDatabase.Callback() {
-    override fun onDestructiveMigration(connection: SQLiteConnection) = onCreate(connection)
+    override suspend fun onDestructiveMigration(connection: SQLiteConnection) = onCreate(connection)
 
-    override fun onCreate(connection: SQLiteConnection) {
+    override suspend fun onCreate(connection: SQLiteConnection) {
         defaultCategories.forEach {
             connection.execSQL("INSERT INTO categories (id, name, kind, color, archived) VALUES (${it.id}, '${it.name}', '${it.kind}', ${it.color}, 0)")
         }

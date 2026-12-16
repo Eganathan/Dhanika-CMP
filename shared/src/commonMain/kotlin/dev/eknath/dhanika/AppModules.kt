@@ -1,10 +1,11 @@
 package dev.eknath.dhanika
 
-import androidx.room.RoomDatabase
+import androidx.room3.RoomDatabase
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.WidgetStore
 import dev.eknath.dhanika.data.open
+import dev.eknath.dhanika.ui.AccountFilter
 import dev.eknath.dhanika.ui.AppViewModel
 import dev.eknath.dhanika.ui.EntryRoute
 import dev.eknath.dhanika.ui.accounts.AccountFormViewModel
@@ -32,6 +33,7 @@ internal expect val platformModule: Module
 private val appModule = module {
     single<AppDatabase> { get<RoomDatabase.Builder<AppDatabase>>().open() }
     single { Ledger(get<AppDatabase>().ledger()) }
+    single { AccountFilter(get()) }
     single { WidgetStore(get<AppDatabase>().widgets()) }
     single { dhanikaWidgets(get()) }
     viewModelOf(::AppViewModel)
@@ -42,7 +44,7 @@ private val appModule = module {
     viewModelOf(::CategoriesViewModel)
     viewModelOf(::WidgetsViewModel)
     viewModel { (id: Long) -> WidgetEditorViewModel(id, get(), get()) }
-    viewModel { (form: EntryRoute) -> EntryViewModel(form, get(), get()) }
+    viewModel { (form: EntryRoute) -> EntryViewModel(form, get(), get(), get()) }
     viewModel { (id: Long) -> AccountViewModel(id, get()) }
     viewModel { (id: Long) -> AccountFormViewModel(id, get(), get()) }
 }

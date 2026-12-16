@@ -9,6 +9,7 @@ import dev.eknath.dhanika.ui.entry.checkEntry
 import dev.eknath.dhanika.ui.entry.toEntry
 import dev.eknath.dhanika.ui.home.HomeData
 import dev.eknath.dhanika.ui.transactions.entryList
+import dev.eknath.dhanika.ui.transactions.of
 import dev.eknath.dhanika.util.Currency
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -35,6 +36,14 @@ class ScreensTest {
         assertEquals(1, entryList(rows, "lun", null).groups.single().rows.size)
         assertEquals(2, entryList(rows, " cash ", null).groups.single().rows.size)
         assertTrue(entryList(rows, "", EntryKind.Income).groups.isEmpty())
+    }
+
+    @Test fun anAccountShowsWhatLeftItAndWhatCameIn() {
+        val move = row(2, 1, "Move", EntryKind.Transfer).let { it.copy(entry = it.entry.copy(accountId = 2, toAccountId = 1)) }
+        val other = row(3, 1, "Other").let { it.copy(entry = it.entry.copy(accountId = 3)) }
+        val rows = listOf(row(1, 1, "Lunch"), move, other)
+        assertEquals(listOf(1L, 2L), rows.of(1).map { it.entry.id })
+        assertEquals(3, rows.of(null).size)
     }
 
     @Test fun whatIsLeftIsSharedOverTheRemainingDays() {

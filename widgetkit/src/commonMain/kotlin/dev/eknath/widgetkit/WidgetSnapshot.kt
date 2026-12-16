@@ -12,11 +12,9 @@ import kotlinx.serialization.json.Json
 @Serializable
 public data class WidgetSnapshot(val content: Node, val tokens: WidgetTokens, val version: Int = 1) {
     public fun toJson(): String = json.encodeToString(serializer(), this)
-
-    private companion object {
-        val json = Json { encodeDefaults = true }
-    }
 }
+
+private val json = Json { encodeDefaults = true }
 
 /** The widget for [layout] as JSON, again each time its data changes. */
 public fun WidgetKit.snapshots(layout: WidgetLayout): Flow<String> =

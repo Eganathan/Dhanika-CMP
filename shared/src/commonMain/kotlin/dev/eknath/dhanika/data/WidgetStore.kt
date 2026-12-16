@@ -1,10 +1,10 @@
 package dev.eknath.dhanika.data
 
-import androidx.room.Dao
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-import androidx.room.Query
-import androidx.room.Upsert
+import androidx.room3.Dao
+import androidx.room3.Entity
+import androidx.room3.PrimaryKey
+import androidx.room3.Query
+import androidx.room3.Upsert
 import dev.eknath.dhanika.state.Answer
 import dev.eknath.dhanika.state.answerOf
 import dev.eknath.dhanika.widget.defaultWidgetLayout

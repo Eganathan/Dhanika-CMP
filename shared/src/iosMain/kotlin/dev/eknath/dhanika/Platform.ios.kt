@@ -1,6 +1,6 @@
 package dev.eknath.dhanika
 
-import androidx.room.Room
+import androidx.room3.Room
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.DATABASE_FILE
 import dev.eknath.shortcuts.IosShortcuts

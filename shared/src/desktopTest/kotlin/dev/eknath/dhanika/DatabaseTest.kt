@@ -1,6 +1,6 @@
 package dev.eknath.dhanika
 
-import androidx.room.Room
+import androidx.room3.Room
 import dev.eknath.dhanika.data.Account
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.Category
@@ -12,6 +12,14 @@ import dev.eknath.dhanika.data.WidgetStore
 import dev.eknath.dhanika.data.open
 import dev.eknath.dhanika.data.AccountType
 import dev.eknath.dhanika.state.Answer
+import dev.eknath.dhanika.state.ContentState
+import dev.eknath.dhanika.ui.AccountFilter
+import dev.eknath.dhanika.ui.EntryRoute
+import dev.eknath.dhanika.ui.entry.EntryField
+import dev.eknath.dhanika.ui.entry.EntryForm
+import dev.eknath.dhanika.ui.entry.EntryViewModel
+import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.flow.filterIsInstance
 import dev.eknath.dhanika.util.Period
 import dev.eknath.dhanika.widget.defaultWidgetLayout
 import dev.eknath.widgetkit.WidgetLayout
@@ -80,6 +88,32 @@ class DatabaseTest {
         assertEquals(listOf(600_00L, 450_00L), ledger.balances.first().map { it.balanceMinor })
         assertEquals(400_00, ledger.balances.first().last().paidInMinor)
         assertEquals(0, ledger.summary(december).first().spentMinor)
+    }
+
+    @Test fun oneAccountCountsOnlyItsOwn() = runBlocking {
+        val ledger = ledger()
+        ledger.save(Account(2, "Bank", AccountType.Bank))
+        ledger.change { it.copy(monthlyLimitMinor = 900_00) }
+        ledger.save(expense(100_00, day = 1)); ledger.save(expense(30_00, day = 2).copy(accountId = 2))
+        ledger.save(expense(50_00, day = 3).copy(kind = EntryKind.Transfer, categoryId = null, toAccountId = 2))
+        val bank = ledger.summary(december, account = 2).first()
+        assertEquals(30_00L to null, bank.spentMinor to bank.limitMinor) // the limit is for all accounts
+        assertEquals(130_00, ledger.summary(december).first().spentMinor)
+        assertEquals(30_00, ledger.spending(december, account = 2).first().sumOf { it.spentMinor })
+        assertEquals(listOf(50_00L, 30_00L), ledger.recent(9, account = 2).first().map { it.entry.amountMinor })
+    }
+
+    @Test fun aNewTransactionStartsInTheAccountAskedFor() = runBlocking {
+        val ledger = ledger()
+        ledger.save(Account(2, "Bank", AccountType.Bank)); ledger.save(Account(3, "Card", AccountType.Card))
+        val filter = AccountFilter(ledger)
+        suspend fun startsIn(route: EntryRoute) = EntryViewModel(route, ledger, filter, SavedStateHandle()).state
+            .filterIsInstance<ContentState.Content<EntryForm>>().first().data.handler.state.value[EntryField.Account]
+        assertEquals("1", startsIn(EntryRoute()))
+        filter.choose(2)
+        assertEquals("2", startsIn(EntryRoute()))
+        assertEquals("3", startsIn(EntryRoute(account = 3)))
+        assertEquals("1", startsIn(EntryRoute(to = 2))) // never from an account to itself
     }
 
     @Test fun anArchivedCategoryStaysWhereItWasUsed() = runBlocking {

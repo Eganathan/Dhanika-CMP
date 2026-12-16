@@ -2,6 +2,7 @@ package dev.eknath.dhanika.ui
 
 import dev.eknath.dhanika.data.Account
 import dev.eknath.dhanika.data.AccountGroup
+import dev.eknath.dhanika.data.AccountType
 import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.shortcuts.Shortcut
@@ -42,6 +43,9 @@ fun openAction(action: String?) {
 
 /** An account that can be named in a shortcut. */
 val Account.canBePaid: Boolean get() = !archived && type.group == AccountGroup.Owed
+
+/** An account people pay from in a shop, unlike a deposit or a loan. */
+val Account.canSpend: Boolean get() = !archived && (type.group == AccountGroup.Everyday || type == AccountType.Card)
 
 /** Keeps the app icon's shortcuts up to date. Expense stays first, so people learn where it is. */
 suspend fun publishShortcuts(ledger: Ledger, shortcuts: Shortcuts) {

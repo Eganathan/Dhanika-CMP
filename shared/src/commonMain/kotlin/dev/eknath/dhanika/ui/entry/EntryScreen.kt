@@ -35,6 +35,7 @@ import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.designsystem.forMoney
 import dev.eknath.dhanika.state.Submit
 import dev.eknath.dhanika.ui.Choices
+import dev.eknath.dhanika.ui.accounts.AccountPicker
 import dev.eknath.dhanika.ui.DayField
 import dev.eknath.dhanika.ui.EntryRoute
 import dev.eknath.dhanika.ui.SaveButton
@@ -100,14 +101,13 @@ private fun EntryFormContent(form: EntryForm, model: EntryViewModel, isNew: Bool
                 prefix = LocalCurrency.current.symbol,
                 keyboard = moneyKeyboard,
             )
-            val accounts = form.accounts.map { it.id to it.name }
             val from = state[EntryField.Account].toLongOrNull()
             if (kind == EntryKind.Transfer) {
-                Choices(stringResource(Res.string.from_account), accounts, from, state.shown(EntryField.Account)?.let { stringResource(it) }) {
+                AccountPicker(stringResource(Res.string.from_account), form.accounts, from, state.shown(EntryField.Account)?.let { stringResource(it) }) {
                     handler.change(EntryField.Account, it.toString())
                 }
-                Choices(
-                    stringResource(Res.string.to_account), accounts.filter { it.first != from }, state[EntryField.ToAccount].toLongOrNull(),
+                AccountPicker(
+                    stringResource(Res.string.to_account), form.accounts.filter { it.account.id != from }, state[EntryField.ToAccount].toLongOrNull(),
                     state.shown(EntryField.ToAccount)?.let { stringResource(it) },
                 ) { handler.change(EntryField.ToAccount, it.toString()) }
             } else {
@@ -115,7 +115,7 @@ private fun EntryFormContent(form: EntryForm, model: EntryViewModel, isNew: Bool
                     stringResource(Res.string.category), form.categories.filter { it.kind == kind }.map { it.id to it.name },
                     state[EntryField.Category].toLongOrNull(), state.shown(EntryField.Category)?.let { stringResource(it) },
                 ) { handler.change(EntryField.Category, it.toString()) }
-                Choices(stringResource(Res.string.account), accounts, from, state.shown(EntryField.Account)?.let { stringResource(it) }) {
+                AccountPicker(stringResource(Res.string.account), form.accounts, from, state.shown(EntryField.Account)?.let { stringResource(it) }) {
                     handler.change(EntryField.Account, it.toString())
                 }
             }
