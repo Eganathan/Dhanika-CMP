@@ -1,5 +1,7 @@
 package dev.eknath.dhanika
 
+import androidx.compose.ui.graphics.decodeToImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -16,10 +18,12 @@ import java.awt.Dimension
 
 fun main() {
     initKoin()
+    val logo = BitmapPainter(Thread.currentThread().contextClassLoader.getResourceAsStream("logo.png")!!.use { it.readAllBytes().decodeToImageBitmap() })
     application {
         Window(
             onCloseRequest = ::exitApplication,
             title = "Dhanika",
+            icon = logo,
             state = rememberWindowState(width = 1180.dp, height = 800.dp),
             onPreviewKeyEvent = {
                 // Ctrl+N, or Cmd+N on a Mac

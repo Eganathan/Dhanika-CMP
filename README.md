@@ -1,3 +1,5 @@
+<img src="logo.svg" width="96" alt="Dhanika logo">
+
 # Dhanika
 
 Dhanika shows what is left to spend this month. Add an expense in a few seconds, set a limit for the month or for a category, and see where the money went. Everything stays on your device.
