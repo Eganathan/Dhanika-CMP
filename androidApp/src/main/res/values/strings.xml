@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Dhanika</string>
-    <string name="widget_description">What you spent this month, with a button to add an expense</string>
+    <string name="widget_description">The numbers you choose, on your Home Screen</string>
 </resources>

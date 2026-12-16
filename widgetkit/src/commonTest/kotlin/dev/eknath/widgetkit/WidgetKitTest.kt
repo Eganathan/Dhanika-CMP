@@ -77,6 +77,22 @@ class WidgetKitTest {
         }
     }
 
+    @Test fun onlyWhatFitsIsAddedAndDrawn() = runTest {
+        val small = widgetKit {
+            maxHeight = 100
+            component("a", height = 60) { text("a") }
+            component("b", height = 40) { text("b") }
+            component("c", height = 40) { text("c") }
+        }
+        val full = layout("a", "b")
+        assertEquals(AddCheck.Fits, small.check(layout("a"), Placed("b")))
+        assertEquals(AddCheck.NoRoom, small.check(full, Placed("c")))
+        assertEquals(AddCheck.AlreadyThere, small.check(full, Placed("a")))
+        assertEquals(AddCheck.Unknown, small.check(full, Placed("x")))
+        assertEquals(listOf<Node>(Node.Text("a"), Node.Text("b")), small.observe(layout("a", "a", "b", "c")).first().children)
+        assertEquals(listOf<Node>(Node.Text("a")), small.observe(full, height = 70).first().children) // a smaller widget
+    }
+
     /** The Swift renderer depends on these names. */
     @Test fun snapshotsHaveStableNames() = runTest {
         val json = kit.snapshots(layout("total", "add")).first()

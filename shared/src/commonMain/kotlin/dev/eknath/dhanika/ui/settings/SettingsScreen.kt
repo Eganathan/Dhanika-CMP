@@ -31,18 +31,24 @@ import dev.eknath.dhanika.ui.AppViewModel
 import dev.eknath.dhanika.ui.ConfirmDialog
 import dev.eknath.dhanika.ui.rememberFail
 import dev.eknath.dhanika.util.Currency
+import dev.eknath.dhanika.widget.WidgetHost
 import dhanika.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.getKoin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Unit, onCategories: () -> Unit) {
+fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Unit, onCategories: () -> Unit, onWidgets: () -> Unit) {
     var asksToDelete by rememberSaveable { mutableStateOf(false) }
     val fail = rememberFail()
     Page(maxWidth = 640) {
         ScreenTitle(stringResource(Res.string.settings), back = AppIcons.Back to stringResource(Res.string.back), onBack = { onBack() })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.l)) {
             ListRow(stringResource(Res.string.categories), null, onClick = onCategories) { Icon(AppIcons.Next, null) }
+            // Only where the Home Screen can show one.
+            if (getKoin().getOrNull<WidgetHost>() != null) {
+                ListRow(stringResource(Res.string.widgets), stringResource(Res.string.widgets_text), onClick = onWidgets) { Icon(AppIcons.Next, null) }
+            }
             Panel {
                 SectionTitle(stringResource(Res.string.currency))
                 CurrencyChoice(preferences.currency) { app.choose(it, fail) }

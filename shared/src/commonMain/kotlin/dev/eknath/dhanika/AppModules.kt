@@ -3,6 +3,7 @@ package dev.eknath.dhanika
 import androidx.room.RoomDatabase
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.Ledger
+import dev.eknath.dhanika.data.WidgetStore
 import dev.eknath.dhanika.data.open
 import dev.eknath.dhanika.ui.AppViewModel
 import dev.eknath.dhanika.ui.accounts.AccountFormViewModel
@@ -13,6 +14,8 @@ import dev.eknath.dhanika.ui.categories.CategoriesViewModel
 import dev.eknath.dhanika.ui.entry.EntryViewModel
 import dev.eknath.dhanika.ui.home.HomeViewModel
 import dev.eknath.dhanika.ui.transactions.TransactionsViewModel
+import dev.eknath.dhanika.ui.widgets.WidgetEditorViewModel
+import dev.eknath.dhanika.ui.widgets.WidgetsViewModel
 import dev.eknath.dhanika.widget.dhanikaWidgets
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -28,6 +31,7 @@ internal expect val platformModule: Module
 private val appModule = module {
     single<AppDatabase> { get<RoomDatabase.Builder<AppDatabase>>().open() }
     single { Ledger(get<AppDatabase>().ledger()) }
+    single { WidgetStore(get<AppDatabase>().widgets()) }
     single { dhanikaWidgets(get()) }
     viewModelOf(::AppViewModel)
     viewModelOf(::HomeViewModel)
@@ -35,6 +39,8 @@ private val appModule = module {
     viewModelOf(::BudgetViewModel)
     viewModelOf(::AccountsViewModel)
     viewModelOf(::CategoriesViewModel)
+    viewModelOf(::WidgetsViewModel)
+    viewModel { (id: Long) -> WidgetEditorViewModel(id, get(), get()) }
     viewModel { (id: Long, to: Long) -> EntryViewModel(id, to, get(), get()) }
     viewModel { (id: Long) -> AccountViewModel(id, get()) }
     viewModel { (id: Long) -> AccountFormViewModel(id, get(), get()) }

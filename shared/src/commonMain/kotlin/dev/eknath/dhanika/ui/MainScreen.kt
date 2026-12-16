@@ -34,6 +34,8 @@ import dev.eknath.dhanika.ui.entry.EntryScreen
 import dev.eknath.dhanika.ui.home.HomeScreen
 import dev.eknath.dhanika.ui.settings.SettingsScreen
 import dev.eknath.dhanika.ui.transactions.TransactionsScreen
+import dev.eknath.dhanika.ui.widgets.WidgetEditorScreen
+import dev.eknath.dhanika.ui.widgets.WidgetsScreen
 import dev.eknath.dhanika.util.Currency
 import dhanika.shared.generated.resources.Res
 import dhanika.shared.generated.resources.accounts
@@ -53,6 +55,8 @@ import org.jetbrains.compose.resources.stringResource
 @Serializable object AccountsRoute
 @Serializable object CategoriesRoute
 @Serializable object SettingsRoute
+@Serializable object WidgetsRoute
+@Serializable data class WidgetEditorRoute(val id: Long)
 
 @Serializable data class AccountRoute(val id: Long)
 
@@ -139,8 +143,10 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 composable<AccountFormRoute> { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) }
                 composable<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
                 composable<SettingsRoute> {
-                    SettingsScreen(preferences, app, onBack = nav::navigateUp, onCategories = { nav.navigate(CategoriesRoute) })
+                    SettingsScreen(preferences, app, onBack = nav::navigateUp, onCategories = { nav.navigate(CategoriesRoute) }, onWidgets = { nav.navigate(WidgetsRoute) })
                 }
+                composable<WidgetsRoute> { WidgetsScreen(onBack = { nav.navigateUp() }, onEdit = { nav.navigate(WidgetEditorRoute(it)) }) }
+                composable<WidgetEditorRoute> { WidgetEditorScreen(it.toRoute<WidgetEditorRoute>().id, onClose = { nav.navigateUp() }) }
                 composable<EntryRoute> {
                     val route = it.toRoute<EntryRoute>()
                     EntryScreen(route.id, onClose = { nav.navigateUp() }, to = route.to)
