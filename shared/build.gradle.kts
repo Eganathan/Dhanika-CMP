@@ -60,6 +60,7 @@ kotlin {
             api(projects.widgetkit)
             api(projects.shortcuts)
             api(projects.reminders)
+            implementation(projects.applock)
             implementation(projects.stateCompose)
             api(projects.state)
             implementation(projects.widgetkitEditor)

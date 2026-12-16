@@ -1,5 +1,11 @@
 package dev.eknath.dhanika.ui.categories
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import dev.eknath.dhanika.ui.write
+import dev.eknath.dhanika.ui.rememberFail
+import dev.eknath.dhanika.data.Category
+import dev.eknath.components.ReorderColumn
 import dev.eknath.dhanika.ui.vector
 import dev.eknath.state.compose.submit
 import dev.eknath.components.SheetFor
@@ -37,12 +43,14 @@ import org.koin.compose.viewmodel.koinViewModel
 class CategoriesViewModel(private val ledger: Ledger) : ViewModel() {
     val state = ledger.categories.asContent().stateFor(viewModelScope)
     fun save(form: CategoryForm) = submit(form) { ledger.save(it) }
+    fun arrange(categories: List<Category>, onFail: () -> Unit) = write(onFail) { ledger.arrange(categories) }
 }
 
 @Composable
 fun CategoriesScreen(onBack: () -> Unit) {
     val model = koinViewModel<CategoriesViewModel>()
     val state by model.state.collectAsStateWithLifecycle()
+    val fail = rememberFail()
     var editing by rememberSaveable { mutableStateOf<Long?>(null) } // a category, or 0 for a new one
     Page(maxWidth = 640) {
         ScreenTitle(
@@ -53,8 +61,16 @@ fun CategoriesScreen(onBack: () -> Unit) {
             LazyColumn(contentPadding = PaddingValues(bottom = Space.xl)) {
                 listOf(EntryKind.Expense to Res.string.expenses, EntryKind.Income to Res.string.income).forEach { (kind, title) ->
                     item { SectionTitle(stringResource(title), Modifier.padding(top = Space.m)) }
-                    items(categories.filter { it.kind == kind }, key = { it.id }) {
-                        ListRow(it.name, if (it.archived) stringResource(Res.string.archived) else null, Modifier.animateItem(), dot = dotColor(it.color), icon = it.icon.vector, onClick = { editing = it.id })
+                    val (archived, active) = categories.filter { it.kind == kind }.partition { it.archived }
+                    item {
+                        ReorderColumn(active, { it.id }, { model.arrange(it, fail) }, up = stringResource(Res.string.move_up), down = stringResource(Res.string.move_down)) {
+                            ListRow(it.name, null, dot = dotColor(it.color), icon = it.icon.vector, onClick = { editing = it.id }) {
+                                Icon(AppIcons.Grip, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    items(archived, key = { it.id }) {
+                        ListRow(it.name, stringResource(Res.string.archived), Modifier.animateItem(), dot = dotColor(it.color), icon = it.icon.vector, onClick = { editing = it.id })
                     }
                 }
             }

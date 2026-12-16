@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.budget
 
+import dev.eknath.dhanika.ui.periodName
+import dev.eknath.dhanika.util.Period
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.Icon
 import dev.eknath.dhanika.ui.vector
@@ -62,26 +64,24 @@ import dev.eknath.state.stateFor
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.dotColor
 import dev.eknath.dhanika.ui.money
-import dev.eknath.dhanika.ui.monthName
 import dev.eknath.dhanika.util.currentDay
 import dhanika.shared.generated.resources.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 data class BudgetData(val day: LocalDate, val month: MonthSummary, val categories: List<CategorySpend>) {
     /** True when a bigger part of the limit is used than of the month. */
-    val tooFast: Boolean = month.limitMinor?.let { month.spentMinor.toDouble() / it > day.day.toDouble() / day.yearMonth.numberOfDays } ?: false
+    val tooFast: Boolean = month.limitMinor?.let { month.spentMinor.toDouble() / it > month.passed(day) } ?: false
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BudgetViewModel(private val ledger: Ledger) : ViewModel() {
-    val state = currentDay().flatMapLatest { day ->
-        combine(ledger.summary(day.yearMonth), ledger.spending(day.yearMonth)) { month, categories -> BudgetData(day, month, categories) }
+    val state = combine(currentDay(), ledger.monthStart) { day, start -> day to Period.of(day, start) }.flatMapLatest { (day, now) ->
+        combine(ledger.summary(now), ledger.spending(now)) { month, categories -> BudgetData(day, month, categories) }
     }.asContent().stateFor(viewModelScope)
 
     /** The limit of a category, or of everything for [TOTAL]. */
@@ -147,7 +147,7 @@ private fun MonthRing(data: BudgetData, onChange: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Ring(data.categories.filter { it.spentMinor > 0 }.map { Slice(it.spentMinor / whole, dotColor(it.color)) }, Modifier.size(264.dp), width = 22.dp) {
             Column(Modifier.widthIn(max = 190.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(monthName(month.month, data.day.yearMonth), style = MaterialTheme.typography.bodyMedium, color = quiet)
+                Text(periodName(month.month), style = MaterialTheme.typography.bodyMedium, color = quiet)
                 BasicText(
                     money(if (left == null) month.spentMinor else if (over) -left else left),
                     style = MaterialTheme.typography.displaySmall.forMoney()

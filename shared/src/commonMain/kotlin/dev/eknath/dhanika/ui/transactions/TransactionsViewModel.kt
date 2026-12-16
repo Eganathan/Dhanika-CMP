@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.yearMonth
 
 data class DayGroup(val day: LocalDate, val rows: List<EntryRow>) {
     val spentMinor: Long = rows.total(EntryKind.Expense)
@@ -53,8 +52,8 @@ fun entryList(rows: List<EntryRow>, search: String, kind: EntryKind?, inAccount:
 /** The time shown and the filters survive rotation and the app being closed by the system. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransactionsViewModel(ledger: Ledger, accounts: AccountFilter, private val saved: SavedStateHandle) : ViewModel() {
-    private val periodText: StateFlow<String> = saved.getStateFlow("period", Period(today().yearMonth).toString())
-    val period = periodText.map(Period::parse)
+    private val periodText: StateFlow<String> = saved.getStateFlow("period", "") // empty until another time than this month is asked for
+    val period = combine(periodText, ledger.monthStart) { text, start -> if (text.isEmpty()) Period.of(today(), start) else Period.parse(text, start) }
     val search: StateFlow<String> = saved.getStateFlow("search", "")
     private val kindName: StateFlow<String> = saved.getStateFlow("kind", "")
     val kind = kindName.map { name -> EntryKind.entries.find { it.name == name } }

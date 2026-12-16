@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.key
@@ -61,7 +62,6 @@ import dev.eknath.dhanika.ui.entry.EntryScreen
 import dev.eknath.dhanika.ui.periodName
 import dev.eknath.dhanika.util.today
 import dhanika.shared.generated.resources.*
-import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -88,7 +88,7 @@ fun TransactionsScreen(to: TransactionsActions, onOpen: (Long) -> Unit) {
             } else if (edits) {
                 key(opened) { EntryScreen(EntryRoute(selected), onClose = { edits = false }, modelKey = "pane-$opened", beside = true) }
             } else {
-                key(selected) { EntryDetail(selected, onEdit = { opened++; edits = true }, onCopy = { to.onCopy(selected) }, onClose = { selected = 0 }, beside = true) }
+                key(selected) { EntryDetail(selected, onEdit = { opened++; edits = true }, onCopy = { to.onCopy(selected) }, onOpen = { selected = it }, onClose = { selected = 0 }, beside = true) }
             }
         }
     }
@@ -98,14 +98,14 @@ fun TransactionsScreen(to: TransactionsActions, onOpen: (Long) -> Unit) {
 private fun PeriodPane(selected: Long, to: TransactionsActions, onOpen: (Long) -> Unit) {
     val model = koinViewModel<TransactionsViewModel>()
     val state by model.state.collectAsStateWithLifecycle()
-    val now = today().yearMonth
-    val period by model.period.collectAsStateWithLifecycle(Period(now))
+    val period by model.period.collectAsStateWithLifecycle(remember { Period.of(today()) })
     val search by model.search.collectAsStateWithLifecycle()
     val kind by model.kind.collectAsStateWithLifecycle(null)
     var picksTime by rememberSaveable { mutableStateOf(false) }
     val accounts = koinInject<AccountFilter>()
     val account by accounts.chosen.collectAsStateWithLifecycle(null)
-    val name = periodName(period, now)
+    val showsMonth = period.month == null || period.startsOn != 1
+    val name = periodName(period)
 
     val shown = (state as? ContentState.Content<TransactionsData>)?.data
     Page {
@@ -128,13 +128,13 @@ private fun PeriodPane(selected: Long, to: TransactionsActions, onOpen: (Long) -
                         if (data.list.filtered && !data.emptyTime) EmptyMessage(stringResource(Res.string.no_match), stringResource(Res.string.no_match_text), scene = Scene.Search)
                         else EmptyMessage(stringResource(Res.string.month_empty, name), stringResource(Res.string.month_empty_text), scene = Scene.Receipt)
                     }
-                    days(data.list.groups, showsMonth = period.month == null) { row -> EntryItem(row, showDay = false, selected = row.entry.id == selected, inAccount = data.account) { onOpen(row.entry.id) } }
+                    days(data.list.groups, showsMonth) { row -> EntryItem(row, showDay = false, selected = row.entry.id == selected, inAccount = data.account) { onOpen(row.entry.id) } }
                 }
-                PinnedDay(list, data.list.groups, showsMonth = period.month == null)
+                PinnedDay(list, data.list.groups, showsMonth)
             }
         }
     }
-    SheetWhile(picksTime) { PeriodSheet(period, now, onPick = { picksTime = false; model.show(it) }, onClose = { picksTime = false }) }
+    SheetWhile(picksTime) { PeriodSheet(period, onPick = { picksTime = false; model.show(it) }, onClose = { picksTime = false }) }
 }
 
 /** Search, and the types below it. With more than one account a button picks one, which then shows as a chip that removes it. */

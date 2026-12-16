@@ -1,5 +1,10 @@
 package dev.eknath.dhanika.ui.analysis
 
+import dev.eknath.dhanika.ui.shareOf
+import dev.eknath.dhanika.ui.RowsSheet
+import dev.eknath.components.SheetFor
+import kotlinx.datetime.plus
+import kotlinx.datetime.DateTimeUnit
 import dev.eknath.dhanika.ui.kindTints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,12 +64,10 @@ import dev.eknath.dhanika.ui.icon
 import dev.eknath.dhanika.ui.money
 import dev.eknath.dhanika.ui.periodName
 import dev.eknath.dhanika.ui.transactions.PeriodSheet
-import dev.eknath.dhanika.util.Period
 import dev.eknath.dhanika.util.today
 import dhanika.shared.generated.resources.*
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -78,12 +81,12 @@ fun AnalysisScreen(start: String, onOpen: (Long) -> Unit, onBack: () -> Unit) {
     val model = koinViewModel<AnalysisViewModel> { parametersOf(start) }
     val state by model.state.collectAsStateWithLifecycle()
     var picksTime by rememberSaveable { mutableStateOf(false) }
-    val now = today().yearMonth
     ContentHost(state) { data ->
         val period = data.period
+        var looksAt by remember(period, data.kind) { mutableStateOf<Part?>(null) }
         Page(maxWidth = 640) {
             ScreenTitle(
-                periodName(period, now), back = AppIcons.Back to stringResource(Res.string.back), onBack = onBack,
+                periodName(period), back = AppIcons.Back to stringResource(Res.string.back), onBack = onBack,
                 menu = stringResource(Res.string.pick_period) to { picksTime = true },
                 actions = {
                     IconButton({ model.show(period.earlier()) }) { Icon(AppIcons.Previous, stringResource(Res.string.earlier)) }
@@ -97,11 +100,13 @@ fun AnalysisScreen(start: String, onOpen: (Long) -> Unit, onBack: () -> Unit) {
                 )
                 AccountFilterChip()
                 Total(data)
-                if (data.minor == 0L) EmptyMessage(stringResource(Res.string.month_empty, periodName(period, now)), stringResource(Res.string.month_empty_text), scene = Scene.Receipt)
+                if (data.minor == 0L) EmptyMessage(stringResource(Res.string.month_empty, periodName(period)), stringResource(Res.string.month_empty_text), scene = Scene.Receipt)
                 if (data.parts.isNotEmpty()) Panel {
                     SectionTitle(stringResource(if (data.kind == EntryKind.Expense) Res.string.where_it_went else Res.string.where_it_came_from))
-                    data.parts.forEach { SpentRow(it.name, it.minor, it.color, data.minor, it.icon, percent = true) }
+                    data.parts.forEach { SpentRow(it.name, it.minor, it.color, data.minor, it.icon, percent = true) { looksAt = it } }
                 }
+                if (data.accounts.size > 1) Totals(stringResource(Res.string.by_account), data.accounts, data.minor) { looksAt = it }
+                if (data.tags.isNotEmpty()) Totals(stringResource(Res.string.tags), data.tags, data.minor) { looksAt = it }
                 if (period.month != null && data.minor > 0) Panel {
                     SectionTitle(stringResource(Res.string.day_by_day))
                     Days(data, onOpen)
@@ -111,17 +116,24 @@ fun AnalysisScreen(start: String, onOpen: (Long) -> Unit, onBack: () -> Unit) {
                     SectionTitle(stringResource(Res.string.all_months, "${period.year}"))
                     Bars(data.byMonth.mapIndexed { index, minor ->
                         val month = months.getOrElse(index) { "" }
-                        Bar(minor.toFloat(), month.take(1), "$month ${money(minor)}") { model.show(Period(period.year, index + 1)) }
+                        Bar(minor.toFloat(), month.take(1), "$month ${money(minor)}") { model.show(period.copy(month = index + 1)) }
                     })
                 }
                 if (data.notes.isNotEmpty()) Panel {
                     SectionTitle(stringResource(Res.string.often))
-                    data.notes.forEach { ListRow(it.note, stringResource(Res.string.times, it.times)) { MoneyText(money(it.minor)) } }
+                    data.notes.forEach { ListRow(it.name, stringResource(Res.string.times, it.rows.size), onClick = { looksAt = it }) { MoneyText(money(it.minor)) } }
                 }
             }
         }
-        SheetWhile(picksTime) { PeriodSheet(period, now, onPick = { picksTime = false; model.show(it) }, onClose = { picksTime = false }) }
+        SheetFor(looksAt) { part -> RowsSheet(part.name, part.rows, onOpen = { looksAt = null; onOpen(it) }, onClose = { looksAt = null }) }
+        SheetWhile(picksTime) { PeriodSheet(period, onPick = { picksTime = false; model.show(it) }, onClose = { picksTime = false }) }
     }
+}
+
+@Composable
+private fun Totals(title: String, parts: List<Part>, allMinor: Long, onOpen: (Part) -> Unit) = Panel {
+    SectionTitle(title)
+    parts.forEach { ListRow(it.name, shareOf(it.minor, allMinor), onClick = { onOpen(it) }) { MoneyText(money(it.minor)) } }
 }
 
 @Composable
@@ -131,7 +143,7 @@ private fun Total(data: Analysis) = Column {
     RollingNumber(money(data.minor), MaterialTheme.typography.displayMedium.forMoney().copy(color = colors.onBackground))
     if (data.earlierMinor > 0 && data.minor > 0) {
         val more = data.minor - data.earlierMinor
-        val before = periodName(data.period.earlier(), today().yearMonth)
+        val before = periodName(data.period.earlier())
         val text = when {
             more == 0L -> stringResource(Res.string.same_as, before)
             more > 0 -> stringResource(if (data.untilToday) Res.string.more_by_now else Res.string.more_than, money(more), before)
@@ -151,7 +163,7 @@ private fun Days(data: Analysis, onOpen: (Long) -> Unit) {
     var chosen by remember(data.period, data.kind) { mutableStateOf<LocalDate?>(null) }
     val first = data.period.firstDay
     val before = first.dayOfWeek.isoDayNumber - 1
-    val count = data.period.lastDay.day
+    val count = data.period.dayCount
     val totals = data.days.mapValues { (_, rows) -> rows.sumOf { it.entry.amountMinor } }
     val most = totals.values.maxOrNull()?.coerceAtLeast(1) ?: 1
     val colors = MaterialTheme.colorScheme
@@ -165,7 +177,7 @@ private fun Days(data: Analysis, onOpen: (Long) -> Unit) {
                 repeat(7) { place ->
                     val number = week * 7 + place - before + 1
                     if (number !in 1..count) { Box(Modifier.weight(1f).height(44.dp)); return@repeat }
-                    val day = LocalDate(first.year, first.month, number)
+                    val day = first.plus(number - 1, DateTimeUnit.DAY)
                     val minor = totals[day] ?: 0
                     val spoken = "${dayName(day)}, ${money(minor)}"
                     val shape = MaterialTheme.shapes.small
@@ -176,7 +188,7 @@ private fun Days(data: Analysis, onOpen: (Long) -> Unit) {
                             .selectable(day == chosen, enabled = minor > 0, role = Role.Button) { chosen = day.takeIf { it != chosen } }
                             .semantics { contentDescription = spoken },
                         Alignment.Center,
-                    ) { Text("$number", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium, color = if (minor == 0L) colors.onSurfaceVariant else colors.onSurface) }
+                    ) { Text("${day.day}", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium, color = if (minor == 0L) colors.onSurfaceVariant else colors.onSurface) }
                 }
             }
         }

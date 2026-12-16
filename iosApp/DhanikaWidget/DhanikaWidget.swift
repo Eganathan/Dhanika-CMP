@@ -34,9 +34,16 @@ private struct Provider: TimelineProvider {
     private func entries(_ context: Context) -> [Entry] {
         let size = context.family == .systemLarge ? "large" : "medium"
         let now = Entry(date: .now, snapshot: store.load(size))
-        guard let saved = store.saved, let month = Calendar.current.dateInterval(of: .month, for: saved) else { return [now] }
-        let next = Entry(date: max(month.end, .now), snapshot: store.load(size + "Next"))
-        return month.end <= .now ? [next] : [now, next]
+        guard let start = store.text("nextFrom").flatMap(Self.day) else { return [now] }
+        let next = Entry(date: max(start, .now), snapshot: store.load(size + "Next"))
+        return start <= .now ? [next] : [now, next]
+    }
+
+    /// Midnight at the start of a day like 2026-12-25. The app decides which day a month starts on.
+    private static func day(_ text: String) -> Date? {
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return Calendar(identifier: .gregorian).date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
     func placeholder(in context: Context) -> Entry { entries(context)[0] }

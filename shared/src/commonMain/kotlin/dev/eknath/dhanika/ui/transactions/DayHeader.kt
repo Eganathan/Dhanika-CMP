@@ -92,7 +92,7 @@ private fun DayHeader(group: DayGroup, showsMonth: Boolean) {
                     Text("${day.day}", style = MaterialTheme.typography.titleMedium.forMoney().copy(fontWeight = FontWeight.Bold), color = colors.onPrimary, maxLines = 1)
                 }
             }
-            Text(if (showsMonth) "$weekday, ${monthName(day.yearMonth, today().yearMonth)}" else weekday, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (showsMonth && near == null) "$weekday, ${monthName(day.yearMonth, today().yearMonth)}" else weekday, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (group.rows.size > 1) {
             if (group.earnedMinor > 0) MoneyText("+" + money(group.earnedMinor), style = MaterialTheme.typography.titleSmall, color = colors.tertiary)

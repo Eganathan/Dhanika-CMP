@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.data
 
+import kotlinx.datetime.LocalTime
 import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
@@ -13,8 +14,8 @@ import kotlinx.datetime.LocalDate
 
 @Database(
     entities = [Category::class, Account::class, Entry::class, Repeat::class, Preferences::class, SavedDesign::class, WidgetPlace::class],
-    version = 7,
-    autoMigrations = [AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7)], // these only add tables and columns
+    version = 10,
+    autoMigrations = [AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10)], // these only add tables and columns
 )
 @ColumnTypeConverters(DayConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -28,10 +29,12 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
     override fun initialize(): AppDatabase
 }
 
-/** A day is stored as a number, so it sorts and never moves with the time zone. */
+/** A day is stored as a number, and a time as the minutes since midnight, so they sort and never move with the time zone. */
 class DayConverter {
     @ColumnTypeConverter fun toNumber(day: LocalDate): Long = day.toEpochDays()
     @ColumnTypeConverter fun toDay(number: Long): LocalDate = LocalDate.fromEpochDays(number)
+    @ColumnTypeConverter fun toMinutes(time: LocalTime): Int = time.toSecondOfDay() / 60
+    @ColumnTypeConverter fun toTime(minutes: Int): LocalTime = LocalTime.fromSecondOfDay(minutes * 60)
 }
 
 internal const val DATABASE_FILE = "ledger.db"

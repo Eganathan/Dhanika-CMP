@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.designsystem
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.key
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.draw.drawBehind
@@ -86,6 +88,35 @@ fun Bars(bars: List<Bar>, modifier: Modifier = Modifier) {
                     },
                 )
                 Text(bar.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = Space.xs).clearAndSetSemantics {})
+            }
+        }
+    }
+}
+
+/** Two amounts side by side, such as what came in and what went out in a month. */
+class BarPair(val first: Float, val second: Float, val label: String, val spoken: String, val chosen: Boolean, val onClick: () -> Unit)
+
+@Composable
+fun PairBars(pairs: List<BarPair>, firstColor: Color, secondColor: Color, modifier: Modifier = Modifier) {
+    val most = pairs.maxOfOrNull { maxOf(it.first, it.second) }?.takeIf { it > 0 } ?: 1f
+    val empty = MaterialTheme.colorScheme.outlineVariant
+    Row(modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+        pairs.forEach { pair ->
+            val first by growing(pair.first / most)
+            val second by growing(pair.second / most)
+            Column(
+                Modifier.weight(1f).fillMaxHeight().clip(MaterialTheme.shapes.small).background(if (pair.chosen) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
+                    .selectable(pair.chosen, role = Role.Tab, onClick = pair.onClick).semantics { contentDescription = pair.spoken }.padding(Space.xs),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.weight(1f).fillMaxWidth().drawBehind {
+                    val width = minOf(14.dp.toPx(), size.width / 2 - 2.dp.toPx())
+                    listOf(first to firstColor, second to secondColor).forEachIndexed { index, (value, color) ->
+                        val height = size.height * value.coerceIn(0.015f, 1f)
+                        drawRoundRect(if (value > 0f) color else empty, Offset(size.width / 2 + if (index == 0) -width - 1.dp.toPx() else 1.dp.toPx(), size.height - height), Size(width, height), CornerRadius(minOf(4.dp.toPx(), height / 2)))
+                    }
+                })
+                Text(pair.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = Space.xs).clearAndSetSemantics {})
             }
         }
     }

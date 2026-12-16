@@ -1,5 +1,11 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dev.eknath.dhanika.util.Period
+import dev.eknath.dhanika.ui.periodName
+import dev.eknath.dhanika.designsystem.PairBars
+import dev.eknath.dhanika.designsystem.BarPair
+import dev.eknath.dhanika.data.EntryKind
+import androidx.compose.runtime.mutableIntStateOf
 import dev.eknath.dhanika.ui.transactions.days
 import dev.eknath.dhanika.ui.transactions.PinnedDay
 import androidx.compose.foundation.layout.Box
@@ -68,12 +74,25 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.math.absoluteValue
 
-data class AccountData(val balance: AccountBalance, val rows: List<EntryRow>) {
+/** What came into an account and what left it in a month, transfers too. */
+data class MonthFlow(val month: Period, val inMinor: Long, val outMinor: Long)
+
+/** The last six months up to [now], the oldest first. */
+fun monthFlows(account: Long, rows: List<EntryRow>, now: Period): List<MonthFlow> {
+    val byMonth = rows.groupBy { Period.of(it.entry.day, now.startsOn) }
+    return generateSequence(now) { it.earlier() }.take(6).map { month ->
+        val (arrived, left) = byMonth[month].orEmpty().map { it.entry }.partition { it.kind == EntryKind.Income || it.toAccountId == account }
+        MonthFlow(month, arrived.sumOf { it.amountMinor }, left.sumOf { it.amountMinor })
+    }.toList().asReversed()
+}
+
+data class AccountData(val balance: AccountBalance, val rows: List<EntryRow>, val now: Period) {
     val days = byDay(rows)
+    val months = monthFlows(balance.account.id, rows, now)
 }
 
 class AccountViewModel(id: Long, private val ledger: Ledger) : ViewModel() {
-    val state = combine(ledger.balances.map { list -> list.find { it.account.id == id } }.filterNotNull(), ledger.entriesOf(id), ::AccountData)
+    val state = combine(ledger.balances.map { list -> list.find { it.account.id == id } }.filterNotNull(), ledger.entriesOf(id), ledger.currentMonth(), ::AccountData)
         .asContent().stateFor(viewModelScope)
 
     fun correct(account: AccountBalance, form: BalanceForm) = submit(form) { ledger.correct(account, it) }
@@ -121,6 +140,7 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
                                 AccountType.Loan -> LoanTerms(balance)
                                 else -> {}
                             }
+                            if (data.months.count { it.inMinor + it.outMinor > 0 } > 1) Months(data.months)
                         }
                     }
                     item { SectionTitle(stringResource(Res.string.transactions), Modifier.padding(top = Space.xl)) }
@@ -132,6 +152,25 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
         }
         SheetWhile(corrects) {
             BalanceSheet(balance, onSave = { model.correct(balance, it) }, onClose = { corrects = false })
+        }
+    }
+}
+
+@Composable
+private fun Months(months: List<MonthFlow>) {
+    var place by rememberSaveable { mutableIntStateOf(months.lastIndex) }
+    val colors = MaterialTheme.colorScheme
+    Panel {
+        val shown = months[place]
+        SectionTitle(stringResource(Res.string.in_and_out))
+        PairBars(months.mapIndexed { index, it ->
+            val name = periodName(it.month)
+            BarPair(it.inMinor.toFloat(), it.outMinor.toFloat(), name.take(3), stringResource(Res.string.in_out_spoken, name, money(it.inMinor), money(it.outMinor)), index == place) { place = index }
+        }, colors.tertiary, colors.error)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+            Text(periodName(shown.month), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            MoneyText("+" + money(shown.inMinor), style = MaterialTheme.typography.titleSmall, color = colors.tertiary)
+            MoneyText(money(shown.outMinor), style = MaterialTheme.typography.titleSmall, color = colors.error)
         }
     }
 }

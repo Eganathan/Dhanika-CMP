@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.designsystem
 
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import dev.eknath.components.InkScene
 import dev.eknath.components.Scene
 import dev.eknath.components.InkField
@@ -108,20 +109,37 @@ fun MoneyText(text: String, modifier: Modifier = Modifier, style: TextStyle = Ma
     Text(text, modifier, style = style.forMoney(), color = color, maxLines = 1, softWrap = false)
 }
 
-/** How much of a limit is used. Turns to the error colour past the limit; the text beside it says so in words. */
+/** How much of a limit is used, with a [mark] such as how much of the month is over, named by [markLabel]. Turns to the error colour past the limit; the text beside it says so in words. */
 @Composable
-fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
+fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary, mark: Float? = null, markLabel: String = "") {
     val over = fraction > 1f
     val grown by growing(fraction.coerceIn(0f, 1f))
     val fill = if (over) MaterialTheme.colorScheme.error else color
-    Box(
-        modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant).drawBehind {
-            val length = size.width * grown.coerceIn(0f, 1f)
-            val left = if (layoutDirection == LayoutDirection.Rtl) size.width - length else 0f
-            drawRoundRect(fill, Offset(left, 0f), Size(length, size.height), CornerRadius(size.height / 2))
-        }.clearAndSetSemantics {},
-    )
+    val ink = MaterialTheme.colorScheme.onSurface
+    val paper = MaterialTheme.colorScheme.background
+    if (mark == null) return Bar(modifier) { used(grown, fill) }
+    Column(modifier.fillMaxWidth().clearAndSetSemantics {}) {
+        Bar(Modifier) {
+            used(grown, fill)
+            val x = size.width * if (layoutDirection == LayoutDirection.Rtl) 1 - mark else mark
+            drawRect(paper, Offset(x - 3.dp.toPx(), 0f), Size(6.dp.toPx(), size.height))
+            drawRect(ink, Offset(x - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height))
+        }
+        Text(markLabel, Modifier.padding(top = 2.dp).layout { measurable, constraints ->
+            val label = measurable.measure(constraints.copy(minWidth = 0))
+            layout(constraints.maxWidth, label.height) { label.placeRelative((constraints.maxWidth * mark - label.width / 2f).toInt().coerceIn(0, constraints.maxWidth - label.width), 0) }
+        }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
+
+private fun DrawScope.used(part: Float, color: Color) {
+    val length = size.width * part.coerceIn(0f, 1f)
+    drawRoundRect(color, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - length else 0f, 0f), Size(length, size.height), CornerRadius(size.height / 2))
+}
+
+@Composable
+private fun Bar(modifier: Modifier, draw: DrawScope.() -> Unit) =
+    Box(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant).drawBehind(draw).clearAndSetSemantics {})
 
 /**
  * For something that can be pressed: its highlight reaches past the column by [by] on both sides,

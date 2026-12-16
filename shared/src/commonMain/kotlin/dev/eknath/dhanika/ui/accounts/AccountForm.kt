@@ -15,7 +15,7 @@ import dhanika.shared.generated.resources.*
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 
-enum class AccountField { Type, Name, Purpose, Amount, Rate, Payout, Start, End, Monthly, SafetyNet, Archived }
+enum class AccountField { Type, Name, Purpose, Amount, Rate, Payout, Start, End, Monthly, SafetyNet, NetWorth, Archived }
 
 internal val Map<AccountField, String>.type get() = AccountType.valueOf(getValue(AccountField.Type))
 internal val AccountType.isDeposit get() = this == AccountType.FixedDeposit || this == AccountType.RecurringDeposit
@@ -48,6 +48,7 @@ fun Map<AccountField, String>.toAccount(before: Account?): Account {
         endDay = getValue(AccountField.End).takeIf { type.isDeposit && it.isNotEmpty() }?.let(LocalDate::parse),
         monthlyMinor = parseMoney(getValue(AccountField.Monthly))?.takeIf { type.hasMonthly && it > 0 },
         inSafetyNet = getValue(AccountField.SafetyNet).toBoolean() && type.group != AccountGroup.Owed,
+        inNetWorth = getValue(AccountField.NetWorth).toBoolean(),
         archived = getValue(AccountField.Archived).toBoolean(),
     )
 }
@@ -63,6 +64,7 @@ private fun valuesOf(account: Account?, type: AccountType, name: String) = mapOf
     AccountField.End to account?.endDay?.toString().orEmpty(),
     AccountField.Monthly to account?.monthlyMinor?.let(::editableMoney).orEmpty(),
     AccountField.SafetyNet to (account?.inSafetyNet ?: false).toString(),
+    AccountField.NetWorth to (account?.inNetWorth ?: true).toString(),
     AccountField.Archived to (account?.archived ?: false).toString(),
 )
 

@@ -1,5 +1,11 @@
 package dev.eknath.dhanika.ui
 
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+import kotlin.time.Clock
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import dev.eknath.dhanika.ui.accounts.AccountForm
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,8 +51,27 @@ class AppViewModel(private val ledger: Ledger) : ViewModel() {
     fun choose(theme: ThemeChoice, onFail: () -> Unit) = change(onFail) { it.copy(theme = theme) }
     fun nameInShortcut(accountId: Long?, onFail: () -> Unit) = change(onFail) { it.copy(shortcutAccountId = accountId) }
     fun remind(on: Boolean, onFail: () -> Unit) = change(onFail) { it.copy(reminds = on) }
+    fun showHours24(on: Boolean, onFail: () -> Unit) = change(onFail) { it.copy(hours24 = on) }
+    fun startMonthOn(day: Int, onFail: () -> Unit) = change(onFail) { it.copy(monthStart = day) }
+    fun lock(on: Boolean, onFail: () -> Unit) = change(onFail) { it.copy(locked = on) }
+    fun remindDaily(on: Boolean, onFail: () -> Unit) = change(onFail) { it.copy(remindsDaily = on) }
     fun showDemo(currency: Currency, onFail: () -> Unit) = write(onFail) { ledger.showDemo(currency) }
     fun startAgain(onFail: () -> Unit) = write(onFail) { ledger.startAgain() }
+
+    /** Whether the owner of the device was recognised. It is kept here so that turning the phone doesn't ask again, and it ends with the app. */
+    var isOwner by mutableStateOf(false)
+        private set
+    private var leftAt: Instant? = null
+
+    fun recognised() { isOwner = true }
+    fun left() { leftAt = Clock.System.now() }
+
+    /** A short look at another app doesn't ask again. */
+    fun cameBack() {
+        val away = leftAt?.let { (Clock.System.now() - it).absoluteValue } ?: return // the clock of the phone, because others stop while it sleeps
+        leftAt = null
+        if (away > 1.minutes) isOwner = false
+    }
 
     private fun change(onFail: () -> Unit, change: (Preferences) -> Preferences) = write(onFail) { ledger.change(change) }
 }

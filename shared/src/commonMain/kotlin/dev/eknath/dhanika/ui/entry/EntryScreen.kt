@@ -1,5 +1,8 @@
 package dev.eknath.dhanika.ui.entry
 
+import dev.eknath.dhanika.data.tagsOf
+import dev.eknath.dhanika.ui.TimeField
+import kotlinx.datetime.LocalTime
 import dev.eknath.dhanika.ui.kindTints
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
@@ -170,7 +173,10 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
                 ) { done(); form.change(EntryField.Category, it.toString()) }
                 account(EntryField.Account, Res.string.account)
             }
-            DayField(stringResource(Res.string.date), LocalDate.parse(state[EntryField.Day]), onOpen = done) { form.change(EntryField.Day, it.toString()) }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                DayField(stringResource(Res.string.date), LocalDate.parse(state[EntryField.Day]), modifier = Modifier.weight(1.4f), onOpen = done, onPick = form::changeDay)
+                TimeField(stringResource(Res.string.time), state[EntryField.Time].takeIf { it.isNotEmpty() }?.let(LocalTime::parse), Modifier.weight(1f), onOpen = done) { form.change(EntryField.Time, it?.toString().orEmpty()) }
+            }
             if (isNew) RepeatChoice(
                 Every.entries.find { it.name == state[EntryField.Every] }, state[EntryField.AddsItself].toBoolean(), onOpen = done,
                 onEvery = { form.change(EntryField.Every, it?.name.orEmpty()) }, onAddsItself = { form.change(EntryField.AddsItself, it.toString()) },
@@ -179,6 +185,11 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
                 form, state, EntryField.Note, stringResource(Res.string.note), Modifier.onFocusChanged { if (it.isFocused) done() },
                 keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), longest = 120,
             )
+            if (data.tags.isEmpty()) Text(stringResource(Res.string.tag_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                val used = tagsOf(state[EntryField.Note])
+                data.tags.forEach { tag -> InkChip(tag in used, "#$tag", { done(); form.toggleTag(tag) }, role = Role.Checkbox) }
+            }
         }
         AnimatedVisibility(typing && compact, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { pad() }
         SaveButton(state.submit) { model.save(form) }

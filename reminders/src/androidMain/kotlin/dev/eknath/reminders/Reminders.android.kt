@@ -56,7 +56,7 @@ public class ReminderReceiver : BroadcastReceiver() {
 
 private fun Context.store() = getSharedPreferences("dev.eknath.reminders", Context.MODE_PRIVATE)
 
-private fun Reminder.millis(): Long = LocalDateTime(day, LocalTime(MORNING, 0)).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+private fun Reminder.millis(): Long = LocalDateTime(day, LocalTime(hour, 0)).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
 
 /** Not to the minute: that would need a permission, and a reminder for a day doesn't. */
 private fun Context.setAlarm() {
@@ -73,7 +73,7 @@ private fun Context.show(reminder: Reminder) {
     manager.createNotificationChannel(NotificationChannel(CHANNEL, store().getString(NAME, null) ?: CHANNEL, NotificationManager.IMPORTANCE_DEFAULT))
     val open = packageManager.getLaunchIntentForPackage(packageName)?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE) }
     manager.notify(
-        reminder.id, 0,
+        reminder.topic, 0,
         NotificationCompat.Builder(this, CHANNEL).setSmallIcon(store().getInt(ICON, android.R.drawable.ic_dialog_info))
             .setContentTitle(reminder.title).setContentText(reminder.text).setContentIntent(open).setAutoCancel(true).build(),
     )
@@ -81,11 +81,12 @@ private fun Context.show(reminder: Reminder) {
 
 private fun Context.waiting(): List<Reminder> {
     val all = JSONArray(store().getString(LIST, null) ?: return emptyList())
-    return List(all.length()) { all.getJSONObject(it) }.map { Reminder(it.getString("id"), it.getString("title"), it.getString("text"), LocalDate.parse(it.getString("day"))) }
+    return List(all.length()) { all.getJSONObject(it) }
+        .map { Reminder(it.getString("id"), it.getString("title"), it.getString("text"), LocalDate.parse(it.getString("day")), it.optInt("hour", MORNING), it.optString("topic", it.getString("id"))) }
 }
 
 private fun List<Reminder>.toJson(): String =
-    JSONArray(map { JSONObject().put("id", it.id).put("title", it.title).put("text", it.text).put("day", it.day.toString()) }).toString()
+    JSONArray(map { JSONObject().put("id", it.id).put("title", it.title).put("text", it.text).put("day", it.day.toString()).put("hour", it.hour).put("topic", it.topic) }).toString()
 
 @Composable
 public actual fun rememberReminderPermission(onAnswer: (Boolean) -> Unit): () -> Unit {

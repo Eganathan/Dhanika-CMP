@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The form, and what can be picked in it. [often] is what gets recorded again and again, to fill in at once. */
-class EntryData(val form: EntryForm, val entry: Entry?, val categories: List<Category>, val accounts: List<AccountBalance>, val often: List<EntryRow> = emptyList())
+class EntryData(val form: EntryForm, val entry: Entry?, val categories: List<Category>, val accounts: List<AccountBalance>, val often: List<EntryRow> = emptyList(), val tags: List<String> = emptyList())
 
 /** Adds or edits a transaction, see [EntryRoute]. What was typed survives the system closing the app. */
 class EntryViewModel(route: EntryRoute, private val ledger: Ledger, private val filter: AccountFilter, private val saved: SavedStateHandle) : ViewModel() {
@@ -51,11 +51,11 @@ class EntryViewModel(route: EntryRoute, private val ledger: Ledger, private val 
             val form = EntryForm(entry, startAccount(accounts.map { it.account }, route.account, to), to, if (to != null) EntryKind.Transfer else EntryKind.valueOf(route.kind), copy)
             form.restoreFrom(saved)
             launch { form.keepIn(saved) }
-            combine(ledger.categories, ledger.balances) { categories, balances ->
+            combine(ledger.categories, ledger.balances, ledger.tags) { categories, balances, tags ->
                 val known = entry ?: copy
                 val offered = offered(balances, known)
                 val choices = categories.filter { !it.archived || it.id == known?.categoryId }
-                EntryData(form, entry, choices, offered, often.filter { row -> choices.any { it.id == row.entry.categoryId } && offered.any { it.account.id == row.entry.accountId } })
+                EntryData(form, entry, choices, offered, often.filter { row -> choices.any { it.id == row.entry.categoryId } && offered.any { it.account.id == row.entry.accountId } }, tags.take(8))
             }.collect { _state.value = ContentState.Content(it) }
         }
     }

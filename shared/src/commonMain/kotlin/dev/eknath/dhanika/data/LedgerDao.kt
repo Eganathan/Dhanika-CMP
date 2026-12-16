@@ -22,13 +22,13 @@ private const val REPEATS = """
 
 @Dao
 interface LedgerDao {
-    @Query("$ROWS WHERE e.day BETWEEN :from AND :to ORDER BY e.day DESC, e.id DESC")
+    @Query("$ROWS WHERE e.day BETWEEN :from AND :to ORDER BY e.day DESC, e.time DESC, e.id DESC")
     fun entries(from: LocalDate, to: LocalDate): Flow<List<EntryRow>>
 
-    @Query("$ROWS WHERE :account IS NULL OR e.accountId = :account OR e.toAccountId = :account ORDER BY e.day DESC, e.id DESC LIMIT :limit")
+    @Query("$ROWS WHERE :account IS NULL OR e.accountId = :account OR e.toAccountId = :account ORDER BY e.day DESC, e.time DESC, e.id DESC LIMIT :limit")
     fun recent(limit: Int, account: Long?): Flow<List<EntryRow>>
 
-    @Query("$ROWS WHERE e.accountId = :id OR e.toAccountId = :id ORDER BY e.day DESC, e.id DESC")
+    @Query("$ROWS WHERE e.accountId = :id OR e.toAccountId = :id ORDER BY e.day DESC, e.time DESC, e.id DESC")
     fun entriesOf(id: Long): Flow<List<EntryRow>>
 
     @Query("SELECT MIN(day) FROM entries WHERE kind = 'Expense'")
@@ -58,7 +58,7 @@ interface LedgerDao {
     )
     fun balances(): Flow<List<AccountBalance>>
 
-    @Query("SELECT * FROM categories ORDER BY archived, id")
+    @Query("SELECT * FROM categories ORDER BY archived, place, id")
     fun categories(): Flow<List<Category>>
 
     @Query("SELECT * FROM accounts ORDER BY archived, id")
@@ -77,6 +77,11 @@ interface LedgerDao {
         """
     )
     suspend fun often(since: LocalDate): List<EntryRow>
+
+    /** The notes that may have a tag, newest first. */
+    @Query("SELECT note FROM entries WHERE note LIKE '%#%' ORDER BY day DESC, id DESC LIMIT 200") fun notesWithTags(): Flow<List<String>>
+
+    @Query("$ROWS WHERE e.note LIKE '%#%' ORDER BY e.day DESC, e.time DESC, e.id DESC") fun rowsWithTags(): Flow<List<EntryRow>>
 
     /** False only while nothing was ever recorded. */
     @Query("SELECT EXISTS(SELECT 1 FROM entries)") fun hasEntries(): Flow<Boolean>
@@ -122,6 +127,13 @@ interface LedgerDao {
     @Query("UPDATE accounts SET adjustMinor = :adjustMinor WHERE id = :id")
     suspend fun setAdjustment(id: Long, adjustMinor: Long)
 
+    @Query("SELECT COALESCE(MAX(place), 0) FROM categories") suspend fun lastPlace(): Int
+    @Query("UPDATE categories SET place = :place WHERE id = :id") suspend fun setPlace(id: Long, place: Int)
+
+    /** Puts categories in the order of [ids]. */
+    @Transaction
+    suspend fun arrange(ids: List<Long>) = ids.forEachIndexed { index, id -> setPlace(id, index + 1) }
+
     @Query("SELECT * FROM entries ORDER BY day, id") suspend fun allEntries(): List<Entry>
     @Query("SELECT * FROM categories") suspend fun allCategories(): List<Category>
     @Query("SELECT * FROM accounts") suspend fun allAccounts(): List<Account>
@@ -157,7 +169,8 @@ interface LedgerDao {
     /** Adds what a table of transactions holds. [make] gets the ids of the names, and what is new is added first. */
     @Transaction
     suspend fun addAll(newCategories: List<Category>, newAccounts: List<Account>, make: (List<Category>, List<Account>) -> List<Entry>) {
-        saveCategories(newCategories); saveAccounts(newAccounts)
+        val place = lastPlace()
+        saveCategories(newCategories.map { it.copy(place = place + 1) }); saveAccounts(newAccounts)
         saveEntries(make(allCategories(), allAccounts()))
     }
 

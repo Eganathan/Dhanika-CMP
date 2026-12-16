@@ -26,10 +26,11 @@ public class IosReminders : Reminders {
             val content = UNMutableNotificationContent().apply {
                 setTitle(reminder.title)
                 setBody(reminder.text)
+                setThreadIdentifier(reminder.topic)
                 setSound(UNNotificationSound.defaultSound)
             }
             val morning = NSDateComponents().apply {
-                year = reminder.day.year.toLong(); month = reminder.day.month.number.toLong(); day = reminder.day.day.toLong(); hour = MORNING.toLong()
+                year = reminder.day.year.toLong(); month = reminder.day.month.number.toLong(); day = reminder.day.day.toLong(); hour = reminder.hour.toLong()
             }
             center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(reminder.id, content, UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(morning, repeats = false)), null)
         }

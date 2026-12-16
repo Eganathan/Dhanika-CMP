@@ -2,7 +2,6 @@ package dev.eknath.dhanika
 
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.WidgetStore
-import dev.eknath.dhanika.util.currentMonth
 import dev.eknath.dhanika.widget.WidgetHost
 import dev.eknath.dhanika.widget.dhanikaWidgets
 import dev.eknath.widgetkit.WidgetKit
@@ -13,7 +12,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.datetime.plusMonth
 import org.koin.mp.KoinPlatform
 
 private val scope = MainScope()
@@ -33,11 +31,13 @@ fun startWidgetUpdates(save: (Map<String, String>) -> Unit) {
     initKoin()
     val koin = KoinPlatform.getKoin()
     val now = koin.get<WidgetKit>()
-    val next = dhanikaWidgets(koin.get<Ledger>(), currentMonth().map { it.plusMonth().firstDay })
+    val ledger = koin.get<Ledger>()
+    val nextMonth = ledger.currentMonth().map { it.later().firstDay }
+    val next = dhanikaWidgets(ledger, nextMonth)
     scope.launch {
         koin.get<WidgetStore>().layoutOf(ONLY).flatMapLatest { layout ->
-            combine(now.snapshots(layout, MEDIUM), now.snapshots(layout), next.snapshots(layout, MEDIUM), next.snapshots(layout)) { medium, large, mediumNext, largeNext ->
-                mapOf("medium" to medium, "large" to large, "mediumNext" to mediumNext, "largeNext" to largeNext)
+            combine(now.snapshots(layout, MEDIUM), now.snapshots(layout), next.snapshots(layout, MEDIUM), next.snapshots(layout), nextMonth) { medium, large, mediumNext, largeNext, from ->
+                mapOf("medium" to medium, "large" to large, "mediumNext" to mediumNext, "largeNext" to largeNext, "nextFrom" to from.toString())
             }
         }.collect { save(it) }
     }

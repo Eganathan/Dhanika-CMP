@@ -89,6 +89,7 @@ import org.jetbrains.compose.resources.stringResource
 @Serializable data class EntryRoute(val id: Long = 0, val to: Long = 0, val kind: String = EntryKind.Expense.name, val account: Long = 0, val copy: Long = 0)
 
 val LocalCurrency = staticCompositionLocalOf { Currency.INR }
+val LocalHours24 = staticCompositionLocalOf { false }
 val LocalMessages = staticCompositionLocalOf<Messages> { error("No messages outside MainScreen") }
 
 /** Short messages at the bottom of the window. They outlive the screen that sent them. */
@@ -167,6 +168,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
     val addsAccount = destination?.hasRoute<AccountsRoute>() == true // the add button adds what the screen lists
     CompositionLocalProvider(
         LocalCurrency provides preferences.currency,
+        LocalHours24 provides preferences.hours24,
         LocalMessages provides remember { Messages(host, scope) },
         LocalLeaving provides leaving,
     ) {
@@ -205,7 +207,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 page<AnalysisRoute> { AnalysisScreen(it.toRoute<AnalysisRoute>().period, onOpen = { id -> nav.navigate(EntryDetailRoute(id)) }, onBack = { nav.navigateUp() }) }
                 page<EntryDetailRoute> { entry ->
                     val id = entry.toRoute<EntryDetailRoute>().id
-                    EntryDetail(id, onEdit = { nav.navigate(EntryRoute(id)) }, onCopy = { nav.navigate(EntryRoute(copy = id)) }, onClose = { nav.navigateUp() })
+                    EntryDetail(id, onEdit = { nav.navigate(EntryRoute(id)) }, onCopy = { nav.navigate(EntryRoute(copy = id)) }, onOpen = { nav.navigate(EntryDetailRoute(it)) }, onClose = { nav.navigateUp() })
                 }
                 composable<AccountFormRoute> { InkReveal(touch) { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) } }
                 page<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }

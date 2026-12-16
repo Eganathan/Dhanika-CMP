@@ -1,8 +1,6 @@
 package dev.eknath.dhanika.widget
 
-import kotlinx.datetime.yearMonth
 import kotlinx.datetime.LocalDate
-import kotlinx.coroutines.flow.distinctUntilChanged
 import dev.eknath.dhanika.util.currentDay
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -62,7 +60,7 @@ fun dhanikaWidgets(ledger: Ledger, days: Flow<LocalDate> = currentDay()): Widget
     )
     onProblem = { name, cause -> println("Widget: left out '$name': ${cause ?: "unknown component"}") }
     val currency = ledger.preferences.map { it.currency }
-    val months = days.map { it.yearMonth }.distinctUntilChanged()
+    val months = ledger.currentMonth(days)
     val month = months.flatMapLatest(ledger::summary)
     val worth = combine(ledger.balances, months.flatMapLatest(ledger::usualMonth)) { accounts, usual -> worth(accounts, usual) }
 

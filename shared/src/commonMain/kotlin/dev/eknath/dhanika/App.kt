@@ -1,5 +1,6 @@
 package dev.eknath.dhanika
 
+import dev.eknath.dhanika.ui.Locked
 import dev.eknath.dhanika.ui.repeats.publishReminders
 import dev.eknath.reminders.Reminders
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -49,7 +50,7 @@ fun App(onShown: () -> Unit = {}, instead: (@Composable () -> Unit)? = null) {
                 state is ContentState.Error -> LoadFailed()
                 preferences == null -> Box(Modifier) // a moment, while the database opens
                 !preferences.welcomed -> WelcomeScreen(model)
-                else -> MeasureWindow { if (instead != null) instead() else MainScreen(preferences, model) }
+                else -> Locked(preferences.locked, model) { MeasureWindow { if (instead != null) instead() else MainScreen(preferences, model) } }
             }
         }
     }

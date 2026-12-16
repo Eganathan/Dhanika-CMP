@@ -65,6 +65,9 @@ struct SnapshotStore {
 
     var saved: Date? { defaults?.object(forKey: "widgetkit.saved") as? Date }
 
+    /// Something else the app saved with them, as it is.
+    func text(_ name: String) -> String? { defaults?.dictionary(forKey: "widgetkit.snapshots")?[name] as? String }
+
     /// Nil until the app has run once, or when the saved text can't be read.
     func load(_ name: String) -> WidgetSnapshot? {
         guard let json = defaults?.dictionary(forKey: "widgetkit.snapshots")?[name] as? String else { return nil }

@@ -61,7 +61,6 @@ import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.Figure
 import dev.eknath.dhanika.ui.dateName
 import dev.eknath.dhanika.ui.money
-import dev.eknath.dhanika.util.currentMonth
 import dev.eknath.dhanika.util.editableMoney
 import dhanika.shared.generated.resources.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -103,7 +102,7 @@ data class AccountsData(val accounts: List<AccountBalance>, val worth: Worth)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountsViewModel(ledger: Ledger) : ViewModel() {
-    val state = combine(ledger.balances, currentMonth().flatMapLatest(ledger::usualMonth)) { accounts, usual -> AccountsData(accounts, worth(accounts, usual)) }
+    val state = combine(ledger.balances, ledger.currentMonth().flatMapLatest(ledger::usualMonth)) { accounts, usual -> AccountsData(accounts, worth(accounts, usual)) }
         .asContent().stateFor(viewModelScope)
 }
 
@@ -152,7 +151,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(title: String
     if (accounts.isEmpty()) return
     item {
         SectionTitle(stringResource(title), Modifier.padding(top = Space.xl)) {
-            Balance(accounts.sumOf { it.balanceMinor }, MaterialTheme.typography.titleSmall)
+            Balance(accounts.filter { it.account.inNetWorth }.sumOf { it.balanceMinor }, MaterialTheme.typography.titleSmall)
         }
     }
     item {
@@ -180,8 +179,10 @@ fun AccountStack(accounts: List<AccountBalance>, selected: Long, onOpen: (Long) 
 private fun describe(account: Account): String? {
     val type = stringResource(account.type.label)
     val first = account.purpose.ifEmpty { type }
-    val end = account.endDay.takeIf { account.type.group == AccountGroup.Savings } ?: return first.takeIf { it != account.name }
-    return stringResource(Res.string.account_until, first, dateName(end))
+    val end = account.endDay.takeIf { account.type.group == AccountGroup.Savings }
+    val text = if (end == null) first.takeIf { it != account.name } else stringResource(Res.string.account_until, first, dateName(end))
+    if (account.inNetWorth) return text
+    return listOfNotNull(text, stringResource(Res.string.not_counted)).joinToString(", ")
 }
 
 @Composable

@@ -1,5 +1,17 @@
 package dev.eknath.dhanika.ui.entry
 
+import dev.eknath.dhanika.ui.RowsSheet
+import dev.eknath.dhanika.data.withoutTags
+import dev.eknath.dhanika.data.tagsOf
+import dev.eknath.components.SheetFor
+import dev.eknath.components.InkChip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import dev.eknath.dhanika.ui.timeName
 import dev.eknath.dhanika.ui.color
 import dev.eknath.components.PressLook
 import dev.eknath.components.PressButton
@@ -52,19 +64,22 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-class EntryDetailViewModel(id: Long, ledger: Ledger) : ViewModel() {
+class EntryDetailViewModel(id: Long, private val ledger: Ledger) : ViewModel() {
     /** Once shown it stays while it is deleted, so that the page can close without turning empty first. */
     val state = ledger.row(id).withIndex().filter { (index, row) -> index == 0 || row != null }
         .map { (_, row) -> if (row == null) ContentState.Empty else ContentState.Content(row) }
         .stateFor(viewModelScope)
+
+    fun tagged(tag: String) = ledger.tagged(tag)
 }
 
 /** One transaction to read, as its own screen or [beside] the list. Changing it is a step further, in the form. */
 @Composable
-fun EntryDetail(id: Long, onEdit: () -> Unit, onCopy: () -> Unit, onClose: () -> Unit, beside: Boolean = false) {
+fun EntryDetail(id: Long, onEdit: () -> Unit, onCopy: () -> Unit, onOpen: (Long) -> Unit, onClose: () -> Unit, beside: Boolean = false) {
     val model = koinViewModel<EntryDetailViewModel>(key = "entry-$id") { parametersOf(id) }
     val state: ContentState<EntryRow> by model.state.collectAsStateWithLifecycle()
     val delete = rememberDelete()
+    var tag by rememberSaveable { mutableStateOf<String?>(null) }
     ContentHost(state, empty = { EmptyMessage(stringResource(Res.string.gone), stringResource(Res.string.gone_text), action = stringResource(Res.string.close), onAction = onClose) }) { row ->
         val entry = row.entry
         Page(maxWidth = 560) {
@@ -84,9 +99,14 @@ fun EntryDetail(id: Long, onEdit: () -> Unit, onCopy: () -> Unit, onClose: () ->
                     (if (income) "+" else "") + money(entry.amountMinor),
                     MaterialTheme.typography.displayLarge.forMoney().copy(color = entry.kind.color ?: MaterialTheme.colorScheme.onBackground),
                 )
-                if (entry.note.isNotEmpty()) Text(entry.note, style = MaterialTheme.typography.titleLarge)
+                withoutTags(entry.note).let { if (it.isNotEmpty()) Text(it, style = MaterialTheme.typography.titleLarge) }
+                val tags = tagsOf(entry.note)
+                if (tags.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                    tags.forEach { InkChip(false, "#$it", { tag = it }, role = Role.Button) }
+                }
                 Panel {
                     Fact(stringResource(Res.string.date), dayName(entry.day))
+                    entry.time?.let { Fact(stringResource(Res.string.time), timeName(it)) }
                     if (entry.kind == EntryKind.Transfer) {
                         Fact(stringResource(Res.string.from_account), row.accountName)
                         Fact(stringResource(Res.string.to_account), row.toAccountName.orEmpty())
@@ -97,6 +117,10 @@ fun EntryDetail(id: Long, onEdit: () -> Unit, onCopy: () -> Unit, onClose: () ->
                 }
                 PressButton(stringResource(Res.string.add_again), onCopy, look = PressLook.Soft, icon = AppIcons.Add)
             }
+        }
+        SheetFor(tag) { shown ->
+            val rows by remember(shown) { model.tagged(shown) }.collectAsStateWithLifecycle(emptyList())
+            RowsSheet("#$shown", rows, onOpen = { tag = null; if (it != id) onOpen(it) }, onClose = { tag = null })
         }
     }
 }

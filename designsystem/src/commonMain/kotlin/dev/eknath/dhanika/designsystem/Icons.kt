@@ -45,6 +45,12 @@ object AppIcons {
     val Accounts = icon("Accounts", "M4,5 H18 A2,2 0 0,1 20,7 V8 H13 A2,2 0 0,0 11,10 V14 A2,2 0 0,0 13,16 H20 V17 A2,2 0 0,1 18,19 H4 A2,2 0 0,1 2,17 V7 A2,2 0 0,1 4,5 Z M13,10 H22 V14 H13 Z")
     val Chart = icon("Chart", "M4,11 H8 V20 H4 Z M10,4 H14 V20 H10 Z M16,8 H20 V20 H16 Z")
 
+    val Clock = icon("Clock", "M12,2 A10,10 0 1,0 12,22 A10,10 0 1,0 12,2 Z M12,4 A8,8 0 1,1 12,20 A8,8 0 1,1 12,4 Z M11,7 H13 V11.6 L16.2,14.8 L14.8,16.2 L11,12.4 Z")
+
+    /** What a row is dragged by, and a closed lock. */
+    val Grip = icon("Grip", "M4,9 H20 V11 H4 Z M4,13 H20 V15 H4 Z")
+    val Lock = icon("Lock", "M7,10 V7 A5,5 0 0,1 17,7 V10 H18 A2,2 0 0,1 20,12 V20 A2,2 0 0,1 18,22 H6 A2,2 0 0,1 4,20 V12 A2,2 0 0,1 6,10 Z M9,10 H15 V7 A3,3 0 0,0 9,7 Z M11,14 H13 V18 H11 Z")
+
     /** Money going out, coming in, and moving between one's own accounts. */
     val Expense = icon("Expense", "M6,16.6 L14.6,8 H8 V6 H18 V16 H16 V9.4 L7.4,18 Z")
     val Income = icon("Income", "M18,7.4 L9.4,16 H16 V18 H6 V8 H8 V14.6 L16.6,6 Z")

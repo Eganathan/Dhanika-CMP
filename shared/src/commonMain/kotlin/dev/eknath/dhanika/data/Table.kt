@@ -1,18 +1,19 @@
 package dev.eknath.dhanika.data
 
+import kotlinx.datetime.LocalTime
 import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.parseMoney
 import kotlinx.datetime.LocalDate
 
-// Transactions as a CSV table, for a spreadsheet. The first line names the columns, and days are written like 2026-12-31.
+// Transactions as a CSV table, for a spreadsheet. The first line names the columns, days are written like 2026-12-31, and times like 13:30.
 
-private enum class Column(val title: String) { Day("Date"), Kind("Type"), Amount("Amount"), Category("Category"), Account("Account"), To("To account"), Note("Note") }
+private enum class Column(val title: String) { Day("Date"), Time("Time"), Kind("Type"), Amount("Amount"), Category("Category"), Account("Account"), To("To account"), Note("Note") }
 
 fun Backup.toTable(): String {
     val categoryNames = categories.associate { it.id to it.name }
     val accountNames = accounts.associate { it.id to it.name }
     val lines = entries.map {
-        listOf(it.day.toString(), it.kind.name, editableMoney(it.amountMinor), categoryNames[it.categoryId], accountNames[it.accountId], accountNames[it.toAccountId], it.note)
+        listOf(it.day.toString(), it.time?.toString(), it.kind.name, editableMoney(it.amountMinor), categoryNames[it.categoryId], accountNames[it.accountId], accountNames[it.toAccountId], it.note)
     }
     return (listOf(Column.entries.map { it.title }) + lines).joinToString("\r\n", postfix = "\r\n") { line -> line.joinToString(",") { cell(it.orEmpty()) } }
 }
@@ -20,7 +21,7 @@ fun Backup.toTable(): String {
 private fun cell(text: String) = if (text.any { it in ",\"\r\n" }) "\"${text.replace("\"", "\"\"")}\"" else text
 
 /** A line of the table before its names have ids. */
-internal data class Line(val day: LocalDate, val kind: EntryKind, val amountMinor: Long, val category: String, val account: String, val to: String, val note: String)
+internal data class Line(val day: LocalDate, val kind: EntryKind, val amountMinor: Long, val category: String, val account: String, val to: String, val note: String, val time: LocalTime? = null)
 
 /** What a table would add. [known] lines are here already, and [unread] holds the numbers of the lines that make no sense. */
 class Import internal constructor(
@@ -35,7 +36,7 @@ class Import internal constructor(
             val transfer = it.kind == EntryKind.Transfer
             Entry(
                 kind = it.kind, amountMinor = it.amountMinor, categoryId = if (transfer) null else categoryIds.getValue(it.kind to it.category.key()),
-                accountId = accountIds.getValue(it.account.key()), toAccountId = if (transfer) accountIds.getValue(it.to.key()) else null, day = it.day, note = it.note,
+                accountId = accountIds.getValue(it.account.key()), toAccountId = if (transfer) accountIds.getValue(it.to.key()) else null, day = it.day, note = it.note, time = it.time,
             )
         }
     }
@@ -70,7 +71,7 @@ internal fun readTable(text: String, now: Backup): Import {
     )
 }
 
-private fun Line.same() = copy(category = category.key(), account = account.key(), to = to.key())
+private fun Line.same() = copy(category = category.key(), account = account.key(), to = to.key(), time = null) // a table from elsewhere may not have times
 
 private fun Backup.toLines(): List<Line> {
     val categoryNames = categories.associate { it.id to it.name }
@@ -89,7 +90,8 @@ private fun lineOf(number: Int, cells: List<String>, places: Map<Column, Int>, n
     val to = if (kind == EntryKind.Transfer) at(Column.To) else ""
     if (kind == EntryKind.Transfer && (to.isEmpty() || to.key() == account.key())) return null
     val category = if (kind == EntryKind.Transfer) "" else at(Column.Category).ifEmpty { if (kind == EntryKind.Income) "Other income" else "Other" }
-    return Line(day, kind, amount, category, account, to, at(Column.Note).take(120))
+    val time = LocalTime.Formats.ISO.parseOrNull(at(Column.Time))?.let { LocalTime(it.hour, it.minute) } // without one, the line is still good
+    return Line(day, kind, amount, category, account, to, at(Column.Note).take(120), time)
 }
 
 /** The cells of each line that isn't empty, with its number in the file. A quoted cell can hold commas, quotes and line breaks. */

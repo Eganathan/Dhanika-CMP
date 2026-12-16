@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.data
 
+import kotlinx.datetime.LocalTime
 import androidx.room3.ColumnInfo
 import androidx.room3.Embedded
 import androidx.room3.Entity
@@ -43,6 +44,8 @@ data class Category(
     val limitMinor: Long? = null,
     val archived: Boolean = false,
     val icon: CategoryIcon? = null,
+    /** Where it is in lists, smallest first. Those with the same number are in the order they were added. */
+    @ColumnInfo(defaultValue = "0") val place: Int = 0,
 )
 
 @Entity(tableName = "accounts")
@@ -66,6 +69,8 @@ data class Account(
     /** What is paid each month into a recurring deposit, or to a loan. */
     val monthlyMinor: Long? = null,
     val archived: Boolean = false,
+    /** Whether its balance is part of the net worth. What is spent from it always counts. */
+    @ColumnInfo(defaultValue = "1") val inNetWorth: Boolean = true,
 )
 
 /**
@@ -91,6 +96,8 @@ data class Entry(
     val toAccountId: Long? = null,
     val day: LocalDate,
     val note: String = "",
+    /** To the minute. Null when nobody knows it, as for what repeats or was recorded for another day. */
+    val time: LocalTime? = null,
 )
 
 /** How often something repeats. [months] is 0 when it isn't counted in months. */
@@ -153,8 +160,16 @@ data class Preferences(
     val shortcutAccountId: Long? = null,
     val welcomed: Boolean = false,
     @ColumnInfo(defaultValue = "0") val reminds: Boolean = false,
+    /** Asks in the evening of a day without transactions. */
+    @ColumnInfo(defaultValue = "0") val remindsDaily: Boolean = false,
     /** What is in the app is made up, see [demo]. */
     @ColumnInfo(defaultValue = "0") val demo: Boolean = false,
+    /** The day a month starts, see [dev.eknath.dhanika.util.Period]. */
+    @ColumnInfo(defaultValue = "1") val monthStart: Int = 1,
+    /** Shows 13:30 and not 1:30 pm. */
+    @ColumnInfo(defaultValue = "0") val hours24: Boolean = false,
+    /** Asks whose device it is before anything shows. Belongs to this device, so a backup doesn't change it. */
+    @ColumnInfo(defaultValue = "0") val locked: Boolean = false,
 )
 
 /** An entry with the names a list shows. */

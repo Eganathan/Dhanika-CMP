@@ -1,5 +1,10 @@
 package dev.eknath.dhanika.ui
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import dev.eknath.dhanika.designsystem.highlightPast
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.yearMonth
 import dev.eknath.dhanika.designsystem.IconDisc
 import dev.eknath.dhanika.data.CategoryIcon
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -120,7 +125,7 @@ fun monthName(month: YearMonth, now: YearMonth? = null): String {
 }
 
 @Composable
-fun periodName(period: Period, now: YearMonth): String =
+fun periodName(period: Period, now: YearMonth = today().yearMonth): String =
     if (period.month == null) "${period.year}" else monthName(YearMonth(period.year, period.month), now)
 
 @Composable
@@ -140,6 +145,18 @@ fun dayName(day: LocalDate): String {
 }
 
 /** "10 January 2028", for days far away, where the weekday says little. */
+/** "1:30 pm", or "13:30" with [hours24]. */
+@Composable
+fun timeName(time: LocalTime, hours24: Boolean = LocalHours24.current): String {
+    val minute = "${time.minute}".padStart(2, '0')
+    if (hours24) return "${"${time.hour}".padStart(2, '0')}:$minute"
+    return stringResource(if (time.hour < 12) Res.string.time_am else Res.string.time_pm, "${(time.hour + 11) % 12 + 1}:$minute")
+}
+
+/** "25 November" */
+@Composable
+fun dayAndMonth(day: LocalDate): String = "${day.day} ${stringArrayResource(Res.array.months).getOrElse(day.month.number - 1) { "" }}"
+
 @Composable
 fun dateName(day: LocalDate): String =
     "${day.day} ${stringArrayResource(Res.array.months).getOrElse(day.month.number - 1) { "" }} ${day.year}"
@@ -161,10 +178,13 @@ fun EntryLine(row: EntryRow, showDay: Boolean, selected: Boolean = false, inAcco
         selected = selected,
         onClick = onClick,
         trailing = {
-            MoneyText(
-                (if (arrives) "+" else "") + money(entry.amountMinor),
-                color = if (transfer && arrives) MaterialTheme.colorScheme.tertiary else entry.kind.color ?: MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                MoneyText(
+                    (if (arrives) "+" else "") + money(entry.amountMinor),
+                    color = if (transfer && arrives) MaterialTheme.colorScheme.tertiary else entry.kind.color ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                entry.time?.let { Text(timeName(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+            }
         },
     )
 }
@@ -303,8 +323,9 @@ fun shareOf(minor: Long, allMinor: Long): String = if (allMinor <= 0) "" else (m
 
 /** A category and its share of everything spent. */
 @Composable
-fun SpentRow(name: String, minor: Long, color: Long, allMinor: Long, icon: CategoryIcon?, percent: Boolean = false) {
-    Column(Modifier.padding(vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+fun SpentRow(name: String, minor: Long, color: Long, allMinor: Long, icon: CategoryIcon?, percent: Boolean = false, onClick: (() -> Unit)? = null) {
+    val press = if (onClick == null) Modifier else Modifier.highlightPast().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(horizontal = Space.s)
+    Column(press.padding(vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             IconDisc(icon.vector, dotColor(color), size = 28.dp)
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)

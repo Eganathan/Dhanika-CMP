@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.data
 
+import dev.eknath.dhanika.util.Period
 import dev.eknath.widgetkit.WidgetLayout
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -28,7 +29,7 @@ data class Backup(
         val accountIds = accounts.map { it.id }.toSet()
         fun fits(kind: EntryKind, amount: Long, category: Long?, account: Long, to: Long?) = amount >= 0 && account in accountIds &&
             if (kind == EntryKind.Transfer) to in accountIds && to != account && category == null else category in categoryIds && to == null
-        return accounts.isNotEmpty() && categories.isNotEmpty() &&
+        return accounts.isNotEmpty() && preferences.monthStart in Period.Starts && categories.isNotEmpty() &&
             listOf(categories.map { it.id }, accounts.map { it.id }, entries.map { it.id }, repeats.map { it.id }).all { ids -> ids.all { it > 0 } && ids.toSet().size == ids.size } &&
             entries.all { fits(it.kind, it.amountMinor, it.categoryId, it.accountId, it.toAccountId) } &&
             repeats.all { it.monthDay in 1..31 && fits(it.kind, it.amountMinor, it.categoryId, it.accountId, it.toAccountId) } &&

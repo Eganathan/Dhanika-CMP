@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.home
 
+import dev.eknath.dhanika.ui.periodName
+import dev.eknath.dhanika.util.Period
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
@@ -57,14 +59,12 @@ import dev.eknath.dhanika.ui.money
 import dev.eknath.dhanika.ui.rememberFail
 import dev.eknath.dhanika.ui.repeats.Due
 import dev.eknath.dhanika.ui.write
-import dev.eknath.dhanika.ui.monthName
 import dev.eknath.dhanika.util.currentDay
 import dhanika.shared.generated.resources.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -74,8 +74,8 @@ data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(private val ledger: Ledger, accounts: AccountFilter) : ViewModel() {
-    val state = combine(currentDay(), accounts.chosen) { day, account -> day to account?.id }.flatMapLatest { (day, account) ->
-        combine(ledger.summary(day.yearMonth, account), ledger.spending(day.yearMonth, account), ledger.recent(6, account), ledger.repeats) { month, spending, recent, repeats ->
+    val state = combine(currentDay(), ledger.monthStart, accounts.chosen) { day, start, account -> Triple(day, Period.of(day, start), account?.id) }.flatMapLatest { (day, now, account) ->
+        combine(ledger.summary(now, account), ledger.spending(now, account), ledger.recent(6, account), ledger.repeats) { month, spending, recent, repeats ->
             val due = repeats.filter { (repeat) -> !repeat.addsItself && repeat.nextDay <= day && (account == null || repeat.accountId == account || repeat.toAccountId == account) }
             HomeData(day, month, spending.filter { it.spentMinor > 0 }, recent, account, due)
         }
@@ -135,7 +135,7 @@ private fun DemoCard(onEnd: () -> Unit) {
 @Composable
 private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
     val month = data.month
-    val name = monthName(month.month, data.day.yearMonth)
+    val name = periodName(month.month)
     val left = month.leftMinor
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -153,7 +153,7 @@ private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
         if (limit == null) {
             if (data.account == null) TextButton(onBudget) { Text(stringResource(Res.string.set_limit)) }
         } else {
-            Meter(if (limit == 0L) 2f else month.spentMinor.toFloat() / limit)
+            Meter(if (limit == 0L) 2f else month.spentMinor.toFloat() / limit, mark = month.passed(data.day), markLabel = stringResource(Res.string.today))
             Text(stringResource(Res.string.spent_of, money(month.spentMinor), money(limit)), style = MaterialTheme.typography.bodyMedium)
             data.perDayMinor?.let { Text(stringResource(Res.string.per_day, money(it / 100 * 100)), style = MaterialTheme.typography.bodyMedium, color = quiet) }
         }

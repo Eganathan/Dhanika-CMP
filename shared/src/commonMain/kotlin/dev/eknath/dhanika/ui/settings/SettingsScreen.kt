@@ -1,5 +1,21 @@
 package dev.eknath.dhanika.ui.settings
 
+import dev.eknath.dhanika.ui.timeName
+import kotlinx.datetime.LocalTime
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import dev.eknath.dhanika.util.today
+import dev.eknath.dhanika.util.Period
+import dev.eknath.dhanika.ui.dayAndMonth
+import dev.eknath.dhanika.ui.SheetTitle
+import dev.eknath.components.Sheet
+import dev.eknath.applock.rememberDeviceLock
 import dev.eknath.dhanika.APP_VERSION
 import dev.eknath.dhanika.APP_COMMIT
 import androidx.compose.ui.Alignment
@@ -58,6 +74,7 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Un
             ListRow(stringResource(Res.string.categories), null, onClick = onCategories) { Icon(AppIcons.Next, null) }
             ListRow(stringResource(Res.string.repeats), stringResource(Res.string.repeats_text), onClick = onRepeats) { Icon(AppIcons.Next, null) }
             ListRow(stringResource(Res.string.data), stringResource(Res.string.data_text), onClick = onData) { Icon(AppIcons.Next, null) }
+            MonthStart(preferences.monthStart) { app.startMonthOn(it, fail) }
             // Only where the Home Screen can show one.
             if (getKoin().getOrNull<WidgetHost>() != null) {
                 ListRow(stringResource(Res.string.widgets), stringResource(Res.string.widgets_text), onClick = onWidgets) { Icon(AppIcons.Next, null) }
@@ -75,8 +92,15 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Un
                     }
                 }
             }
+            Panel {
+                SectionTitle(stringResource(Res.string.clock))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                    listOf(false, true).forEach { InkChip(preferences.hours24 == it, timeName(LocalTime(13, 30), it), { app.showHours24(it, fail) }) }
+                }
+            }
             if (getKoin().getOrNull<Shortcuts>() != null) ShortcutChoice(preferences.shortcutAccountId, app, fail)
-            if (getKoin().getOrNull<Reminders>() != null) ReminderChoice(preferences.reminds, app, fail)
+            if (getKoin().getOrNull<Reminders>() != null) ReminderChoice(preferences, app, fail)
+            LockChoice(preferences.locked, app, fail)
             Panel {
                 SectionTitle(stringResource(Res.string.your_data))
                 Text(stringResource(Res.string.your_data_text), style = MaterialTheme.typography.bodyMedium)
@@ -118,11 +142,61 @@ private fun ShortcutChoice(chosen: Long?, app: AppViewModel, fail: () -> Unit) {
 }
 
 @Composable
-private fun ReminderChoice(on: Boolean, app: AppViewModel, fail: () -> Unit) {
+private fun ReminderChoice(preferences: Preferences, app: AppViewModel, fail: () -> Unit) {
     val messages = LocalMessages.current
     val refused = stringResource(Res.string.reminders_refused)
-    val ask = rememberReminderPermission { if (it) app.remind(true, fail) else messages.show(refused) }
-    Panel { SwitchRow(stringResource(Res.string.reminders), stringResource(Res.string.reminders_text), on) { if (it) ask() else app.remind(false, fail) } }
+    val payments = rememberReminderPermission { if (it) app.remind(true, fail) else messages.show(refused) }
+    val daily = rememberReminderPermission { if (it) app.remindDaily(true, fail) else messages.show(refused) }
+    Panel {
+        SwitchRow(stringResource(Res.string.reminders), stringResource(Res.string.reminders_text), preferences.reminds) { if (it) payments() else app.remind(false, fail) }
+        SwitchRow(stringResource(Res.string.reminders_daily), stringResource(Res.string.reminders_daily_text), preferences.remindsDaily) { if (it) daily() else app.remindDaily(false, fail) }
+    }
+}
+
+/** Says what the chosen day means for the month that is now. */
+@Composable
+private fun MonthStart(day: Int, onChoose: (Int) -> Unit) {
+    var picks by rememberSaveable { mutableStateOf(false) }
+    val now = Period.of(today(), day)
+    val text = if (day == 1) stringResource(Res.string.month_start_first)
+    else stringResource(Res.string.from_to, dayAndMonth(now.firstDay), dayAndMonth(now.lastDay))
+    ListRow(stringResource(Res.string.month_start), text, onClick = { picks = true }) { Icon(AppIcons.Next, null) }
+    SheetWhile(picks) {
+        Sheet({ picks = false }) {
+            SheetTitle(stringResource(Res.string.month_start))
+            Text(stringResource(Res.string.month_start_help), style = MaterialTheme.typography.bodyMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Period.Starts.chunked(7).forEach { week ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        week.forEach { value ->
+                            val chosen = value == day
+                            val colors = MaterialTheme.colorScheme
+                            Box(
+                                Modifier.weight(1f).height(48.dp).clip(MaterialTheme.shapes.small).background(if (chosen) colors.primary else colors.surfaceContainerHighest)
+                                    .selectable(chosen, role = Role.RadioButton) { picks = false; onChoose(value) },
+                                Alignment.Center,
+                            ) { Text("$value", style = MaterialTheme.typography.bodyLarge, color = if (chosen) colors.onPrimary else colors.onSurface) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Only where the device can ask whose it is. Turning it off asks too, or anyone could. */
+@Composable
+private fun LockChoice(on: Boolean, app: AppViewModel, fail: () -> Unit) {
+    val messages = LocalMessages.current
+    val missing = stringResource(Res.string.lock_missing)
+    val title = stringResource(Res.string.lock)
+    val reason = stringResource(Res.string.lock_reason)
+    val lock = rememberDeviceLock { if (it) { app.recognised(); app.lock(!on, fail) } } ?: return
+    Panel {
+        SwitchRow(title, stringResource(Res.string.lock_text), on) {
+            if (lock.isSet) lock.ask(title, reason) else if (on) app.lock(false, fail) else messages.show(missing)
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

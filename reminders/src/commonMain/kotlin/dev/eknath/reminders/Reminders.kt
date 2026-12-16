@@ -3,8 +3,11 @@ package dev.eknath.reminders
 import androidx.compose.runtime.Composable
 import kotlinx.datetime.LocalDate
 
-/** Shown in the morning of [day]. Other people can see it on a locked phone, so leave out what is private. */
-public data class Reminder(val id: String, val title: String, val text: String, val day: LocalDate)
+/**
+ * Shown on [day] at [hour], in the morning unless it says otherwise. Other people can see it on a locked phone, so leave out what is private.
+ * Those with the same [topic] belong together: Android shows only the newest of them, and an iPhone puts them in one stack.
+ */
+public data class Reminder(val id: String, val title: String, val text: String, val day: LocalDate, val hour: Int = MORNING, val topic: String = id)
 
 /** The reminders that are waiting. A platform without them has no implementation. */
 public interface Reminders {
@@ -16,5 +19,5 @@ public interface Reminders {
 @Composable
 public expect fun rememberReminderPermission(onAnswer: (Boolean) -> Unit): () -> Unit
 
-/** The hour of the day. */
-internal const val MORNING: Int = 9
+/** The hour of the day for most reminders. */
+public const val MORNING: Int = 9

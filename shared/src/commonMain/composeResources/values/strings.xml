@@ -212,6 +212,9 @@
     <string name="at_end_total">Total at the end</string>
     <string name="each_payout">Each payment</string>
     <string name="next_payout">Next payment</string>
+    <string name="counted">Part of my net worth</string>
+    <string name="counted_help">Turn it off for money that isn't only yours. What you spend from it still counts.</string>
+    <string name="not_counted">not in net worth</string>
     <string name="estimate">Estimates. Your bank may round differently.</string>
     <string name="payments_left">Payments left</string>
     <string name="about_count">About %1$d</string>
@@ -330,6 +333,37 @@
     <string name="table_added">Transactions added</string>
     <string name="table_nothing">There is nothing new to add in this file.</string>
     <string name="table_wrong">This file has no Date and Amount columns. Nothing was changed.</string>
+
+    <string name="month_start">First day of the month</string>
+    <string name="month_start_first">The 1st</string>
+    <string name="month_start_help">Pick the day you are paid, and limits and totals run from one payday to the next.</string>
+    <string name="tags">Tags</string>
+    <string name="tag_hint">Add a tag like #goa to see what a trip cost altogether.</string>
+    <string name="by_account">By account</string>
+    <string name="in_and_out">In and out</string>
+    <string name="in_out_spoken">%1$s: in %2$s, out %3$s</string>
+    <string name="reminders_daily">Daily reminder</string>
+    <string name="reminders_daily_text">At 8 in the evening, when you haven't added anything that day.</string>
+    <string name="remind_daily">Did you spend anything today?</string>
+    <string name="remind_daily_text">Add it while you still remember.</string>
+    <string name="time">Time</string>
+    <string name="pick_time">Pick a time</string>
+    <string name="no_time">No time</string>
+    <string name="set_time">Set</string>
+    <string name="time_am">%1$s am</string>
+    <string name="time_pm">%1$s pm</string>
+    <string name="am">am</string>
+    <string name="pm">pm</string>
+    <string name="hour">Hour</string>
+    <string name="minute">Minute</string>
+    <string name="clock">Clock</string>
+    <string name="lock">App lock</string>
+    <string name="lock_text">Asks for your face, fingerprint or phone code when Dhanika opens, and after a minute away. Widgets still show what you put on them.</string>
+    <string name="lock_missing">Your phone has no screen lock yet. Set one up in its settings first.</string>
+    <string name="lock_open">Unlock Dhanika</string>
+    <string name="lock_reason">Your money is only shown to you.</string>
+    <string name="unlock">Unlock</string>
+    <string name="locked">Dhanika is locked</string>
 
     <string name="icon">Icon</string>
     <string-array name="category_icons">

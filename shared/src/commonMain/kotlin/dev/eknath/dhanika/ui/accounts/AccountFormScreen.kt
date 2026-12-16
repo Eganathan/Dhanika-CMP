@@ -145,5 +145,6 @@ private fun Fields(form: AccountForm, state: FormSnapshot<AccountField, StringRe
     if (type.group != AccountGroup.Owed) {
         SwitchRow(stringResource(Res.string.in_safety_net), stringResource(Res.string.in_safety_net_help), state[AccountField.SafetyNet].toBoolean()) { form.change(AccountField.SafetyNet, it.toString()) }
     }
+    SwitchRow(stringResource(Res.string.counted), stringResource(Res.string.counted_help), state[AccountField.NetWorth].toBoolean()) { form.change(AccountField.NetWorth, it.toString()) }
     if (!isNew) ArchiveSwitch(state[AccountField.Archived].toBoolean()) { form.change(AccountField.Archived, it.toString()) }
 }

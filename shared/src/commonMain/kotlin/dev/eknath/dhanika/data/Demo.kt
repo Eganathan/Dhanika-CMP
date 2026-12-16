@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.data
 
+import dev.eknath.dhanika.util.timeNow
+import kotlinx.datetime.LocalTime
 import dev.eknath.dhanika.util.Currency
 import dev.eknath.dhanika.util.today
 import kotlinx.datetime.DateTimeUnit
@@ -31,16 +33,22 @@ private const val HEALTH = 10L
 private const val FUN = 11L
 
 /** A made-up year of someone's money up to [day], to look around in. Every run gives the same, apart from the days. */
-fun demo(currency: Currency, day: LocalDate = today()): Backup {
+fun demo(currency: Currency, day: LocalDate = today(), now: LocalTime = timeNow()): Backup {
     val luck = Random(7)
     // Amounts are thought of in rupees, and brought to a usual size elsewhere.
     val size = when (currency) { Currency.INR -> 1.0; Currency.AED -> 0.06; else -> 0.02 }
     fun minor(amount: Int) = (amount * size * 2).toLong().coerceAtLeast(1) * 50
     fun some(from: Int, to: Int) = luck.nextInt(from / 10, to / 10) * 10
 
+    val moments = Random(11)
+    fun timeOf(on: LocalDate, note: String): LocalTime {
+        val hours = when (note) { "Lunch" -> 12..13; "Dinner with friends", "Holiday dinners #hills" -> 19..21; "Cinema" -> 17..20; "Salary", "Rent", "Phone", "Electricity" -> 7..9; else -> 9..20 }
+        return LocalTime(hours.random(moments), moments.nextInt(60)).let { if (on == day) minOf(it, now) else it }
+    }
+
     val entries = mutableListOf<Entry>()
     fun add(on: LocalDate, kind: EntryKind, amount: Long, category: Long?, account: Long, note: String = "", to: Long? = null) {
-        if (on <= day) entries += Entry(kind = kind, amountMinor = amount, categoryId = category, accountId = account, toAccountId = to, day = on, note = note)
+        if (on <= day) entries += Entry(kind = kind, amountMinor = amount, categoryId = category, accountId = account, toAccountId = to, day = on, note = note, time = timeOf(on, note))
     }
     fun spend(on: LocalDate, amount: Int, category: Long, account: Long, note: String) = add(on, EntryKind.Expense, minor(amount), category, account, note)
     fun move(on: LocalDate, amount: Long, from: Long, to: Long, note: String) = add(on, EntryKind.Transfer, amount, null, from, note, to)
@@ -66,7 +74,7 @@ fun demo(currency: Currency, day: LocalDate = today()): Backup {
         spend(month.onDay(12), some(900, 2_200), BILLS, BANK, "Electricity")
         spend(month.onDay(20), 199, FUN, CARD, "Music")
         if (luck.nextInt(3) == 0) add(month.onDay(18), EntryKind.Income, minor(some(4_000, 12_000)), EXTRA, BANK, "Side project")
-        if (month.month.number == 5) { spend(month.onDay(14), 9_400, TRAVEL, CARD, "Train and hotel"); spend(month.onDay(16), 3_100, FOOD, CARD, "Holiday dinners") }
+        if (month.month.number == 5) { spend(month.onDay(14), 9_400, TRAVEL, CARD, "Train and hotel #hills"); spend(month.onDay(16), 3_100, FOOD, CARD, "Holiday dinners #hills") }
         (1..month.numberOfDays).map { month.onDay(it) }.forEach { on ->
             when (on.dayOfWeek) {
                 DayOfWeek.SATURDAY -> {
@@ -78,7 +86,7 @@ fun demo(currency: Currency, day: LocalDate = today()): Backup {
             }
             if (on.day % 11 == 4) spend(on, 500, TRAVEL, CARD, "Petrol")
             if (luck.nextInt(16) == 0) spend(on, some(500, 3_200), SHOPPING, CARD, listOf("Clothes", "Books", "Something for the kitchen", "Present").random(luck))
-            repeat(busy[on] ?: if (on.day == 21) 12 else 0) { small.random(luck).let { (note, category, most) -> spend(on, some(20, most), category, CARD, note) } }
+            repeat(busy[on] ?: if (on.day == 21) 12 else 0) { small.random(luck).let { (note, category, most) -> spend(on, some(20, most), category, CARD, if (category == FOOD && on.day.mod(2) == day.day.mod(2)) "$note #picnic" else note) } }
             if (luck.nextInt(40) == 0) spend(on, some(300, 900), HEALTH, CASH, "Pharmacy")
         }
         cardBill = entries.filter { it.accountId == CARD && it.day.yearMonth == month }.sumOf { it.amountMinor }
@@ -105,7 +113,7 @@ fun demo(currency: Currency, day: LocalDate = today()): Backup {
             Account(FUND, "Index fund", AccountType.Investment, openingMinor = minor(60_000), adjustMinor = minor(14_300)),
             Account(LOAN, "Bike loan", AccountType.Loan, openingMinor = -minor(1_10_000), rateBasis = 950, monthlyMinor = minor(5_200)),
         ),
-        entries = entries.sortedBy { it.day }.mapIndexed { index, entry -> entry.copy(id = index + 1L) },
+        entries = entries.sortedWith(compareBy({ it.day }, { it.time })).mapIndexed { index, entry -> entry.copy(id = index + 1L) },
         repeats = listOf(
             repeat(1, EntryKind.Income, 65_000, SALARY, BANK, "Salary", 1), repeat(2, EntryKind.Expense, 18_000, HOME, BANK, "Rent", 3),
             repeat(3, EntryKind.Expense, 299, BILLS, BANK, "Phone", 8), repeat(4, EntryKind.Expense, 990, HEALTH, CARD, "Gym", 10),
