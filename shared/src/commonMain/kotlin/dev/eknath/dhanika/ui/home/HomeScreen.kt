@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.home
 
+import dev.eknath.state.ContentState
+import dev.eknath.components.Scene
 import dev.eknath.dhanika.designsystem.bottomRoom
 import dev.eknath.components.RollingNumber
 import androidx.compose.foundation.layout.Arrangement
@@ -86,7 +88,8 @@ fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, 
         ScreenTitle(stringResource(Res.string.home), actions = {
             IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
         })
-        AccountFilterChip()
+        val shown = (state as? ContentState.Content<HomeData>)?.data
+        if (shown != null && (shown.recent.isNotEmpty() || shown.account != null)) AccountFilterChip() // nothing to filter before the first transaction
         ContentHost(state) { data ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = bottomRoom), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
                 if (wide) {
@@ -151,11 +154,11 @@ private fun Spending(data: HomeData) {
 @Composable
 private fun Recent(data: HomeData, onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit) {
     if (data.recent.isEmpty() && data.account != null) {
-        EmptyMessage(stringResource(Res.string.account_empty), "")
+        EmptyMessage(stringResource(Res.string.account_empty), "", scene = Scene.Receipt)
         return
     }
     if (data.recent.isEmpty()) {
-        EmptyMessage(stringResource(Res.string.home_empty), stringResource(Res.string.home_empty_text), action = stringResource(Res.string.add_first), onAction = onAdd)
+        EmptyMessage(stringResource(Res.string.home_empty), stringResource(Res.string.home_empty_text), scene = Scene.Receipt, action = stringResource(Res.string.add_first), onAction = onAdd)
         return
     }
     SectionTitle(stringResource(Res.string.recent)) { TextButton(onSeeAll) { Text(stringResource(Res.string.see_all)) } }

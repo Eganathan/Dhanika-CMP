@@ -1,5 +1,9 @@
 package dev.eknath.dhanika.ui.settings
 
+import dev.eknath.dhanika.APP_VERSION
+import dev.eknath.dhanika.APP_COMMIT
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.text.selection.SelectionContainer
 import dev.eknath.dhanika.ui.SwitchRow
 import dev.eknath.dhanika.ui.LocalMessages
 import dev.eknath.reminders.rememberReminderPermission
@@ -77,6 +81,12 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: () -> Un
                 SectionTitle(stringResource(Res.string.your_data))
                 Text(stringResource(Res.string.your_data_text), style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton({ asksToDelete = true }) { Text(stringResource(Res.string.start_again), color = MaterialTheme.colorScheme.error) }
+            }
+            SelectionContainer(Modifier.align(Alignment.CenterHorizontally)) { // to copy into a report
+                Text(
+                    stringResource(Res.string.version, if (APP_COMMIT.isEmpty()) APP_VERSION else "$APP_VERSION ($APP_COMMIT)"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui
 
+import androidx.navigation.NavDestination
 import androidx.navigationevent.NavigationEvent
 import androidx.compose.animation.core.LinearEasing
 import dev.eknath.components.LocalCalm
@@ -25,14 +26,17 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 
 typealias ScreenChange = AnimatedContentTransitionScope<NavBackStackEntry>
 
+private val places = listOf(HomeRoute::class, TransactionsRoute::class, BudgetRoute::class, AccountsRoute::class)
+
+/** One of the main places in the menu, not something opened on top of one. */
+internal fun NavDestination.isPlace(): Boolean = places.any { hasRoute(it) }
+
 /**
  * How screens follow each other, so that movement says where you are going:
  * main places move sideways in the order of the bar, details come in from the side, and a form spreads from where it was
  * pressed (InkReveal) while the page below steps back.
  */
 class ScreenMotion(private val step: Int, private val forward: Int, private val calm: Boolean = false) {
-    private val places = listOf(HomeRoute::class, TransactionsRoute::class, BudgetRoute::class, AccountsRoute::class)
-
     private fun NavBackStackEntry.place() = places.indexOfFirst { destination.hasRoute(it) }
     private fun NavBackStackEntry.isForm() = destination.hasRoute<EntryRoute>() || destination.hasRoute<AccountFormRoute>()
 
@@ -78,7 +82,7 @@ class ScreenMotion(private val step: Int, private val forward: Int, private val 
 
     private companion object {
         const val TIME = 340
-        const val FORM_TIME = 480
+        const val FORM_TIME = 600 // a little longer than the ink, which starts once the form is ready
     }
 }
 

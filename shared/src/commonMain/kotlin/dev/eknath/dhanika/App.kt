@@ -48,7 +48,7 @@ fun App(onShown: () -> Unit = {}, instead: (@Composable () -> Unit)? = null) {
             when {
                 state is ContentState.Error -> LoadFailed()
                 preferences == null -> Box(Modifier) // a moment, while the database opens
-                !preferences.welcomed -> WelcomeScreen(onStart = model::start)
+                !preferences.welcomed -> WelcomeScreen(model)
                 else -> MeasureWindow { if (instead != null) instead() else MainScreen(preferences, model) }
             }
         }

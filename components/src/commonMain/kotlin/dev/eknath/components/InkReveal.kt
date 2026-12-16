@@ -1,5 +1,8 @@
 package dev.eknath.components
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
@@ -52,12 +55,18 @@ public fun AnimatedVisibilityScope.InkReveal(touch: LastTouch, content: @Composa
     val kit = LocalKit.current
     val from = remember { touch.position }
     var place by remember { mutableStateOf(Offset.Zero) }
-    val spread by transition.animateFloat({ moving(tween(if (targetState == EnterExitState.Visible) 480 else 340, easing = FastOutSlowInEasing)) }, "ink") {
-        if (it == EnterExitState.Visible) 1f else 0f
+    // Building the screen takes a few frames, longest the first time. The ink waits for that, or it would jump ahead.
+    val arrived = remember { Animatable(if (transition.currentState == EnterExitState.Visible) 1f else 0f) }
+    val arrive = moving<Float>(tween(480, easing = FastOutSlowInEasing))
+    LaunchedEffect(Unit) {
+        repeat(3) { withFrameNanos { } }
+        arrived.animateTo(1f, arrive)
     }
+    val staying by transition.animateFloat({ moving(tween(340, easing = FastOutSlowInEasing)) }, "ink") { if (it == EnterExitState.PostExit) 0f else 1f }
     val path = remember { Path() }
     Box(
         Modifier.fillMaxSize().onGloballyPositioned { place = it.positionInRoot() }.drawWithContent {
+            val spread = arrived.value * staying
             if (spread >= 1f) {
                 drawContent()
                 return@drawWithContent

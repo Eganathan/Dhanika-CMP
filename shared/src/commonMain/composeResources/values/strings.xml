@@ -100,6 +100,7 @@
     <string name="theme_dark">Dark</string>
     <string name="your_data">Your data</string>
     <string name="your_data_text">Everything stays on this device. There is no account and nothing is sent anywhere. If you lose the device or clear it, only a backup brings it back.</string>
+    <string name="version">Dhanika %1$s</string>
     <string name="start_again">Delete everything</string>
     <string name="start_again_title">Delete everything?</string>
     <string name="start_again_text">All transactions, accounts, categories and limits are deleted. This can't be undone.</string>
@@ -107,6 +108,9 @@
     <string name="welcome">Know what is left to spend</string>
     <string name="welcome_text">Dhanika keeps your expenses on this device. Choose a currency and, if you like, how much you want to spend in a month.</string>
     <string name="start">Start</string>
+    <string name="next">Next</string>
+    <string name="welcome_accounts">Where do you keep your money?</string>
+    <string name="welcome_accounts_text">Add what you use, with what is in it now. Press a card to change it. You can do this later too, under Accounts.</string>
 
     <string name="this_month">This month</string>
     <string name="last_month">Last month</string>

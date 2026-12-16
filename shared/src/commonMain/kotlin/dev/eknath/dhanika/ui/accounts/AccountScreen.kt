@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dev.eknath.components.Scene
 import dev.eknath.dhanika.ui.EntryItem
 import dev.eknath.state.compose.submit
 import dev.eknath.dhanika.ui.BalanceSheet
@@ -115,7 +116,7 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
                     }
                 }
                 item { SectionTitle(stringResource(Res.string.transactions), Modifier.padding(top = Space.xl)) }
-                if (data.rows.isEmpty()) item { EmptyMessage(stringResource(Res.string.account_empty), "") }
+                if (data.rows.isEmpty()) item { EmptyMessage(stringResource(Res.string.account_empty), "", scene = Scene.Receipt) }
                 items(data.rows, key = { it.entry.id }) { EntryItem(it, showDay = true, Modifier.animateItem(), inAccount = id) { actions.onEntry(it.entry.id) } }
             }
         }

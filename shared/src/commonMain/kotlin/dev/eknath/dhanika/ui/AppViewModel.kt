@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui
 
+import dev.eknath.dhanika.ui.accounts.AccountForm
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.eknath.dhanika.data.Ledger
@@ -32,6 +33,10 @@ class AppViewModel(private val ledger: Ledger) : ViewModel() {
 
     /** The cards and loans an app shortcut can name. */
     val payable = ledger.accounts.map { list -> list.filter { it.canBePaid } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** For the first steps, before there are screens with models of their own. */
+    val balances = ledger.balances.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun save(form: AccountForm) = submit(form) { ledger.save(it) }
 
     fun start(form: WelcomeForm) = submit(form) { first -> ledger.change { it.copy(currency = first.currency, monthlyLimitMinor = first.limitMinor, welcomed = true) } }
     fun coverMonths(form: SafetyForm) = submit(form) { months -> ledger.change { it.copy(safetyMonths = months) } }

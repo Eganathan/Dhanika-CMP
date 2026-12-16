@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.repeats
 
+import dev.eknath.components.Scene
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -162,7 +163,7 @@ fun RepeatsScreen(onBack: () -> Unit) {
     Page(maxWidth = 640) {
         ScreenTitle(stringResource(Res.string.repeats), back = AppIcons.Back to stringResource(Res.string.back), onBack = onBack)
         ContentHost(state) { rows ->
-            if (rows.isEmpty()) EmptyMessage(stringResource(Res.string.repeats_empty), stringResource(Res.string.repeats_empty_text))
+            if (rows.isEmpty()) EmptyMessage(stringResource(Res.string.repeats_empty), stringResource(Res.string.repeats_empty_text), scene = Scene.Repeat)
             LazyColumn(contentPadding = PaddingValues(bottom = Space.xl)) {
                 items(rows, key = { it.repeat.id }) { row ->
                     ListRow(

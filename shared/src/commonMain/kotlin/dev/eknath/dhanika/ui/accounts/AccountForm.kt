@@ -52,9 +52,9 @@ fun Map<AccountField, String>.toAccount(before: Account?): Account {
     )
 }
 
-private fun valuesOf(account: Account?) = mapOf(
-    AccountField.Type to (account?.type ?: AccountType.Bank).name,
-    AccountField.Name to account?.name.orEmpty(),
+private fun valuesOf(account: Account?, type: AccountType, name: String) = mapOf(
+    AccountField.Type to (account?.type ?: type).name,
+    AccountField.Name to (account?.name ?: name),
     AccountField.Purpose to account?.purpose.orEmpty(),
     AccountField.Amount to editableMoney((account?.openingMinor ?: 0) * if (account?.type?.group == AccountGroup.Owed) -1 else 1),
     AccountField.Rate to account?.rateBasis?.let { editableMoney(it.toLong()) }.orEmpty(),
@@ -66,5 +66,5 @@ private fun valuesOf(account: Account?) = mapOf(
     AccountField.Archived to (account?.archived ?: false).toString(),
 )
 
-/** Adds an account, or edits [before]. */
-class AccountForm(before: Account? = null) : FormState<AccountField, StringResource, Account> by FormHandler(valuesOf(before), ::checkAccount, { it.toAccount(before) })
+/** Adds an account, starting with [type] and [name], or edits [before]. */
+class AccountForm(before: Account? = null, type: AccountType = AccountType.Bank, name: String = "") : FormState<AccountField, StringResource, Account> by FormHandler(valuesOf(before, type, name), ::checkAccount, { it.toAccount(before) })

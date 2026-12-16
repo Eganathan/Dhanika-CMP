@@ -1,5 +1,9 @@
 package dev.eknath.dhanika.ui
 
+import androidx.navigation.NavBackStackEntry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import dev.eknath.state.Answer
 import org.koin.compose.koinInject
 import kotlinx.coroutines.launch
@@ -260,15 +264,22 @@ fun EntryItem(row: EntryRow, showDay: Boolean, modifier: Modifier = Modifier, se
     SwipeAway({ delete(row.entry) {} }, stringResource(Res.string.delete), AppIcons.Delete, modifier, enabled = !selected) { EntryLine(row, showDay, selected, inAccount, onClick) }
 }
 
-/** Asks before a [changed] form is left. Gives the action for the form's own Back or Close button. */
+/** Asks before a [changed] form is left, also when the menu is what leaves it. Gives the action for the form's own Back or Close button. */
 @Composable
 fun askBeforeLeaving(changed: Boolean, onLeave: () -> Unit): () -> Unit {
     var asks by rememberSaveable { mutableStateOf(false) }
+    var next by remember { mutableStateOf<(() -> Unit)?>(null) } // where the menu wanted to go
+    val leaving = LocalLeaving.current
+    val screen = (LocalLifecycleOwner.current as? NavBackStackEntry)?.id
+    DisposableEffect(leaving, screen, changed) {
+        val gone = leaving.inFront(screen, changed) { then -> next = then; asks = true }
+        onDispose { gone() }
+    }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = changed) { asks = true }
     SheetWhile(asks) {
         ConfirmDialog(
             stringResource(Res.string.discard), stringResource(Res.string.discard_text), stringResource(Res.string.leave), stringResource(Res.string.stay),
-            onConfirm = { asks = false; onLeave() }, onClose = { asks = false },
+            onConfirm = { asks = false; (next ?: onLeave)() }, onClose = { asks = false; next = null },
         )
     }
     return { if (changed) asks = true else onLeave() }

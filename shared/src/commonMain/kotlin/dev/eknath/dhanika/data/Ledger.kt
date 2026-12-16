@@ -47,6 +47,7 @@ class Ledger(private val dao: LedgerDao) {
     val repeats: Flow<List<RepeatRow>> = dao.repeats()
 
     fun entries(period: Period) = dao.entries(period.firstDay, period.lastDay)
+    val hasEntries: Flow<Boolean> = dao.hasEntries()
     fun entriesOf(account: Long) = dao.entriesOf(account)
 
     // Without an account, these are about all of them.

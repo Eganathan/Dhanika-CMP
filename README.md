@@ -57,6 +57,8 @@ The desktop app keeps its data in `~/.dhanika`. To try it with separate data, se
 
 The web version is published to [dhanika.eknath.dev](https://dhanika.eknath.dev) from `master`. The data stays in that browser, and only one tab can have the app open at a time.
 
+The version of all platforms is in `version.properties`. Settings shows it with the commit it was built from.
+
 ## Credits
 
 The typeface is [Manrope](https://github.com/googlefonts/manrope), under the SIL Open Font License (`designsystem/Manrope-OFL.txt`).

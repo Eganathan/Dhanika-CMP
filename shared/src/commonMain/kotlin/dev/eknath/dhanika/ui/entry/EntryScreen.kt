@@ -85,20 +85,19 @@ import org.koin.core.parameter.parametersOf
 
 /** The form, as its own screen or [beside] the list. */
 @Composable
-fun EntryScreen(form: EntryRoute, onClose: () -> Unit, modelKey: String? = null, beside: Boolean = false, onChanged: (Boolean) -> Unit = {}) {
+fun EntryScreen(form: EntryRoute, onClose: () -> Unit, modelKey: String? = null, beside: Boolean = false) {
     val model = koinViewModel<EntryViewModel>(key = modelKey) { parametersOf(form) }
     val state by model.state.collectAsStateWithLifecycle()
     ContentHost(state, empty = { EmptyMessage(stringResource(Res.string.gone), stringResource(Res.string.gone_text), action = stringResource(Res.string.close), onAction = onClose) }) {
-        EntryFormContent(it, model, isNew = form.id == 0L, beside, onClose, onChanged)
+        EntryFormContent(it, model, isNew = form.id == 0L, beside, onClose)
     }
 }
 
 @Composable
-private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Boolean, beside: Boolean, onClose: () -> Unit, onChanged: (Boolean) -> Unit) {
+private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Boolean, beside: Boolean, onClose: () -> Unit) {
     val form = data.form
     val state by form.state.collectAsStateWithLifecycle()
     val leave = askBeforeLeaving(state.changed && state.submit != Submit.Done, onClose)
-    LaunchedEffect(state.changed) { onChanged(state.changed) }
     val focus = LocalFocusManager.current
     val delete = rememberDelete()
     val compact = LocalWindowWidth.current == WindowWidth.Compact

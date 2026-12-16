@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.designsystem
 
+import dev.eknath.components.InkScene
+import dev.eknath.components.Scene
 import dev.eknath.components.InkField
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.eknath.components.LocalKit
@@ -161,12 +163,13 @@ fun ListRow(
 
 /** Says that nothing is here, and what to do about it. */
 @Composable
-fun EmptyMessage(title: String, text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+fun EmptyMessage(title: String, text: String, modifier: Modifier = Modifier, scene: Scene? = null, action: String? = null, onAction: () -> Unit = {}) {
     Column(
         modifier.fillMaxWidth().padding(vertical = Space.xxl, horizontal = Space.l),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s),
     ) {
+        if (scene != null) InkScene(scene)
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 360.dp))
         if (action != null) {

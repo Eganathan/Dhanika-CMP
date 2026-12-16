@@ -102,7 +102,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
     val host = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val asked by FormRequest.pending.collectAsStateWithLifecycle()
-    var untouchedForm by remember { mutableStateOf<String?>(null) }
+    val leaving = remember { Leaving() }
     val destination = current?.destination
     val motion = rememberScreenMotion()
     val touch = remember { LastTouch() }
@@ -113,7 +113,17 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
         val open = top?.takeIf { it.destination.hasRoute<EntryRoute>() }
         if (open?.toRoute<EntryRoute>() == form) return
         nav.navigate(form) {
-            if (open != null && open.id == untouchedForm) popUpTo<EntryRoute> { inclusive = true }
+            if (open != null && !leaving.isChanged(open.id)) popUpTo<EntryRoute> { inclusive = true }
+        }
+    }
+
+    /** Shows a main place from anywhere. What is open on top of one closes first, or it would be saved with that place and come straight back. */
+    fun goTo(place: Any) {
+        fun onPlace() = nav.currentDestination?.isPlace() != false
+        if (onPlace()) return nav.openPlace(place)
+        leaving.leave {
+            do nav.popBackStack() while (!onPlace() && nav.currentBackStackEntry?.let { leaving.isChanged(it.id) } != true) // a form with changes below is shown, not lost
+            if (onPlace() && nav.currentDestination?.hasRoute(place::class) != true) nav.openPlace(place)
         }
     }
 
@@ -136,7 +146,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
 
     @Composable
     fun place(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, route: Any) =
-        Place(label, icon, destination?.hasRoute(route::class) == true) { nav.openPlace(route) }
+        Place(label, icon, destination?.hasRoute(route::class) == true) { goTo(route) }
 
     val places = listOf(
         place(stringResource(Res.string.home), AppIcons.Home, HomeRoute),
@@ -148,6 +158,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
     CompositionLocalProvider(
         LocalCurrency provides preferences.currency,
         LocalMessages provides remember { Messages(host, scope) },
+        LocalLeaving provides leaving,
     ) {
         Box(Modifier.fillMaxSize().tracksTouch(touch)) { AppFrame(
             places = places,
@@ -173,7 +184,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                         onSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     )
                 }
-                page<TransactionsRoute> { TransactionsScreen(onOpen = { nav.navigate(EntryRoute(it)) }) }
+                page<TransactionsRoute> { TransactionsScreen(onAdd = { nav.navigate(EntryRoute()) }, onOpen = { nav.navigate(EntryRoute(it)) }) }
                 page<BudgetRoute> { BudgetScreen() }
                 page<AccountsRoute> {
                     AccountsScreen(preferences.safetyMonths, app::coverMonths, actions, onOpen = { nav.navigate(AccountRoute(it)) })
@@ -191,7 +202,6 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 composable<EntryRoute> { entry ->
                     InkReveal(touch) { EntryScreen(
                         entry.toRoute<EntryRoute>(), onClose = { nav.navigateUp() },
-                        onChanged = { changed -> if (!changed) untouchedForm = entry.id else if (untouchedForm == entry.id) untouchedForm = null },
                     ) }
                 }
             }

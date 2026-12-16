@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.transactions
 
+import dev.eknath.state.ContentState
+import dev.eknath.components.Scene
 import dev.eknath.dhanika.ui.EntryItem
 import dev.eknath.components.InkField
 import androidx.compose.animation.ExitTransition
@@ -77,19 +79,19 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** A list. On a wide window the form opens beside it, otherwise [onOpen] shows it as its own screen. */
 @Composable
-fun TransactionsScreen(onOpen: (Long) -> Unit) {
+fun TransactionsScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit) {
     if (LocalWindowWidth.current != WindowWidth.Expanded) {
-        PeriodPane(selected = 0, onOpen = onOpen)
+        PeriodPane(selected = 0, onAdd, onOpen)
         return
     }
     var selected by rememberSaveable { mutableLongStateOf(0) }
     var opened by rememberSaveable { mutableIntStateOf(0) } // a new form each time, also for the same transaction
     Row {
-        Box(Modifier.weight(1f)) { PeriodPane(selected) { selected = it; opened++ } }
+        Box(Modifier.weight(1f)) { PeriodPane(selected, onAdd) { selected = it; opened++ } }
         VerticalDivider()
         Box(Modifier.weight(1f).fillMaxHeight()) {
             if (selected == 0L) {
-                EmptyMessage(stringResource(Res.string.pick_one), stringResource(Res.string.pick_one_text))
+                EmptyMessage(stringResource(Res.string.pick_one), stringResource(Res.string.pick_one_text), scene = Scene.Press)
             } else {
                 key(opened) { EntryScreen(EntryRoute(selected), onClose = { selected = 0 }, modelKey = "pane-$opened", beside = true) }
             }
@@ -98,7 +100,7 @@ fun TransactionsScreen(onOpen: (Long) -> Unit) {
 }
 
 @Composable
-private fun PeriodPane(selected: Long, onOpen: (Long) -> Unit) {
+private fun PeriodPane(selected: Long, onAdd: () -> Unit, onOpen: (Long) -> Unit) {
     val model = koinViewModel<TransactionsViewModel>()
     val state by model.state.collectAsStateWithLifecycle()
     val now = today().yearMonth
@@ -108,7 +110,13 @@ private fun PeriodPane(selected: Long, onOpen: (Long) -> Unit) {
     var showsTotals by rememberSaveable { mutableStateOf(false) }
     val name = periodName(period, now)
 
+    val shown = (state as? ContentState.Content<TransactionsData>)?.data
     Page {
+        if (shown?.noneYet == true) {
+            ScreenTitle(stringResource(Res.string.transactions))
+            EmptyMessage(stringResource(Res.string.home_empty), stringResource(Res.string.home_empty_text), scene = Scene.Receipt, action = stringResource(Res.string.add_first), onAction = onAdd)
+            return@Page
+        }
         ScreenTitle(name, actions = {
             IconButton({ model.show(period.earlier()) }) { Icon(AppIcons.Previous, stringResource(Res.string.earlier)) }
             IconButton({ model.show(period.later()) }) { Icon(AppIcons.Next, stringResource(Res.string.later)) }
@@ -125,10 +133,10 @@ private fun PeriodPane(selected: Long, onOpen: (Long) -> Unit) {
                 TotalsPane(data.totals, period, now, name, model::show)
             } else {
                 LazyColumn(contentPadding = PaddingValues(bottom = bottomRoom)) {
-                    item(key = "filters") { Filters(search, model::search, kind, model::show) }
+                    if (!data.emptyTime) item(key = "filters") { Filters(search, model::search, kind, model::show) }
                     if (data.list.groups.isEmpty()) item(key = "empty") {
-                        if (data.list.filtered) EmptyMessage(stringResource(Res.string.no_match), stringResource(Res.string.no_match_text))
-                        else EmptyMessage(stringResource(Res.string.month_empty, name), stringResource(Res.string.month_empty_text))
+                        if (data.list.filtered && !data.emptyTime) EmptyMessage(stringResource(Res.string.no_match), stringResource(Res.string.no_match_text), scene = Scene.Search)
+                        else EmptyMessage(stringResource(Res.string.month_empty, name), stringResource(Res.string.month_empty_text), scene = Scene.Receipt)
                     }
                     data.list.groups.forEach { group ->
                         item(key = "day-${group.day}", contentType = "day") {
@@ -166,7 +174,7 @@ private fun Filters(search: String, onSearch: (String) -> Unit, kind: EntryKind?
 @Composable
 private fun TotalsPane(totals: Totals, period: Period, now: YearMonth, name: String, onPick: (Period) -> Unit) {
     if (totals.spentMinor == 0L && totals.receivedMinor == 0L) {
-        EmptyMessage(stringResource(Res.string.month_empty, name), stringResource(Res.string.month_empty_text))
+        EmptyMessage(stringResource(Res.string.month_empty, name), stringResource(Res.string.month_empty_text), scene = Scene.Receipt)
         return
     }
     val months = stringArrayResource(Res.array.months)

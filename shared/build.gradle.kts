@@ -11,6 +11,29 @@ plugins {
     alias(libs.plugins.room)
 }
 
+/** Writes the version and the commit it was built from into the code, so that the app can show them. A + means there were changes that aren't in that commit. */
+abstract class WriteVersion : DefaultTask() {
+    @get:Input abstract val version: Property<String>
+    @get:Input abstract val commit: Property<String>
+    @get:OutputDirectory abstract val folder: DirectoryProperty
+
+    @TaskAction
+    fun write() = folder.file("AppVersion.kt").get().asFile.writeText(
+        "package dev.eknath.dhanika\n\ninternal const val APP_VERSION = \"${version.get()}\"\ninternal const val APP_COMMIT = \"${commit.get()}\"\n"
+    )
+}
+
+val writeVersion = tasks.register<WriteVersion>("writeVersion") {
+    version = providers.fileContents(rootProject.layout.projectDirectory.file("version.properties")).asText.map { text ->
+        text.lines().first { it.startsWith("MARKETING_VERSION=") }.substringAfter("=").trim()
+    }
+    commit = providers.exec {
+        commandLine("git", "describe", "--always", "--exclude=*", "--dirty=+")
+        isIgnoreExitValue = true // the code can also be built without git
+    }.standardOutput.asText.map { it.trim() }
+    folder = layout.buildDirectory.dir("generated/version")
+}
+
 kotlin {
     jvm("desktop") {
         compilerOptions { jvmTarget = JvmTarget.JVM_11 }
@@ -31,6 +54,7 @@ kotlin {
     }
 
     sourceSets {
+        commonMain { kotlin.srcDir(writeVersion) }
         commonMain.dependencies {
             api(projects.designsystem)
             api(projects.widgetkit)

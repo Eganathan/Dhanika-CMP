@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.accounts
 
+import dev.eknath.components.Scene
 import dev.eknath.dhanika.designsystem.Palette
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
@@ -118,7 +119,7 @@ fun AccountsScreen(safetyMonths: Int, onSafetyMonths: (SafetyForm) -> Unit, acti
         Box(Modifier.weight(1f)) { AccountList(safetyMonths, onSafetyMonths, selected, actions) { selected = it } }
         VerticalDivider()
         Box(Modifier.weight(1f).fillMaxHeight()) {
-            if (selected == 0L) EmptyMessage(stringResource(Res.string.pick_account), stringResource(Res.string.pick_one_text))
+            if (selected == 0L) EmptyMessage(stringResource(Res.string.pick_account), stringResource(Res.string.pick_one_text), scene = Scene.Press)
             else key(selected) { AccountScreen(selected, actions, onClose = { selected = 0 }, beside = true) }
         }
     }
@@ -155,18 +156,24 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(title: String
         }
     }
     item {
-        CardStack(accounts.map { item ->
-            StackCard(item.account.id, item.account.type.color, { onOpen(item.account.id) }) { ink ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(item.account.name, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        describe(item.account)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    }
-                    MoneyText(money(item.balanceMinor), color = ink)
-                }
-            }
-        }, open = selected.takeIf { it != 0L })
+        AccountStack(accounts, selected, onOpen)
     }
+}
+
+/** Accounts as cards in a wallet, with the [selected] one pulled out. */
+@Composable
+fun AccountStack(accounts: List<AccountBalance>, selected: Long, onOpen: (Long) -> Unit) {
+    CardStack(accounts.map { item ->
+        StackCard(item.account.id, item.account.type.color, { onOpen(item.account.id) }) { ink ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+                Column(Modifier.weight(1f)) {
+                    Text(item.account.name, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    describe(item.account)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+                MoneyText(money(item.balanceMinor), color = ink)
+            }
+        }
+    }, open = selected.takeIf { it != 0L })
 }
 
 @Composable

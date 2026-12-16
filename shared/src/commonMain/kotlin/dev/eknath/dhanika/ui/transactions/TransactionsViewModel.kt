@@ -33,8 +33,11 @@ data class Spent(val name: String, val color: Long, val minor: Long)
 /** [byMonth] has twelve amounts, January first. */
 data class Totals(val spentMinor: Long, val receivedMinor: Long, val byCategory: List<Spent>, val byMonth: List<Long>)
 
-/** [account] is the one everything is about, or null for all. */
-data class TransactionsData(val list: EntryList, val totals: Totals, val account: Long?)
+/**
+ * [account] is the one everything is about, or null for all. What can't do anything yet isn't shown: with [noneYet], because nothing was
+ * ever recorded, neither filters nor times; with [emptyTime] nothing to search in that time.
+ */
+data class TransactionsData(val list: EntryList, val totals: Totals, val account: Long?, val noneYet: Boolean = false, val emptyTime: Boolean = false)
 
 /** Entries from or to [account]. */
 fun List<EntryRow>.of(account: Long?) = if (account == null) this else filter { it.entry.accountId == account || it.entry.toAccountId == account }
@@ -73,9 +76,9 @@ class TransactionsViewModel(ledger: Ledger, accounts: AccountFilter, private val
     val kind = kindName.map { name -> EntryKind.entries.find { it.name == name } }
 
     val state: StateFlow<ContentState<TransactionsData>> =
-        combine(period.flatMapLatest(ledger::entries), search, kind, accounts.chosen) { all, search, kind, account ->
+        combine(period.flatMapLatest(ledger::entries), search, kind, accounts.chosen, ledger.hasEntries) { all, search, kind, account, any ->
             val rows = all.of(account?.id)
-            TransactionsData(entryList(rows, search, kind, account != null), totals(rows), account?.id)
+            TransactionsData(entryList(rows, search, kind, account != null), totals(rows), account?.id, noneYet = !any, emptyTime = all.isEmpty())
         }
             .asContent().stateFor(viewModelScope)
 

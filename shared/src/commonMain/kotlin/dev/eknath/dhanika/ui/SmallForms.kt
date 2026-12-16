@@ -19,7 +19,7 @@ import org.jetbrains.compose.resources.stringResource
 
 // The forms with one or two fields. The larger ones have a file each: EntryForm, AccountForm and CategoryForm.
 
-private fun isLimit(text: String) = text.isBlank() || parseMoney(text) != null
+internal fun isLimit(text: String) = text.isBlank() || parseMoney(text) != null
 
 /** Empty or zero means no limit. */
 private fun limitOf(text: String) = parseMoney(text)?.takeIf { it > 0 }

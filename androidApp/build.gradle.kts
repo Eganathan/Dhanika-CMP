@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -24,6 +25,9 @@ dependencies {
     debugImplementation(libs.compose.uiTooling)
 }
 
+// One version for every platform, in version.properties. The iOS app includes the same file, which is why its names are Xcode's.
+val appVersion = Properties().apply { load(providers.fileContents(rootProject.layout.projectDirectory.file("version.properties")).asText.get().reader()) }
+
 android {
     namespace = "dev.eknath.dhanika"
     compileSdk { version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt() } }
@@ -32,8 +36,8 @@ android {
         applicationId = "dev.eknath.dhanika"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersion.getProperty("CURRENT_PROJECT_VERSION").toInt()
+        versionName = appVersion.getProperty("MARKETING_VERSION")
     }
     packaging {
         resources {

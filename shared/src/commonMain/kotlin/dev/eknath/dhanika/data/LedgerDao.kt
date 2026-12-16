@@ -67,6 +67,9 @@ interface LedgerDao {
     @Query("SELECT * FROM preferences WHERE id = 1")
     fun preferences(): Flow<Preferences?>
 
+    /** False only while nothing was ever recorded. */
+    @Query("SELECT EXISTS(SELECT 1 FROM entries)") fun hasEntries(): Flow<Boolean>
+
     @Query(REPEATS) fun repeats(): Flow<List<RepeatRow>>
 
     @Query("SELECT * FROM entries WHERE id = :id")
