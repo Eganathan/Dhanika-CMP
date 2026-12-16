@@ -1,10 +1,17 @@
 package dev.eknath.dhanika.designsystem
 
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,6 +62,7 @@ class Slice(val fraction: Float, val color: Color)
 /**
  * A ring filled by [slices], which are parts of 1. What is not filled stays quiet. [center] says the number in words.
  * With [onChoose] a slice can be pressed: the [chosen] one is thicker and the others step back. It gets null when that one is pressed again.
+ * Sliding around the ring goes from slice to slice. On a touch screen that starts with a hold, or at once when one is chosen, so that the page still scrolls.
  */
 @Composable
 fun Ring(slices: List<Slice>, modifier: Modifier = Modifier, width: Dp = 18.dp, chosen: Int? = null, onChoose: ((Int?) -> Unit)? = null, center: @Composable BoxScope.() -> Unit) {
@@ -66,8 +74,30 @@ fun Ring(slices: List<Slice>, modifier: Modifier = Modifier, width: Dp = 18.dp, 
     val now by rememberUpdatedState(slices)
     val held by rememberUpdatedState(chosen)
     val choose by rememberUpdatedState(onChoose)
+    val touch = LocalHapticFeedback.current
     val press = if (onChoose == null) Modifier else Modifier.pointerInput(Unit) {
-        detectTapGestures { at -> sliceAt(at, now.map { it.fraction / now.sumOf { one -> one.fraction.toDouble() }.toFloat().coerceAtLeast(1f) }, width.toPx())?.let { choose?.invoke(it.takeIf { index -> index != held }) } }
+        fun at(point: Offset, anywhere: Boolean = false) =
+            sliceAt(point, now.map { it.fraction / now.sumOf { one -> one.fraction.toDouble() }.toFloat().coerceAtLeast(1f) }, width.toPx(), anywhere)
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            val first = at(down.position) ?: return@awaitEachGesture
+            val before = held
+            var shown = before
+            fun show(index: Int?) { if (index != shown) { shown = index; choose?.invoke(index); touch.performHapticFeedback(HapticFeedbackType.SegmentTick) } }
+            if (down.type != PointerType.Mouse && before == null) {
+                var up: PointerInputChange? = null
+                val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { up = waitForUpOrCancellation(); true }
+                if (ended != null) { if (up != null) show(first); return@awaitEachGesture } // pressed, or the page scrolls
+                show(first)
+            }
+            var slides = false
+            val lifted = drag(down.id) { change ->
+                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) slides = true
+                if (slides) at(change.position, anywhere = true)?.let(::show)
+                change.consume()
+            }
+            if (lifted && !slides && shown == before) show(first.takeIf { it != before })
+        }
     }
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().then(press).clearAndSetSemantics {}) {
@@ -91,12 +121,12 @@ fun Ring(slices: List<Slice>, modifier: Modifier = Modifier, width: Dp = 18.dp, 
 
 private const val THIN = 14f
 
-/** The slice at a point of a ring, or null beside it. Thin ones win near their middle, or nobody could press them. */
-private fun PointerInputScope.sliceAt(at: Offset, parts: List<Float>, line: Float): Int? {
+/** The slice at a point of a ring, or null beside it, unless [anywhere] only looks at the direction. Thin ones win near their middle, or nobody could press them. */
+private fun PointerInputScope.sliceAt(at: Offset, parts: List<Float>, line: Float, anywhere: Boolean): Int? {
     val x = at.x - size.width / 2f
     val y = at.y - size.height / 2f
     val radius = size.width / 2f
-    if (hypot(x, y) !in radius - line - 16.dp.toPx()..radius + 8.dp.toPx()) return null
+    if (!anywhere && hypot(x, y) !in radius - line - 16.dp.toPx()..radius + 8.dp.toPx()) return null
     val angle = (atan2(y, x) * 180f / PI.toFloat() + 450f) % 360f // from the top
     var from = 0f
     val spans = parts.map { part -> (from to from + part * 360f).also { from = it.second } }
