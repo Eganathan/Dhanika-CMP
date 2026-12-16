@@ -2,6 +2,7 @@ package dev.eknath.dhanika
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import dev.eknath.dhanika.data.Account
 import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.Category
@@ -70,6 +71,15 @@ class DatabaseTest {
         assertEquals(49_70, summary.leftMinor)
         assertEquals(listOf(31, 5, 1), again.entries(Period(december)).first().map { it.entry.day.day })
         assertEquals(7, again.categories.first().size) // the first rows are added once
+    }
+
+    @Test fun aDatabaseTooOldToMigrateStartsAgainWithItsFirstRows() = runBlocking {
+        BundledSQLiteDriver().open(file.absolutePath).apply {
+            execSQL("CREATE TABLE categories (id INTEGER PRIMARY KEY)"); execSQL("PRAGMA user_version = 1"); close()
+        }
+        val ledger = ledger()
+        assertEquals(7, ledger.categories.first().size)
+        assertEquals("Cash", ledger.accounts.first().single().name)
     }
 
     @Test fun balancesFollowEntries() = runBlocking {

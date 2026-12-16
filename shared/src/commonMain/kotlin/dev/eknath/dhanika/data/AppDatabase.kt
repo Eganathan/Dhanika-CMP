@@ -55,13 +55,12 @@ internal val defaultCategories = listOf(
 )
 internal val defaultAccount = Account(1, "Cash")
 
+/** On every open, not on create: after old tables are dropped Room makes new ones, but has no callback for it. Rows that are there stay as they are. */
 private object FirstRows : RoomDatabase.Callback() {
-    override suspend fun onDestructiveMigration(connection: SQLiteConnection) = onCreate(connection)
-
-    override suspend fun onCreate(connection: SQLiteConnection) {
+    override suspend fun onOpen(connection: SQLiteConnection) {
         defaultCategories.forEach {
-            connection.executeSQL("INSERT INTO categories (id, name, kind, color, archived) VALUES (${it.id}, '${it.name}', '${it.kind}', ${it.color}, 0)")
+            connection.executeSQL("INSERT OR IGNORE INTO categories (id, name, kind, color, archived) VALUES (${it.id}, '${it.name}', '${it.kind}', ${it.color}, 0)")
         }
-        connection.executeSQL("INSERT INTO accounts (id, name, type, purpose, openingMinor, adjustMinor, inSafetyNet, archived) VALUES (1, '${defaultAccount.name}', 'Cash', '', 0, 0, 0, 0)")
+        connection.executeSQL("INSERT OR IGNORE INTO accounts (id, name, type, purpose, openingMinor, adjustMinor, inSafetyNet, archived) VALUES (1, '${defaultAccount.name}', 'Cash', '', 0, 0, 0, 0)")
     }
 }

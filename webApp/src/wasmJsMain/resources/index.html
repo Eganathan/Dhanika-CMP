@@ -6,9 +6,22 @@
     <meta name="color-scheme" content="light dark">
     <title>Dhanika</title>
     <link rel="icon" href="logo.svg" type="image/svg+xml">
-    <style>html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }</style>
+    <link rel="stylesheet" href="start.css">
 </head>
 <body>
-    <script src="dhanika.js"></script>
+    <div id="app"></div>
+    <main id="notice" aria-live="polite">
+        <img src="logo.svg" width="72" height="72" alt="">
+        <h1 id="notice-title">Opening Dhanika</h1>
+        <p id="notice-text">The first time takes a little longer.</p>
+        <button id="notice-button" type="button" hidden></button>
+        <details id="notice-details" hidden>
+            <summary>Details for a bug report</summary>
+            <pre id="notice-report" tabindex="0"></pre>
+            <button id="notice-copy" type="button">Copy</button>
+        </details>
+    </main>
+    <noscript><p>Dhanika needs JavaScript. Turn it on and open this page again.</p></noscript>
+    <script src="start.js"></script>
 </body>
 </html>

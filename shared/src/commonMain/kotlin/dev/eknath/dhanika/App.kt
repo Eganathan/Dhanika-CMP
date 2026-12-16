@@ -26,8 +26,9 @@ import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
+/** [onShown] is called once there is something to see, after the database is open. */
 @Composable
-fun App() {
+fun App(onShown: () -> Unit = {}) {
     val model = koinViewModel<AppViewModel>()
     val state by model.state.collectAsStateWithLifecycle()
     val preferences = (state as? ContentState.Content<Preferences>)?.data
@@ -36,6 +37,7 @@ fun App() {
         ThemeChoice.Dark -> true
         else -> isSystemInDarkTheme()
     }
+    LaunchedEffect(state == ContentState.Loading) { if (state != ContentState.Loading) onShown() }
     SystemBars(dark)
     PublishShortcuts()
     DhanikaTheme(dark) {

@@ -1,0 +1,14 @@
+:root { --page: #FAF7EF; --ink: #1D1B17; --quiet: #5D594F; --accent: #0F5B5F; --on-accent: #FFFFFF; }
+@media (prefers-color-scheme: dark) { :root { --page: #151412; --ink: #F0EBE0; --quiet: #B5AFA2; --accent: #8ED1CB; --on-accent: #0B2B2D; } }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--page); color: var(--ink); font: 17px/1.5 system-ui, sans-serif; }
+#app { position: fixed; inset: 0; }
+#notice { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; padding: 24px; overflow: auto; text-align: center; background: var(--page); }
+#notice[hidden], #notice [hidden] { display: none; }
+#notice h1 { margin: 12px 0 0; font-size: 26px; line-height: 1.25; }
+#notice p { margin: 0; max-width: 30em; color: var(--quiet); }
+#notice button { margin-top: 12px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 18px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; }
+#notice button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#notice details { margin-top: 20px; width: 100%; max-width: 34em; color: var(--quiet); }
+#notice summary { min-height: 48px; line-height: 48px; cursor: pointer; }
+#notice pre { margin: 0; max-height: 30vh; overflow: auto; padding: 12px; border: 1px solid var(--quiet); border-radius: 12px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, monospace; user-select: text; -webkit-user-select: text; }
+noscript { position: fixed; inset: auto 0 0; padding: 24px; text-align: center; background: var(--page); }
