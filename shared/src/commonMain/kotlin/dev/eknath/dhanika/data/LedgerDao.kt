@@ -9,8 +9,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 
 private const val ROWS = """
-    SELECT e.*, c.name AS categoryName, c.color AS categoryColor, a.name AS accountName
-    FROM entries e JOIN categories c ON c.id = e.categoryId JOIN accounts a ON a.id = e.accountId
+    SELECT e.*, c.name AS categoryName, c.color AS categoryColor, a.name AS accountName, t.name AS toAccountName
+    FROM entries e JOIN accounts a ON a.id = e.accountId
+    LEFT JOIN categories c ON c.id = e.categoryId LEFT JOIN accounts t ON t.id = e.toAccountId
 """
 
 @Dao
@@ -20,6 +21,12 @@ interface LedgerDao {
 
     @Query("$ROWS ORDER BY e.day DESC, e.id DESC LIMIT :limit")
     fun recent(limit: Int): Flow<List<EntryRow>>
+
+    @Query("$ROWS WHERE e.accountId = :id OR e.toAccountId = :id ORDER BY e.day DESC, e.id DESC")
+    fun entriesOf(id: Long): Flow<List<EntryRow>>
+
+    @Query("SELECT MIN(day) FROM entries WHERE kind = 'Expense'")
+    fun firstExpense(): Flow<LocalDate?>
 
     @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM entries WHERE kind = :kind AND day BETWEEN :from AND :to")
     fun total(kind: EntryKind, from: LocalDate, to: LocalDate): Flow<Long>
@@ -37,8 +44,10 @@ interface LedgerDao {
 
     @Query(
         """
-        SELECT a.*, a.openingMinor + COALESCE(SUM(CASE e.kind WHEN 'Income' THEN e.amountMinor ELSE -e.amountMinor END), 0) AS balanceMinor
-        FROM accounts a LEFT JOIN entries e ON e.accountId = a.id GROUP BY a.id ORDER BY a.archived, a.id
+        SELECT a.*, a.openingMinor
+            + COALESCE((SELECT SUM(CASE kind WHEN 'Income' THEN amountMinor ELSE -amountMinor END) FROM entries WHERE accountId = a.id), 0)
+            + COALESCE((SELECT SUM(amountMinor) FROM entries WHERE toAccountId = a.id), 0) AS paidInMinor
+        FROM accounts a ORDER BY a.archived, a.id
         """
     )
     fun balances(): Flow<List<AccountBalance>>
@@ -63,6 +72,9 @@ interface LedgerDao {
 
     @Query("UPDATE categories SET limitMinor = :limitMinor WHERE id = :id")
     suspend fun setCategoryLimit(id: Long, limitMinor: Long?)
+
+    @Query("UPDATE accounts SET adjustMinor = :adjustMinor WHERE id = :id")
+    suspend fun setAdjustment(id: Long, adjustMinor: Long)
 
     @Query("DELETE FROM entries") suspend fun clearEntries()
     @Query("DELETE FROM categories") suspend fun clearCategories()

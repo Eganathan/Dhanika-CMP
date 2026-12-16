@@ -11,6 +11,8 @@ import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.state.Answer
 import dev.eknath.dhanika.state.ContentState
 import dev.eknath.dhanika.state.FormHandler
+import dev.eknath.dhanika.ui.keepIn
+import dev.eknath.dhanika.ui.restoreFrom
 import dev.eknath.dhanika.ui.write
 import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.parseMoney
@@ -20,6 +22,7 @@ import dhanika.shared.generated.resources.need_account
 import dhanika.shared.generated.resources.need_amount
 import dhanika.shared.generated.resources.need_category
 import dhanika.shared.generated.resources.need_more_than_zero
+import dhanika.shared.generated.resources.need_other_account
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -27,7 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 
-enum class EntryField { Kind, Amount, Category, Account, Day, Note }
+enum class EntryField { Kind, Amount, Category, Account, ToAccount, Day, Note }
 
 typealias EntryFormHandler = FormHandler<EntryField, StringResource>
 
@@ -37,12 +40,17 @@ fun checkEntry(values: Map<EntryField, String>): Map<EntryField, StringResource>
     val amount = parseMoney(values.getValue(EntryField.Amount))
     if (amount == null) put(EntryField.Amount, Res.string.need_amount)
     if (amount == 0L) put(EntryField.Amount, Res.string.need_more_than_zero)
-    if (values.getValue(EntryField.Category).isEmpty()) put(EntryField.Category, Res.string.need_category)
+    if (values[EntryField.Kind] == EntryKind.Transfer.name) {
+        val to = values.getValue(EntryField.ToAccount)
+        if (to.isEmpty() || to == values[EntryField.Account]) put(EntryField.ToAccount, Res.string.need_other_account)
+    } else if (values.getValue(EntryField.Category).isEmpty()) {
+        put(EntryField.Category, Res.string.need_category)
+    }
     if (values.getValue(EntryField.Account).isEmpty()) put(EntryField.Account, Res.string.need_account)
 }
 
-/** Adds a transaction, or edits the one with [id]. What was typed survives the system closing the app. */
-class EntryViewModel(private val id: Long, private val ledger: Ledger, private val saved: SavedStateHandle) : ViewModel() {
+/** Adds a transaction, or edits the one with [id]. With [to], a new one starts as a transfer to that account. What was typed survives the system closing the app. */
+class EntryViewModel(private val id: Long, private val to: Long, private val ledger: Ledger, private val saved: SavedStateHandle) : ViewModel() {
     private val _state = MutableStateFlow<ContentState<EntryForm>>(ContentState.Loading)
     val state: StateFlow<ContentState<EntryForm>> = _state
 
@@ -55,25 +63,27 @@ class EntryViewModel(private val id: Long, private val ledger: Ledger, private v
             }
             // An archived one is offered only where it is already used.
             val categories = ledger.categories.first().filter { !it.archived || it.id == entry?.categoryId }
-            val accounts = ledger.accounts.first().filter { !it.archived || it.id == entry?.accountId }
+            val accounts = ledger.accounts.first().filter { !it.archived || it.id == entry?.accountId || it.id == entry?.toAccountId }
             val handler = EntryFormHandler(initialValues(entry, startAccount(accounts)), ::checkEntry)
-            handler.change(EntryField.entries.mapNotNull { field -> saved.get<String>(field.name)?.let { field to it } }.toMap())
+            handler.restoreFrom(saved)
             _state.value = ContentState.Content(EntryForm(handler, entry, categories, accounts))
-            handler.state.collect { form -> form.values.forEach { (field, value) -> saved[field.name] = value } }
+            handler.keepIn(saved)
         }
     }
 
     /** The account used last, if it can still be picked. */
     private suspend fun startAccount(accounts: List<Account>): Long? {
         val last = ledger.recent(1).first().firstOrNull()?.entry?.accountId
-        return (accounts.find { it.id == last } ?: accounts.firstOrNull())?.id
+        val choices = accounts.filter { it.id != to }
+        return (choices.find { it.id == last } ?: choices.firstOrNull())?.id
     }
 
     private fun initialValues(entry: Entry?, startAccount: Long?) = mapOf(
-        EntryField.Kind to (entry?.kind ?: EntryKind.Expense).name,
+        EntryField.Kind to (entry?.kind ?: if (to != 0L) EntryKind.Transfer else EntryKind.Expense).name,
         EntryField.Amount to (entry?.let { editableMoney(it.amountMinor) } ?: ""),
         EntryField.Category to (entry?.categoryId?.toString() ?: ""),
         EntryField.Account to (entry?.accountId ?: startAccount)?.toString().orEmpty(),
+        EntryField.ToAccount to (entry?.toAccountId ?: to.takeIf { it != 0L })?.toString().orEmpty(),
         EntryField.Day to (entry?.day ?: today()).toString(),
         EntryField.Note to entry?.note.orEmpty(),
     )
@@ -98,8 +108,9 @@ internal fun Map<EntryField, String>.toEntry(id: Long) = Entry(
     id = id,
     kind = EntryKind.valueOf(getValue(EntryField.Kind)),
     amountMinor = requireNotNull(parseMoney(getValue(EntryField.Amount))),
-    categoryId = getValue(EntryField.Category).toLong(),
+    categoryId = getValue(EntryField.Category).toLongOrNull()?.takeIf { getValue(EntryField.Kind) != EntryKind.Transfer.name },
     accountId = getValue(EntryField.Account).toLong(),
+    toAccountId = getValue(EntryField.ToAccount).toLongOrNull()?.takeIf { getValue(EntryField.Kind) == EntryKind.Transfer.name },
     day = LocalDate.parse(getValue(EntryField.Day)),
     note = getValue(EntryField.Note).trim(),
 )

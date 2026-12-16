@@ -1,107 +1,213 @@
 package dev.eknath.dhanika.ui.accounts
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dev.eknath.dhanika.data.Account
+import dev.eknath.dhanika.data.AccountBalance
+import dev.eknath.dhanika.data.AccountGroup
+import dev.eknath.dhanika.data.AccountType
 import dev.eknath.dhanika.data.Ledger
-import dev.eknath.dhanika.designsystem.FormField
+import dev.eknath.dhanika.data.Payout
+import dev.eknath.dhanika.data.Worth
+import dev.eknath.dhanika.data.worth
+import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.ListRow
+import dev.eknath.dhanika.designsystem.LocalWindowWidth
+import dev.eknath.dhanika.designsystem.Meter
 import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.Panel
 import dev.eknath.dhanika.designsystem.ScreenTitle
+import dev.eknath.dhanika.designsystem.SectionTitle
+import dev.eknath.dhanika.designsystem.Slice
+import dev.eknath.dhanika.designsystem.Space
+import dev.eknath.dhanika.designsystem.SplitBar
+import dev.eknath.dhanika.designsystem.WindowWidth
 import dev.eknath.dhanika.state.asContent
 import dev.eknath.dhanika.state.stateFor
-import dev.eknath.dhanika.ui.ArchiveSwitch
+import dev.eknath.dhanika.ui.Choices
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.EditDialog
-import dev.eknath.dhanika.ui.LocalCurrency
+import dev.eknath.dhanika.ui.Figure
+import dev.eknath.dhanika.ui.dateName
 import dev.eknath.dhanika.ui.money
 import dev.eknath.dhanika.ui.rememberFail
-import dev.eknath.dhanika.ui.write
+import dev.eknath.dhanika.util.currentMonth
 import dev.eknath.dhanika.util.editableMoney
-import dev.eknath.dhanika.util.parseBalance
 import dhanika.shared.generated.resources.*
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.roundToInt
 
-class AccountsViewModel(private val ledger: Ledger) : ViewModel() {
-    val state = ledger.balances.asContent().stateFor(viewModelScope)
-    fun save(account: Account, onFail: () -> Unit) = write(onFail) { ledger.save(account) }
+val AccountType.label: StringResource
+    get() = when (this) {
+        AccountType.Cash -> Res.string.type_cash
+        AccountType.Bank -> Res.string.type_bank
+        AccountType.FixedDeposit -> Res.string.type_fd
+        AccountType.RecurringDeposit -> Res.string.type_rd
+        AccountType.Investment -> Res.string.type_investment
+        AccountType.Card -> Res.string.type_card
+        AccountType.Loan -> Res.string.type_loan
+    }
+
+val Payout.label: StringResource
+    get() = when (this) {
+        Payout.AtEnd -> Res.string.pay_end
+        Payout.Daily -> Res.string.pay_daily
+        Payout.Monthly -> Res.string.pay_monthly
+        Payout.EveryTwoMonths -> Res.string.pay_two
+        Payout.Quarterly -> Res.string.pay_quarter
+        Payout.HalfYearly -> Res.string.pay_half
+        Payout.Yearly -> Res.string.pay_year
+    }
+
+/** What can be opened from an account. */
+class AccountActions(val onForm: (id: Long) -> Unit, val onEntry: (id: Long) -> Unit, val onMoveTo: (account: Long) -> Unit)
+
+data class AccountsData(val accounts: List<AccountBalance>, val worth: Worth)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AccountsViewModel(ledger: Ledger) : ViewModel() {
+    val state = combine(ledger.balances, currentMonth().flatMapLatest(ledger::usualMonth)) { accounts, usual -> AccountsData(accounts, worth(accounts, usual)) }
+        .asContent().stateFor(viewModelScope)
+}
+
+/** Net worth, the safety net and every account. On a wide window an account opens beside the list. */
+@Composable
+fun AccountsScreen(safetyMonths: Int, onSafetyMonths: (Int, () -> Unit) -> Unit, actions: AccountActions, onOpen: (Long) -> Unit) {
+    if (LocalWindowWidth.current != WindowWidth.Expanded) {
+        AccountList(safetyMonths, onSafetyMonths, selected = 0, actions, onOpen)
+        return
+    }
+    var selected by rememberSaveable { mutableLongStateOf(0) }
+    Row {
+        Box(Modifier.weight(1f)) { AccountList(safetyMonths, onSafetyMonths, selected, actions) { selected = it } }
+        VerticalDivider()
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            if (selected == 0L) EmptyMessage(stringResource(Res.string.pick_account), stringResource(Res.string.pick_one_text))
+            else key(selected) { AccountScreen(selected, actions, onClose = { selected = 0 }, beside = true) }
+        }
+    }
 }
 
 @Composable
-fun AccountsScreen() {
-    val model = koinViewModel<AccountsViewModel>()
-    val state by model.state.collectAsStateWithLifecycle()
-    var editing by rememberSaveable { mutableStateOf<Long?>(null) } // an account, or 0 for a new one
+private fun AccountList(safetyMonths: Int, onSafetyMonths: (Int, () -> Unit) -> Unit, selected: Long, actions: AccountActions, onOpen: (Long) -> Unit) {
+    val state by koinViewModel<AccountsViewModel>().state.collectAsStateWithLifecycle()
+    var editsGoal by rememberSaveable { mutableStateOf(false) }
     val fail = rememberFail()
     Page(maxWidth = 640) {
-        ScreenTitle(stringResource(Res.string.accounts), actions = { TextButton({ editing = 0 }) { Text(stringResource(Res.string.add_account)) } })
-        ContentHost(state) { accounts ->
+        ScreenTitle(stringResource(Res.string.accounts), actions = { TextButton({ actions.onForm(0) }) { Text(stringResource(Res.string.add_account)) } })
+        ContentHost(state) { data ->
+            val (archived, active) = data.accounts.partition { it.account.archived }
             LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
-                item {
-                    Panel {
-                        Text(stringResource(Res.string.total_balance), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Balance(accounts.sumOf { it.balanceMinor }, large = true)
-                    }
-                }
-                items(accounts, key = { it.account.id }) {
-                    ListRow(
-                        title = it.account.name,
-                        subtitle = if (it.account.archived) stringResource(Res.string.archived) else null,
-                        onClick = { editing = it.account.id },
-                    ) { Balance(it.balanceMinor) }
-                }
+                item { WorthFigure(data.worth) }
+                item { SafetyNet(data, safetyMonths, Modifier.padding(top = Space.xl)) { editsGoal = true } }
+                listOf(
+                    AccountGroup.Everyday to Res.string.group_everyday, AccountGroup.Savings to Res.string.group_savings, AccountGroup.Owed to Res.string.group_owed,
+                ).forEach { (group, title) -> section(title, active.filter { it.account.type.group == group }, selected, onOpen) }
+                section(Res.string.archived_accounts, archived, selected, onOpen)
             }
-            editing?.let { id ->
-                AccountDialog(accounts.find { it.account.id == id }?.account, onSave = { model.save(it, fail) }, onClose = { editing = null })
+        }
+    }
+    if (editsGoal) {
+        var months by rememberSaveable { mutableStateOf(safetyMonths) }
+        EditDialog(stringResource(Res.string.safety_net), onSave = { onSafetyMonths(months, fail); editsGoal = false }, onClose = { editsGoal = false }) {
+            Choices(stringResource(Res.string.safety_months), listOf(3, 6, 9, 12).map { it to "$it" }, months) { months = it }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.section(title: StringResource, accounts: List<AccountBalance>, selected: Long, onOpen: (Long) -> Unit) {
+    if (accounts.isEmpty()) return
+    item {
+        SectionTitle(stringResource(title), Modifier.padding(top = Space.xl)) {
+            Balance(accounts.sumOf { it.balanceMinor }, MaterialTheme.typography.titleSmall)
+        }
+    }
+    items(accounts, key = { it.account.id }) {
+        ListRow(it.account.name, describe(it.account), selected = it.account.id == selected, onClick = { onOpen(it.account.id) }) { Balance(it.balanceMinor) }
+    }
+}
+
+@Composable
+private fun describe(account: Account): String? {
+    val type = stringResource(account.type.label)
+    val first = account.purpose.ifEmpty { type }
+    val end = account.endDay.takeIf { account.type.group == AccountGroup.Savings } ?: return first.takeIf { it != account.name }
+    return stringResource(Res.string.account_until, first, dateName(end))
+}
+
+@Composable
+fun Balance(minor: Long, style: TextStyle = MaterialTheme.typography.titleMedium) =
+    MoneyText(money(minor), style = style, color = if (minor < 0) MaterialTheme.colorScheme.error else Color.Unspecified)
+
+@Composable
+private fun WorthFigure(worth: Worth) {
+    val all = (worth.ownedMinor + worth.owedMinor).coerceAtLeast(1).toFloat()
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        Text(stringResource(Res.string.net_worth), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Balance(worth.netMinor, MaterialTheme.typography.displayMedium)
+        if (worth.owedMinor > 0) {
+            SplitBar(listOf(Slice(worth.ownedMinor / all, MaterialTheme.colorScheme.primary), Slice(worth.owedMinor / all, MaterialTheme.colorScheme.error)))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
+                Figure(stringResource(Res.string.you_have), money(worth.ownedMinor), MaterialTheme.colorScheme.primary)
+                Figure(stringResource(Res.string.you_owe), money(worth.owedMinor), MaterialTheme.colorScheme.error)
             }
         }
     }
 }
 
 @Composable
-private fun Balance(minor: Long, large: Boolean = false) = MoneyText(
-    money(minor),
-    style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleMedium,
-    color = if (minor < 0) MaterialTheme.colorScheme.error else Color.Unspecified,
-)
-
-@Composable
-private fun AccountDialog(account: Account?, onSave: (Account) -> Unit, onClose: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf(account?.name.orEmpty()) }
-    var opening by rememberSaveable { mutableStateOf(editableMoney(account?.openingMinor ?: 0)) }
-    var archived by rememberSaveable { mutableStateOf(account?.archived ?: false) }
-    var tried by rememberSaveable { mutableStateOf(false) }
-    EditDialog(stringResource(if (account == null) Res.string.add_account else Res.string.edit_account), onClose = onClose, onSave = {
-        tried = true
-        val amount = parseBalance(opening)
-        if (name.isNotBlank() && amount != null) {
-            onSave((account ?: Account(name = "")).copy(name = name.trim(), openingMinor = amount, archived = archived))
-            onClose()
+private fun SafetyNet(data: AccountsData, goal: Int, modifier: Modifier, onGoal: () -> Unit) {
+    val worth = data.worth
+    val months = worth.safetyMonths
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Panel(modifier) {
+        SectionTitle(stringResource(Res.string.safety_net)) { TextButton(onGoal) { Text(stringResource(Res.string.safety_goal, goal)) } }
+        if (data.accounts.none { it.account.inSafetyNet }) {
+            Text(stringResource(Res.string.safety_empty), style = MaterialTheme.typography.bodyMedium, color = quiet)
+            return@Panel
         }
-    }) {
-        FormField(stringResource(Res.string.name), name, stringResource(Res.string.need_name).takeIf { tried && name.isBlank() }, { name = it.take(40) }, {})
-        FormField(
-            stringResource(Res.string.opening_balance), opening,
-            stringResource(Res.string.need_amount).takeIf { tried && parseBalance(opening) == null },
-            { opening = it }, {}, prefix = LocalCurrency.current.symbol,
+        Balance(worth.safetyMinor, MaterialTheme.typography.headlineMedium)
+        if (months == null) {
+            Text(stringResource(Res.string.safety_no_month), style = MaterialTheme.typography.bodyMedium, color = quiet)
+            return@Panel
+        }
+        Meter((months / goal).toFloat().coerceAtMost(1f), color = MaterialTheme.colorScheme.tertiary)
+        Text(stringResource(Res.string.safety_covers, editableMoney((months * 10).roundToInt() * 10L).removeSuffix("0").removeSuffix(".")), style = MaterialTheme.typography.bodyMedium)
+        val missing = (worth.usualMonthMinor ?: 0) * goal - worth.safetyMinor
+        Text(
+            if (missing > 0) stringResource(Res.string.safety_need, money(missing)) else stringResource(Res.string.safety_reached),
+            style = MaterialTheme.typography.bodyMedium, color = if (missing > 0) quiet else MaterialTheme.colorScheme.tertiary,
         )
-        if (account != null) ArchiveSwitch(archived) { archived = it }
     }
 }

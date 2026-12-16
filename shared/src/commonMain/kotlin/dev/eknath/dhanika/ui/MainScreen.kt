@@ -24,6 +24,9 @@ import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.LocalWindowWidth
 import dev.eknath.dhanika.designsystem.Place
 import dev.eknath.dhanika.designsystem.WindowWidth
+import dev.eknath.dhanika.ui.accounts.AccountActions
+import dev.eknath.dhanika.ui.accounts.AccountFormScreen
+import dev.eknath.dhanika.ui.accounts.AccountScreen
 import dev.eknath.dhanika.ui.accounts.AccountsScreen
 import dev.eknath.dhanika.ui.budget.BudgetScreen
 import dev.eknath.dhanika.ui.categories.CategoriesScreen
@@ -51,8 +54,11 @@ import org.jetbrains.compose.resources.stringResource
 @Serializable object CategoriesRoute
 @Serializable object SettingsRoute
 
-/** The form. An [id] of 0 is a new transaction. */
-@Serializable data class EntryRoute(val id: Long = 0)
+@Serializable data class AccountRoute(val id: Long)
+
+/** The forms. An id of 0 is a new one. With [to], a new transaction starts as a transfer to that account. */
+@Serializable data class AccountFormRoute(val id: Long = 0)
+@Serializable data class EntryRoute(val id: Long = 0, val to: Long = 0)
 
 val LocalCurrency = staticCompositionLocalOf { Currency.INR }
 val LocalMessages = staticCompositionLocalOf<Messages> { error("No messages outside MainScreen") }
@@ -81,6 +87,14 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
             AddRequest.done()
             nav.navigate(EntryRoute()) { launchSingleTop = true }
         }
+    }
+
+    val actions = remember(nav) {
+        AccountActions(
+            onForm = { nav.navigate(AccountFormRoute(it)) },
+            onEntry = { nav.navigate(EntryRoute(it)) },
+            onMoveTo = { nav.navigate(EntryRoute(to = it)) },
+        )
     }
 
     @Composable
@@ -118,12 +132,19 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 }
                 composable<TransactionsRoute> { TransactionsScreen(onOpen = { nav.navigate(EntryRoute(it)) }) }
                 composable<BudgetRoute> { BudgetScreen() }
-                composable<AccountsRoute> { AccountsScreen() }
+                composable<AccountsRoute> {
+                    AccountsScreen(preferences.safetyMonths, app::coverMonths, actions, onOpen = { nav.navigate(AccountRoute(it)) })
+                }
+                composable<AccountRoute> { AccountScreen(it.toRoute<AccountRoute>().id, actions, onClose = { nav.navigateUp() }) }
+                composable<AccountFormRoute> { AccountFormScreen(it.toRoute<AccountFormRoute>().id, onClose = { nav.navigateUp() }) }
                 composable<CategoriesRoute> { CategoriesScreen(onBack = nav::navigateUp) }
                 composable<SettingsRoute> {
                     SettingsScreen(preferences, app, onBack = nav::navigateUp, onCategories = { nav.navigate(CategoriesRoute) })
                 }
-                composable<EntryRoute> { EntryScreen(it.toRoute<EntryRoute>().id, onClose = nav::navigateUp) }
+                composable<EntryRoute> {
+                    val route = it.toRoute<EntryRoute>()
+                    EntryScreen(route.id, onClose = { nav.navigateUp() }, to = route.to)
+                }
             }
         }
     }

@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.datetime.LocalDate
 
-@Database(entities = [Category::class, Account::class, Entry::class, Preferences::class], version = 1)
+@Database(entities = [Category::class, Account::class, Entry::class, Preferences::class], version = 2)
 @TypeConverters(DayConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -36,6 +36,8 @@ internal const val DATABASE_FILE = "ledger.db"
 internal fun RoomDatabase.Builder<AppDatabase>.open(): AppDatabase = this
     .setDriver(BundledSQLiteDriver())
     .setQueryCoroutineContext(Dispatchers.IO)
+    // No one has data to keep yet. Before the first release this line goes and real migrations start.
+    .fallbackToDestructiveMigration(dropAllTables = true)
     .addCallback(FirstRows)
     .build()
 
@@ -52,10 +54,12 @@ internal val defaultCategories = listOf(
 internal val defaultAccount = Account(1, "Cash")
 
 private object FirstRows : RoomDatabase.Callback() {
+    override fun onDestructiveMigration(connection: SQLiteConnection) = onCreate(connection)
+
     override fun onCreate(connection: SQLiteConnection) {
         defaultCategories.forEach {
             connection.execSQL("INSERT INTO categories (id, name, kind, color, archived) VALUES (${it.id}, '${it.name}', '${it.kind}', ${it.color}, 0)")
         }
-        connection.execSQL("INSERT INTO accounts (id, name, openingMinor, archived) VALUES (1, '${defaultAccount.name}', 0, 0)")
+        connection.execSQL("INSERT INTO accounts (id, name, type, purpose, openingMinor, adjustMinor, inSafetyNet, archived) VALUES (1, '${defaultAccount.name}', 'Cash', '', 0, 0, 0, 0)")
     }
 }

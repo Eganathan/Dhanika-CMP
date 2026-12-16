@@ -3,7 +3,28 @@ package dev.eknath.dhanika.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.eknath.dhanika.designsystem.AppIcons
+import dev.eknath.dhanika.state.FormHandler
+import dev.eknath.dhanika.state.Submit
+import dev.eknath.dhanika.util.Period
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +52,7 @@ import dev.eknath.dhanika.data.EntryRow
 import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.FormField
 import dev.eknath.dhanika.designsystem.ListRow
+import dev.eknath.dhanika.designsystem.Meter
 import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.state.ContentState
@@ -38,21 +60,7 @@ import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.formatMoney
 import dev.eknath.dhanika.util.parseMoney
 import dev.eknath.dhanika.util.today
-import dhanika.shared.generated.resources.Res
-import dhanika.shared.generated.resources.amount
-import dhanika.shared.generated.resources.archive_help
-import dhanika.shared.generated.resources.archived
-import dhanika.shared.generated.resources.cancel
-import dhanika.shared.generated.resources.limit_help
-import dhanika.shared.generated.resources.load_failed
-import dhanika.shared.generated.resources.load_failed_text
-import dhanika.shared.generated.resources.months
-import dhanika.shared.generated.resources.need_amount
-import dhanika.shared.generated.resources.retry_later
-import dhanika.shared.generated.resources.save
-import dhanika.shared.generated.resources.today
-import dhanika.shared.generated.resources.weekdays
-import dhanika.shared.generated.resources.yesterday
+import dhanika.shared.generated.resources.*
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -97,6 +105,10 @@ fun monthName(month: YearMonth, now: YearMonth? = null): String {
 }
 
 @Composable
+fun periodName(period: Period, now: YearMonth): String =
+    if (period.month == null) "${period.year}" else monthName(YearMonth(period.year, period.month), now)
+
+@Composable
 fun dayName(day: LocalDate): String {
     val now = today()
     val weekdays = stringArrayResource(Res.array.weekdays)
@@ -112,20 +124,30 @@ fun dayName(day: LocalDate): String {
     }
 }
 
+/** "10 January 2028", for days far away, where the weekday says little. */
 @Composable
-fun EntryLine(row: EntryRow, showDay: Boolean, selected: Boolean = false, onClick: () -> Unit) {
-    val income = row.entry.kind == EntryKind.Income
-    val place = if (showDay) dayName(row.entry.day) else row.accountName
+fun dateName(day: LocalDate): String =
+    "${day.day} ${stringArrayResource(Res.array.months).getOrElse(day.month.number - 1) { "" }} ${day.year}"
+
+/** [inAccount] is the account whose list this is in, so a transfer can show which way it went. */
+@Composable
+fun EntryLine(row: EntryRow, showDay: Boolean, selected: Boolean = false, inAccount: Long? = null, onClick: () -> Unit) {
+    val entry = row.entry
+    val transfer = entry.kind == EntryKind.Transfer
+    val what = if (transfer) stringResource(Res.string.transfer) else row.categoryName.orEmpty()
+    val route = if (transfer) stringResource(Res.string.from_to, row.accountName, row.toAccountName.orEmpty()) else row.accountName
+    val place = if (showDay && transfer) "$route, ${dayName(entry.day)}" else if (showDay) dayName(entry.day) else route
+    val arrives = entry.kind == EntryKind.Income || transfer && entry.toAccountId == inAccount
     ListRow(
-        title = row.entry.note.ifEmpty { row.categoryName },
-        subtitle = if (row.entry.note.isEmpty()) place else "${row.categoryName}, $place",
-        dot = dotColor(row.categoryColor),
+        title = entry.note.ifEmpty { what },
+        subtitle = if (entry.note.isEmpty() || transfer) place else "$what, $place",
+        dot = row.categoryColor?.let(::dotColor) ?: MaterialTheme.colorScheme.outline,
         selected = selected,
         onClick = onClick,
         trailing = {
             MoneyText(
-                (if (income) "+" else "") + money(row.entry.amountMinor),
-                color = if (income) MaterialTheme.colorScheme.tertiary else Color.Unspecified,
+                (if (arrives) "+" else "") + money(entry.amountMinor),
+                color = if (arrives) MaterialTheme.colorScheme.tertiary else if (transfer) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
             )
         },
     )
@@ -176,16 +198,117 @@ fun LimitDialog(title: String, current: Long?, onSave: (Long?) -> Unit, onClose:
 }
 
 @Composable
-fun ArchiveSwitch(archived: Boolean, onChange: (Boolean) -> Unit) {
+fun ArchiveSwitch(archived: Boolean, onChange: (Boolean) -> Unit) =
+    SwitchRow(stringResource(Res.string.archived), stringResource(Res.string.archive_help), archived, onChange)
+
+@Composable
+fun SwitchRow(title: String, text: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(archived, role = Role.Switch, onValueChange = onChange),
+        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.m),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.archived), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(Res.string.archive_help), style = MaterialTheme.typography.bodySmall)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(text, style = MaterialTheme.typography.bodySmall)
         }
-        Switch(archived, onCheckedChange = null)
+        Switch(on, onCheckedChange = null)
+    }
+}
+
+/** A few options as chips, with the problem below them. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> Choices(title: String, options: List<Pair<T, String>>, chosen: T?, message: String? = null, onChoose: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            options.forEach { (value, name) ->
+                val selected = chosen == value
+                FilterChip(selected, { onChoose(value) }, label = { Text(name) }, leadingIcon = if (selected) { { Icon(AppIcons.Check, null) } } else null)
+            }
+        }
+        if (message != null) Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
+}
+
+/** A button with the chosen day that opens a calendar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayField(title: String, day: LocalDate?, message: String? = null, onPick: (LocalDate) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        OutlinedButton({ open = true }) {
+            Icon(AppIcons.Date, null, Modifier.padding(end = Space.s))
+            Text(day?.let { dayName(it) } ?: stringResource(Res.string.pick_day))
+        }
+        if (message != null) Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
+    if (open) {
+        val picker = rememberDatePickerState((day ?: today()).toEpochDays() * DAY_MILLIS)
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton({
+                    picker.selectedDateMillis?.let { onPick(LocalDate.fromEpochDays(it / DAY_MILLIS)) }
+                    open = false
+                }) { Text(stringResource(Res.string.save)) }
+            },
+            dismissButton = { TextButton({ open = false }) { Text(stringResource(Res.string.cancel)) } },
+        ) { DatePicker(picker) }
+    }
+}
+
+private const val DAY_MILLIS = 24 * 60 * 60 * 1000L // the date picker works in UTC, where every day is this long
+
+/** Asks before a [changed] form is left. Gives the action for the form's own Back or Close button. */
+@Composable
+fun askBeforeLeaving(changed: Boolean, onLeave: () -> Unit): () -> Unit {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = changed) { asks = true }
+    if (asks) {
+        ConfirmDialog(
+            stringResource(Res.string.discard), stringResource(Res.string.discard_text), stringResource(Res.string.leave), stringResource(Res.string.stay),
+            onConfirm = { asks = false; onLeave() }, onClose = { asks = false },
+        )
+    }
+    return { if (changed) asks = true else onLeave() }
+}
+
+/** The Save button of a form, with the reason above it when saving failed. */
+@Composable
+fun SaveButton(submit: Submit, onSave: () -> Unit) {
+    if (submit is Submit.Failed) Text(stringResource(Res.string.retry_later), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = Space.s))
+    Button(onSave, Modifier.fillMaxWidth().padding(vertical = Space.m).heightIn(min = 52.dp), enabled = submit != Submit.Sending) {
+        Text(stringResource(Res.string.save))
+    }
+}
+
+/** Keeps what is typed, so it survives the system closing the app. [restoreFrom] puts it back. */
+suspend fun <F : Enum<F>, M> FormHandler<F, M>.keepIn(saved: SavedStateHandle): Nothing =
+    state.collect { form -> form.values.forEach { (field, value) -> saved[field.name] = value } }
+
+fun <F : Enum<F>, M> FormHandler<F, M>.restoreFrom(saved: SavedStateHandle) =
+    change(state.value.values.keys.mapNotNull { field -> saved.get<String>(field.name)?.let { field to it } }.toMap())
+
+/** A small label over an amount. */
+@Composable
+fun Figure(label: String, text: String, color: Color = Color.Unspecified) {
+    Column {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MoneyText(text, color = color)
+    }
+}
+
+/** A category and its share of everything spent. */
+@Composable
+fun SpentRow(name: String, minor: Long, color: Long, allMinor: Long) {
+    Column(Modifier.padding(vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row {
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            MoneyText(money(minor), style = MaterialTheme.typography.titleSmall)
+        }
+        Meter(minor.toFloat() / allMinor, color = dotColor(color))
     }
 }

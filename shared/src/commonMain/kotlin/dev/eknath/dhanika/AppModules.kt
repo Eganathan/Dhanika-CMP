@@ -5,6 +5,8 @@ import dev.eknath.dhanika.data.AppDatabase
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.open
 import dev.eknath.dhanika.ui.AppViewModel
+import dev.eknath.dhanika.ui.accounts.AccountFormViewModel
+import dev.eknath.dhanika.ui.accounts.AccountViewModel
 import dev.eknath.dhanika.ui.accounts.AccountsViewModel
 import dev.eknath.dhanika.ui.budget.BudgetViewModel
 import dev.eknath.dhanika.ui.categories.CategoriesViewModel
@@ -33,7 +35,9 @@ private val appModule = module {
     viewModelOf(::BudgetViewModel)
     viewModelOf(::AccountsViewModel)
     viewModelOf(::CategoriesViewModel)
-    viewModel { (id: Long) -> EntryViewModel(id, get(), get()) }
+    viewModel { (id: Long, to: Long) -> EntryViewModel(id, to, get(), get()) }
+    viewModel { (id: Long) -> AccountViewModel(id, get()) }
+    viewModel { (id: Long) -> AccountFormViewModel(id, get(), get()) }
 }
 
 fun initKoin(config: KoinAppDeclaration = {}) {
