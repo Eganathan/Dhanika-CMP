@@ -42,7 +42,8 @@ import dev.eknath.dhanika.ui.widgets.WidgetsScreen
 import dev.eknath.dhanika.util.Currency
 import dhanika.shared.generated.resources.Res
 import dhanika.shared.generated.resources.accounts
-import dhanika.shared.generated.resources.add
+import dhanika.shared.generated.resources.add_account
+import dhanika.shared.generated.resources.add_transaction
 import dhanika.shared.generated.resources.app_name
 import dhanika.shared.generated.resources.budget
 import dhanika.shared.generated.resources.home
@@ -63,9 +64,9 @@ import org.jetbrains.compose.resources.stringResource
 
 @Serializable data class AccountRoute(val id: Long)
 
-/** The forms. An id of 0 is a new one. With [to], a new transaction starts as a transfer to that account; otherwise as [kind], an EntryKind. */
+/** The forms. An id of 0 is a new one. With [to], a new transaction starts as a transfer to that account; otherwise as [kind], an EntryKind, in [account]. */
 @Serializable data class AccountFormRoute(val id: Long = 0)
-@Serializable data class EntryRoute(val id: Long = 0, val to: Long = 0, val kind: String = EntryKind.Expense.name)
+@Serializable data class EntryRoute(val id: Long = 0, val to: Long = 0, val kind: String = EntryKind.Expense.name, val account: Long = 0)
 
 val LocalCurrency = staticCompositionLocalOf { Currency.INR }
 val LocalMessages = staticCompositionLocalOf<Messages> { error("No messages outside MainScreen") }
@@ -113,6 +114,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
             onForm = { nav.navigate(AccountFormRoute(it)) },
             onEntry = { nav.navigate(EntryRoute(it)) },
             onMoveTo = { nav.navigate(EntryRoute(to = it)) },
+            onAdd = { nav.navigate(EntryRoute(account = it)) },
         )
     }
 
@@ -126,6 +128,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
         place(stringResource(Res.string.budget), AppIcons.Budget, BudgetRoute),
         place(stringResource(Res.string.accounts), AppIcons.Accounts, AccountsRoute),
     )
+    val addsAccount = destination?.hasRoute<AccountsRoute>() == true // the add button adds what the screen lists
     CompositionLocalProvider(
         LocalCurrency provides preferences.currency,
         LocalMessages provides remember { Messages(host, scope) },
@@ -134,9 +137,9 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
             places = places,
             showPlaces = places.any { it.selected } || LocalWindowWidth.current != WindowWidth.Compact,
             appName = stringResource(Res.string.app_name),
-            addLabel = stringResource(Res.string.add),
+            addLabel = stringResource(if (addsAccount) Res.string.add_account else Res.string.add_transaction),
             addIcon = AppIcons.Add,
-            onAdd = { openNew(EntryRoute()) },
+            onAdd = { if (addsAccount) nav.navigate(AccountFormRoute()) else openNew(EntryRoute()) },
             messages = host,
         ) {
             NavHost(nav, startDestination = HomeRoute) {

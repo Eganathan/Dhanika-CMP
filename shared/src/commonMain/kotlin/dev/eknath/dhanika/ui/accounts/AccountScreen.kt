@@ -49,6 +49,7 @@ import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.EditDialog
 import dev.eknath.dhanika.ui.EntryLine
 import dev.eknath.dhanika.ui.LocalCurrency
+import dev.eknath.dhanika.ui.canSpend
 import dev.eknath.dhanika.ui.dateName
 import dev.eknath.dhanika.ui.money
 import dev.eknath.dhanika.ui.rememberFail
@@ -103,6 +104,7 @@ fun AccountScreen(id: Long, actions: AccountActions, onClose: () -> Unit, beside
                         )
                         Balance(balance.balanceMinor, MaterialTheme.typography.displayMedium)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                            if (account.canSpend) FilledTonalButton({ actions.onAdd(id) }) { Text(stringResource(Res.string.add_transaction)) }
                             if (account.type.group != AccountGroup.Everyday) {
                                 FilledTonalButton({ actions.onMoveTo(id) }) { Text(stringResource(if (owed) Res.string.pay_back else Res.string.add_money)) }
                             }

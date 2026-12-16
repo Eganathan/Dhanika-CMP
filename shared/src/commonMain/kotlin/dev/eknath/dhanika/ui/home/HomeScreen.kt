@@ -40,6 +40,8 @@ import dev.eknath.dhanika.designsystem.WindowWidth
 import dev.eknath.dhanika.designsystem.forMoney
 import dev.eknath.dhanika.state.asContent
 import dev.eknath.dhanika.state.stateFor
+import dev.eknath.dhanika.ui.AccountFilter
+import dev.eknath.dhanika.ui.AccountFilterChip
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.EntryLine
 import dev.eknath.dhanika.ui.SpentRow
@@ -55,15 +57,15 @@ import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: List<CategorySpend>, val recent: List<EntryRow>) {
+data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: List<CategorySpend>, val recent: List<EntryRow>, val account: Long? = null) {
     val perDayMinor: Long? = month.perDayMinor(day)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class HomeViewModel(ledger: Ledger) : ViewModel() {
-    val state = currentDay().flatMapLatest { day ->
-        combine(ledger.summary(day.yearMonth), ledger.spending(day.yearMonth), ledger.recent(6)) { month, spending, recent ->
-            HomeData(day, month, spending.filter { it.spentMinor > 0 }, recent)
+class HomeViewModel(ledger: Ledger, accounts: AccountFilter) : ViewModel() {
+    val state = combine(currentDay(), accounts.chosen) { day, account -> day to account?.id }.flatMapLatest { (day, account) ->
+        combine(ledger.summary(day.yearMonth, account), ledger.spending(day.yearMonth, account), ledger.recent(6, account)) { month, spending, recent ->
+            HomeData(day, month, spending.filter { it.spentMinor > 0 }, recent, account)
         }
     }.asContent().stateFor(viewModelScope)
 }
@@ -76,6 +78,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, 
         ScreenTitle(stringResource(Res.string.home), actions = {
             IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
         })
+        AccountFilterChip()
         ContentHost(state) { data ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
                 if (wide) {
@@ -114,7 +117,7 @@ private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
         )
         val limit = month.limitMinor
         if (limit == null) {
-            TextButton(onBudget) { Text(stringResource(Res.string.set_limit)) }
+            if (data.account == null) TextButton(onBudget) { Text(stringResource(Res.string.set_limit)) }
         } else {
             Meter(if (limit == 0L) 2f else month.spentMinor.toFloat() / limit)
             Text(stringResource(Res.string.spent_of, money(month.spentMinor), money(limit)), style = MaterialTheme.typography.bodyMedium)
@@ -140,10 +143,14 @@ private fun Spending(data: HomeData) {
 
 @Composable
 private fun Recent(data: HomeData, onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit) {
+    if (data.recent.isEmpty() && data.account != null) {
+        EmptyMessage(stringResource(Res.string.account_empty), "")
+        return
+    }
     if (data.recent.isEmpty()) {
         EmptyMessage(stringResource(Res.string.home_empty), stringResource(Res.string.home_empty_text), action = stringResource(Res.string.add_first), onAction = onAdd)
         return
     }
     SectionTitle(stringResource(Res.string.recent)) { TextButton(onSeeAll) { Text(stringResource(Res.string.see_all)) } }
-    data.recent.forEach { row -> EntryLine(row, showDay = true) { onOpen(row.entry.id) } }
+    data.recent.forEach { row -> EntryLine(row, showDay = true, inAccount = data.account) { onOpen(row.entry.id) } }
 }

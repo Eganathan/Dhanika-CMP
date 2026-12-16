@@ -40,6 +40,7 @@ import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.Bar
 import dev.eknath.dhanika.designsystem.Bars
 import dev.eknath.dhanika.designsystem.Panel
+import dev.eknath.dhanika.ui.AccountFilterChip
 import dev.eknath.dhanika.ui.Figure
 import dev.eknath.dhanika.ui.SpentRow
 import dev.eknath.dhanika.util.Period
@@ -105,6 +106,7 @@ private fun PeriodPane(selected: Long, onOpen: (Long) -> Unit) {
             IconButton({ model.show(period.later()) }) { Icon(AppIcons.Next, stringResource(Res.string.later)) }
         })
         PeriodChips(period, now, model::show)
+        AccountFilterChip()
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = Space.s)) {
             listOf(Res.string.list, Res.string.summary).forEachIndexed { i, label ->
                 SegmentedButton(showsTotals == (i == 1), { showsTotals = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label)) }
@@ -129,7 +131,7 @@ private fun PeriodPane(selected: Long, onOpen: (Long) -> Unit) {
                             }
                         }
                         items(group.rows, key = { it.entry.id }, contentType = { "entry" }) { row ->
-                            EntryLine(row, showDay = false, selected = row.entry.id == selected) { onOpen(row.entry.id) }
+                            EntryLine(row, showDay = false, selected = row.entry.id == selected, inAccount = data.account) { onOpen(row.entry.id) }
                         }
                     }
                 }

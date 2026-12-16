@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,7 @@ object AppIcons {
     val Back = Icons.AutoMirrored.Filled.ArrowBack
     val Previous = Icons.AutoMirrored.Filled.KeyboardArrowLeft
     val Next = Icons.AutoMirrored.Filled.KeyboardArrowRight
+    val Down = Icons.Filled.KeyboardArrowDown
     val Check = Icons.Filled.Check
     val Close = Icons.Filled.Close
     val Delete = Icons.Filled.Delete

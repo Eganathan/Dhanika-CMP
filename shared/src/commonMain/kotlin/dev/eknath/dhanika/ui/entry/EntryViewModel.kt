@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.eknath.dhanika.data.Account
+import dev.eknath.dhanika.data.AccountBalance
 import dev.eknath.dhanika.data.Category
 import dev.eknath.dhanika.data.Entry
 import dev.eknath.dhanika.data.EntryKind
@@ -11,6 +12,7 @@ import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.state.Answer
 import dev.eknath.dhanika.state.ContentState
 import dev.eknath.dhanika.state.FormHandler
+import dev.eknath.dhanika.ui.AccountFilter
 import dev.eknath.dhanika.ui.EntryRoute
 import dev.eknath.dhanika.ui.keepIn
 import dev.eknath.dhanika.ui.restoreFrom
@@ -35,7 +37,7 @@ enum class EntryField { Kind, Amount, Category, Account, ToAccount, Day, Note }
 
 typealias EntryFormHandler = FormHandler<EntryField, StringResource>
 
-class EntryForm(val handler: EntryFormHandler, val entry: Entry?, val categories: List<Category>, val accounts: List<Account>)
+class EntryForm(val handler: EntryFormHandler, val entry: Entry?, val categories: List<Category>, val accounts: List<AccountBalance>)
 
 fun checkEntry(values: Map<EntryField, String>): Map<EntryField, StringResource> = buildMap {
     val amount = parseMoney(values.getValue(EntryField.Amount))
@@ -51,7 +53,7 @@ fun checkEntry(values: Map<EntryField, String>): Map<EntryField, StringResource>
 }
 
 /** Adds or edits a transaction, see [EntryRoute]. What was typed survives the system closing the app. */
-class EntryViewModel(form: EntryRoute, private val ledger: Ledger, private val saved: SavedStateHandle) : ViewModel() {
+class EntryViewModel(form: EntryRoute, private val ledger: Ledger, private val filter: AccountFilter, private val saved: SavedStateHandle) : ViewModel() {
     private val id = form.id
     private val _state = MutableStateFlow<ContentState<EntryForm>>(ContentState.Loading)
     val state: StateFlow<ContentState<EntryForm>> = _state
@@ -65,20 +67,20 @@ class EntryViewModel(form: EntryRoute, private val ledger: Ledger, private val s
             }
             // An archived one is offered only where it is already used.
             val categories = ledger.categories.first().filter { !it.archived || it.id == entry?.categoryId }
-            val accounts = ledger.accounts.first().filter { !it.archived || it.id == entry?.accountId || it.id == entry?.toAccountId }
-            val to = form.to.takeIf { to -> accounts.any { it.id == to } } // a pinned shortcut can outlive its account
-            val handler = EntryFormHandler(initialValues(entry, startAccount(accounts, to), to, if (to != null) EntryKind.Transfer else EntryKind.valueOf(form.kind)), ::checkEntry)
+            val accounts = ledger.balances.first().filter { !it.account.archived || it.account.id == entry?.accountId || it.account.id == entry?.toAccountId }
+            val to = form.to.takeIf { to -> accounts.any { it.account.id == to } } // a pinned shortcut can outlive its account
+            val handler = EntryFormHandler(initialValues(entry, startAccount(accounts.map { it.account }, form.account, to), to, if (to != null) EntryKind.Transfer else EntryKind.valueOf(form.kind)), ::checkEntry)
             handler.restoreFrom(saved)
             _state.value = ContentState.Content(EntryForm(handler, entry, categories, accounts))
             handler.keepIn(saved)
         }
     }
 
-    /** The account used last, if it can still be picked. */
-    private suspend fun startAccount(accounts: List<Account>, to: Long?): Long? {
-        val last = ledger.recent(1).first().firstOrNull()?.entry?.accountId
+    /** The [asked] account, the one being looked at, or the one used last: the first that can be picked. */
+    private suspend fun startAccount(accounts: List<Account>, asked: Long, to: Long?): Long? {
+        val wishes = listOf(asked, filter.chosen.first()?.id, ledger.recent(1).first().firstOrNull()?.entry?.accountId)
         val choices = accounts.filter { it.id != to }
-        return (choices.find { it.id == last } ?: choices.firstOrNull())?.id
+        return wishes.firstOrNull { wish -> choices.any { it.id == wish } } ?: choices.firstOrNull()?.id
     }
 
     private fun initialValues(entry: Entry?, startAccount: Long?, to: Long?, kind: EntryKind) = mapOf(

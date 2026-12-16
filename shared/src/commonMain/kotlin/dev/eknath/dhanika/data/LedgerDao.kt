@@ -19,8 +19,8 @@ interface LedgerDao {
     @Query("$ROWS WHERE e.day BETWEEN :from AND :to ORDER BY e.day DESC, e.id DESC")
     fun entries(from: LocalDate, to: LocalDate): Flow<List<EntryRow>>
 
-    @Query("$ROWS ORDER BY e.day DESC, e.id DESC LIMIT :limit")
-    fun recent(limit: Int): Flow<List<EntryRow>>
+    @Query("$ROWS WHERE :account IS NULL OR e.accountId = :account OR e.toAccountId = :account ORDER BY e.day DESC, e.id DESC LIMIT :limit")
+    fun recent(limit: Int, account: Long?): Flow<List<EntryRow>>
 
     @Query("$ROWS WHERE e.accountId = :id OR e.toAccountId = :id ORDER BY e.day DESC, e.id DESC")
     fun entriesOf(id: Long): Flow<List<EntryRow>>
@@ -28,19 +28,19 @@ interface LedgerDao {
     @Query("SELECT MIN(day) FROM entries WHERE kind = 'Expense'")
     fun firstExpense(): Flow<LocalDate?>
 
-    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM entries WHERE kind = :kind AND day BETWEEN :from AND :to")
-    fun total(kind: EntryKind, from: LocalDate, to: LocalDate): Flow<Long>
+    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM entries WHERE kind = :kind AND day BETWEEN :from AND :to AND (:account IS NULL OR accountId = :account)")
+    fun total(kind: EntryKind, from: LocalDate, to: LocalDate, account: Long?): Flow<Long>
 
     /** Every active expense category, and archived ones that were used. */
     @Query(
         """
         SELECT c.id, c.name, c.color, c.limitMinor, COALESCE(SUM(e.amountMinor), 0) AS spentMinor
-        FROM categories c LEFT JOIN entries e ON e.categoryId = c.id AND e.day BETWEEN :from AND :to
+        FROM categories c LEFT JOIN entries e ON e.categoryId = c.id AND e.day BETWEEN :from AND :to AND (:account IS NULL OR e.accountId = :account)
         WHERE c.kind = 'Expense' GROUP BY c.id HAVING c.archived = 0 OR spentMinor > 0
         ORDER BY spentMinor DESC, c.name
         """
     )
-    fun spending(from: LocalDate, to: LocalDate): Flow<List<CategorySpend>>
+    fun spending(from: LocalDate, to: LocalDate, account: Long?): Flow<List<CategorySpend>>
 
     @Query(
         """
