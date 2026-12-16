@@ -45,7 +45,7 @@ For iOS, open `iosApp/iosApp.xcodeproj` in Xcode and run it.
 
 The desktop app keeps its data in `~/.dhanika`. To try it with separate data, set the system property `dhanika.data` to another folder.
 
-On the web the data stays in that browser, and only one tab can have the app open at a time.
+The web version is published to [dhanika.eknath.dev](https://dhanika.eknath.dev) from `master`. The data stays in that browser, and only one tab can have the app open at a time.
 
 ## Credits
 
