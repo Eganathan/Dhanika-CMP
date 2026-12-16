@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.home
 
+import kotlin.math.absoluteValue
+import dev.eknath.dhanika.data.WeekSummary
 import dev.eknath.dhanika.ui.periodName
 import dev.eknath.dhanika.util.Period
 import androidx.compose.runtime.setValue
@@ -68,16 +70,16 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: List<CategorySpend>, val recent: List<EntryRow>, val account: Long? = null, val due: List<RepeatRow> = emptyList()) {
+data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: List<CategorySpend>, val recent: List<EntryRow>, val account: Long? = null, val due: List<RepeatRow> = emptyList(), val week: WeekSummary? = null) {
     val perDayMinor: Long? = month.perDayMinor(day)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(private val ledger: Ledger, accounts: AccountFilter) : ViewModel() {
     val state = combine(currentDay(), ledger.monthStart, accounts.chosen) { day, start, account -> Triple(day, Period.of(day, start), account?.id) }.flatMapLatest { (day, now, account) ->
-        combine(ledger.summary(now, account), ledger.spending(now, account), ledger.recent(6, account), ledger.repeats) { month, spending, recent, repeats ->
+        combine(ledger.summary(now, account), ledger.spending(now, account), ledger.recent(6, account), ledger.repeats, ledger.thisWeek()) { month, spending, recent, repeats, week ->
             val due = repeats.filter { (repeat) -> !repeat.addsItself && repeat.nextDay <= day && (account == null || repeat.accountId == account || repeat.toAccountId == account) }
-            HomeData(day, month, spending.filter { it.spentMinor > 0 }, recent, account, due)
+            HomeData(day, month, spending.filter { it.spentMinor > 0 }, recent, account, due, week.takeIf { account == null })
         }
     }.asContent().stateFor(viewModelScope)
 
@@ -155,6 +157,12 @@ private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
         } else {
             Meter(if (limit == 0L) 2f else month.spentMinor.toFloat() / limit, mark = month.passed(data.day), markLabel = stringResource(Res.string.today))
             Text(stringResource(Res.string.spent_of, money(month.spentMinor), money(limit)), style = MaterialTheme.typography.bodyMedium)
+            data.week?.leftMinor?.let { week ->
+                Text(
+                    stringResource(if (week < 0) Res.string.week_over else Res.string.week_left, money(week.absoluteValue / 100 * 100)),
+                    style = MaterialTheme.typography.titleSmall, color = if (week < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
+                )
+            }
             data.perDayMinor?.let { Text(stringResource(Res.string.per_day, money(it / 100 * 100)), style = MaterialTheme.typography.bodyMedium, color = quiet) }
         }
         if (month.earnedMinor > 0) {

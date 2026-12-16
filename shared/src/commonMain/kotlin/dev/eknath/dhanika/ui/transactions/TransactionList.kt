@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.transactions
 
+import dev.eknath.dhanika.data.WeekSummary
 import dev.eknath.dhanika.designsystem.ChipRow
 import dev.eknath.dhanika.util.Period
 import androidx.compose.foundation.lazy.LazyListScope
@@ -40,16 +41,16 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Every list of transactions: search, the types, a card per day and the day on top while scrolling. A screen gives the [rows] and what is its own:
  * the [time] they are from, or null for all of it, what goes [above], a [button] in the search field, and [chips] before the types. [narrowed] says that one of those already leaves something out,
- * so the chips stay when nothing is left.
+ * so the chips stay when nothing is left. With [week], the bar of this week says what is left of it, unless a filter hides some of the spending.
  */
 @Composable
 fun TransactionList(
     rows: List<EntryRow>, filter: ListFilter, onFilter: (ListFilter) -> Unit, time: Period?, startsOn: Int, onOpen: (Long) -> Unit,
-    emptyTitle: String, emptyText: String, selected: Long = 0, inAccount: Long? = null, narrowed: Boolean = false,
+    emptyTitle: String, emptyText: String, selected: Long = 0, inAccount: Long? = null, narrowed: Boolean = false, week: WeekSummary? = null,
     button: @Composable () -> Unit = {}, chips: @Composable () -> Unit = {}, above: LazyListScope.() -> Unit = {},
 ) {
     val list = rememberLazyListState()
-    val parts = remember(rows, filter, time, startsOn) { parts(byDay(rows.matching(filter)), time, startsOn) }
+    val parts = remember(rows, filter, time, startsOn, week) { parts(byDay(rows.matching(filter)), time, startsOn, week.takeIf { filter == ListFilter() }) }
     val showsMonth = startsOn != 1 // then a month has days of two
     Box {
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottomRoom)) {

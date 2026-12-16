@@ -40,6 +40,9 @@ data class MonthSummary(
     fun perDayMinor(day: LocalDate): Long? = leftMinor?.takeIf { it > 0 }?.let { it / daysLeft(day) }
 }
 
+/** The week that is now: its part of the monthly limit, by its days, less what was spent in it. Below zero when over. */
+data class WeekSummary(val month: Period, val number: Int, val leftMinor: Long)
+
 /** The one owner of the money data. Reads are flows; writes say whether they worked. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Ledger(private val dao: LedgerDao) {
@@ -79,6 +82,14 @@ class Ledger(private val dao: LedgerDao) {
         dao.total(EntryKind.Expense, month.firstDay, month.lastDay, account),
         dao.total(EntryKind.Income, month.firstDay, month.lastDay, account),
     ) { chosen, spent, earned -> MonthSummary(month, chosen.currency, chosen.monthlyLimitMinor.takeIf { account == null }, spent, earned) }
+
+    /** Null without a monthly limit. */
+    fun thisWeek(days: Flow<LocalDate> = currentDay()): Flow<WeekSummary?> = combine(days, monthStart) { day, start -> Period.of(day, start).let { it to it.week(day) } }
+        .distinctUntilChanged().flatMapLatest { (month, week) ->
+            combine(preferences, dao.total(EntryKind.Expense, week.firstDay, week.lastDay, null)) { chosen, spent ->
+                chosen.monthlyLimitMinor?.let { WeekSummary(month, week.number, it * week.dayCount / month.dayCount - spent) }
+            }
+        }
 
     /** What a usual month costs: the average of up to three full months. Null before the first full month. */
     fun usualMonth(now: Period): Flow<Long?> = dao.firstExpense().flatMapLatest { first ->

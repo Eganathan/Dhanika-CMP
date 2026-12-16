@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.transactions
 
+import dev.eknath.dhanika.data.WeekSummary
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -28,7 +29,7 @@ data class DayGroup(val day: LocalDate, val rows: List<EntryRow>) {
 data class ListFilter(val search: String = "", val kind: EntryKind? = null)
 
 /** [account] is the one everything is about, or null for all. With [noneYet], because nothing was ever recorded, there are no filters and no times. */
-data class TransactionsData(val rows: List<EntryRow>, val account: Long?, val noneYet: Boolean = false)
+data class TransactionsData(val rows: List<EntryRow>, val account: Long?, val noneYet: Boolean = false, val week: WeekSummary? = null)
 
 /** Entries from or to [account]. */
 fun List<EntryRow>.of(account: Long?) = if (account == null) this else filter { it.entry.accountId == account || it.entry.toAccountId == account }
@@ -55,7 +56,9 @@ class TransactionsViewModel(ledger: Ledger, accounts: AccountFilter, private val
     val kind = kindName.map { name -> EntryKind.entries.find { it.name == name } }
 
     val state: StateFlow<ContentState<TransactionsData>> =
-        combine(period.flatMapLatest(ledger::entries), accounts.chosen, ledger.hasEntries) { all, account, any -> TransactionsData(all.of(account?.id), account?.id, noneYet = !any) }
+        combine(period.flatMapLatest(ledger::entries), accounts.chosen, ledger.hasEntries, ledger.thisWeek()) { all, account, any, week ->
+            TransactionsData(all.of(account?.id), account?.id, noneYet = !any, week = week.takeIf { account == null })
+        }
             .asContent().stateFor(viewModelScope)
 
     fun show(period: Period) { saved["period"] = period.toString() }

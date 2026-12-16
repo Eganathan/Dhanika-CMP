@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.ui.settings
 
+import androidx.compose.foundation.layout.ColumnScope
+import org.jetbrains.compose.resources.StringResource
 import dev.eknath.dhanika.ui.timeName
 import kotlinx.datetime.LocalTime
 import androidx.compose.ui.unit.dp
@@ -71,43 +73,43 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> U
     Page(maxWidth = 640) {
         ScreenTitle(stringResource(Res.string.settings), back = if (onBack == null) null else AppIcons.Back to stringResource(Res.string.back), onBack = { onBack?.invoke() })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.l)) {
-            Panel {
-                ListRow(stringResource(Res.string.categories), stringResource(Res.string.categories_text), onClick = onCategories) { Icon(AppIcons.Next, null) }
-                ListRow(stringResource(Res.string.tags), stringResource(Res.string.tags_text), onClick = onTags) { Icon(AppIcons.Next, null) }
-                ListRow(stringResource(Res.string.budgets), stringResource(Res.string.budgets_text), onClick = onBudgets) { Icon(AppIcons.Next, null) }
+            Group(Res.string.settings_organise) {
+                Opens(Res.string.categories, Res.string.categories_text, onCategories)
+                Opens(Res.string.tags, Res.string.tags_text, onTags)
+                Opens(Res.string.budgets, Res.string.budgets_text, onBudgets)
+                Opens(Res.string.repeats, Res.string.repeats_text, onRepeats)
             }
-            ListRow(stringResource(Res.string.repeats), stringResource(Res.string.repeats_text), onClick = onRepeats) { Icon(AppIcons.Next, null) }
-            ListRow(stringResource(Res.string.data), stringResource(Res.string.data_text), onClick = onData) { Icon(AppIcons.Next, null) }
-            MonthStart(preferences.monthStart) { app.startMonthOn(it, fail) }
-            // Only where the Home Screen can show one.
-            if (getKoin().getOrNull<WidgetHost>() != null) {
-                ListRow(stringResource(Res.string.widgets), stringResource(Res.string.widgets_text), onClick = onWidgets) { Icon(AppIcons.Next, null) }
-            }
-            Panel {
-                SectionTitle(stringResource(Res.string.currency))
-                CurrencyChoice(preferences.currency) { app.choose(it, fail) }
+            Group(Res.string.settings_money) {
+                MonthStart(preferences.monthStart) { app.startMonthOn(it, fail) }
+                Choice(Res.string.currency) { CurrencyChoice(preferences.currency) { app.choose(it, fail) } }
                 Text(stringResource(Res.string.currency_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Panel {
-                SectionTitle(stringResource(Res.string.theme))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                    listOf(ThemeChoice.System to Res.string.theme_system, ThemeChoice.Light to Res.string.theme_light, ThemeChoice.Dark to Res.string.theme_dark).forEach { (value, label) ->
-                        InkChip(preferences.theme == value, stringResource(label), { app.choose(value, fail) })
+            Group(Res.string.settings_look) {
+                Choice(Res.string.theme) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                        listOf(ThemeChoice.System to Res.string.theme_system, ThemeChoice.Light to Res.string.theme_light, ThemeChoice.Dark to Res.string.theme_dark).forEach { (value, label) ->
+                            InkChip(preferences.theme == value, stringResource(label), { app.choose(value, fail) })
+                        }
+                    }
+                }
+                Choice(Res.string.clock) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                        listOf(false, true).forEach { InkChip(preferences.hours24 == it, timeName(LocalTime(13, 30), it), { app.showHours24(it, fail) }) }
                     }
                 }
             }
-            Panel {
-                SectionTitle(stringResource(Res.string.clock))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                    listOf(false, true).forEach { InkChip(preferences.hours24 == it, timeName(LocalTime(13, 30), it), { app.showHours24(it, fail) }) }
-                }
+            // Only where the device has them.
+            val widgets = getKoin().getOrNull<WidgetHost>() != null
+            val shortcuts = getKoin().getOrNull<Shortcuts>() != null
+            if (widgets || shortcuts) Group(Res.string.settings_phone) {
+                if (widgets) Opens(Res.string.widgets, Res.string.widgets_text, onWidgets)
+                if (shortcuts) ShortcutChoice(preferences.shortcutAccountId, app, fail)
             }
-            if (getKoin().getOrNull<Shortcuts>() != null) ShortcutChoice(preferences.shortcutAccountId, app, fail)
-            if (getKoin().getOrNull<Reminders>() != null) ReminderChoice(preferences, app, fail)
-            LockChoice(preferences.locked, app, fail)
-            Panel {
-                SectionTitle(stringResource(Res.string.your_data))
-                Text(stringResource(Res.string.your_data_text), style = MaterialTheme.typography.bodyMedium)
+            if (getKoin().getOrNull<Reminders>() != null) Group(Res.string.settings_reminders) { ReminderChoice(preferences, app, fail) }
+            Group(Res.string.settings_private) {
+                LockChoice(preferences.locked, app, fail)
+                Opens(Res.string.data, Res.string.data_text, onData)
+                Text(stringResource(Res.string.your_data_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton({ asksToDelete = true }) { Text(stringResource(Res.string.start_again), color = MaterialTheme.colorScheme.error) }
             }
             SelectionContainer(Modifier.align(Alignment.CenterHorizontally)) { // to copy into a report
@@ -127,14 +129,33 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> U
     }
 }
 
+/** Settings that belong together, with their title above. */
+@Composable
+private fun Group(title: StringResource, content: @Composable ColumnScope.() -> Unit) = Column {
+    SectionTitle(stringResource(title))
+    Panel(content = content)
+}
+
+/** A setting with a page of its own. */
+@Composable
+private fun Opens(title: StringResource, text: StringResource, onClick: () -> Unit) =
+    ListRow(stringResource(title), stringResource(text), onClick = onClick) { Icon(AppIcons.Next, null) }
+
+/** A setting that is chosen right here. */
+@Composable
+private fun Choice(title: StringResource, content: @Composable () -> Unit) = Column(Modifier.padding(vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+    Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
+    content()
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ShortcutChoice(chosen: Long?, app: AppViewModel, fail: () -> Unit) {
     val accounts by app.payable.collectAsStateWithLifecycle()
-    Panel {
-        SectionTitle(stringResource(Res.string.shortcuts))
+    Column(Modifier.padding(vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        Text(stringResource(Res.string.shortcuts), style = MaterialTheme.typography.bodyLarge)
         Text(stringResource(Res.string.shortcuts_text), style = MaterialTheme.typography.bodyMedium)
-        if (accounts.isEmpty()) return@Panel
+        if (accounts.isEmpty()) return@Column
         Text(stringResource(Res.string.shortcuts_pay), style = MaterialTheme.typography.bodyMedium)
         val current = chosen?.takeIf { id -> accounts.any { it.id == id } }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -151,10 +172,8 @@ private fun ReminderChoice(preferences: Preferences, app: AppViewModel, fail: ()
     val refused = stringResource(Res.string.reminders_refused)
     val payments = rememberReminderPermission { if (it) app.remind(true, fail) else messages.show(refused) }
     val daily = rememberReminderPermission { if (it) app.remindDaily(true, fail) else messages.show(refused) }
-    Panel {
-        SwitchRow(stringResource(Res.string.reminders), stringResource(Res.string.reminders_text), preferences.reminds) { if (it) payments() else app.remind(false, fail) }
-        SwitchRow(stringResource(Res.string.reminders_daily), stringResource(Res.string.reminders_daily_text), preferences.remindsDaily) { if (it) daily() else app.remindDaily(false, fail) }
-    }
+    SwitchRow(stringResource(Res.string.reminders), stringResource(Res.string.reminders_text), preferences.reminds) { if (it) payments() else app.remind(false, fail) }
+    SwitchRow(stringResource(Res.string.reminders_daily), stringResource(Res.string.reminders_daily_text), preferences.remindsDaily) { if (it) daily() else app.remindDaily(false, fail) }
 }
 
 /** Says what the chosen day means for the month that is now. */
@@ -196,10 +215,8 @@ private fun LockChoice(on: Boolean, app: AppViewModel, fail: () -> Unit) {
     val title = stringResource(Res.string.lock)
     val reason = stringResource(Res.string.lock_reason)
     val lock = rememberDeviceLock { if (it) { app.recognised(); app.lock(!on, fail) } } ?: return
-    Panel {
-        SwitchRow(title, stringResource(Res.string.lock_text), on) {
-            if (lock.isSet) lock.ask(title, reason) else if (on) app.lock(false, fail) else messages.show(missing)
-        }
+    SwitchRow(title, stringResource(Res.string.lock_text), on) {
+        if (lock.isSet) lock.ask(title, reason) else if (on) app.lock(false, fail) else messages.show(missing)
     }
 }
 

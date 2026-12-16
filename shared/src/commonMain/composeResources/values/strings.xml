@@ -24,6 +24,8 @@
     <string name="over_limit">Over your limit in %1$s</string>
     <string name="spent_in">Spent in %1$s</string>
     <string name="spent_of">%1$s spent of %2$s</string>
+    <string name="week_left">%1$s left this week</string>
+    <string name="week_over">%1$s over for this week</string>
     <string name="per_day">About %1$s a day until the month ends</string>
     <string name="set_limit">Set a monthly limit</string>
     <string name="received">Received</string>
@@ -113,18 +115,23 @@
     <string name="color">Colour</string>
     <string name="color_number">Colour %1$d</string>
 
+    <string name="settings_organise">Organise</string>
+    <string name="settings_money">Money and time</string>
+    <string name="settings_look">Look</string>
+    <string name="settings_phone">On your Home Screen</string>
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_private">Privacy and data</string>
     <string name="currency">Currency</string>
     <string name="currency_help">Changes the symbol only. Amounts are not converted.</string>
     <string name="theme">Theme</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="your_data">Your data</string>
     <string name="your_data_text">Everything stays on this device. There is no account and nothing is sent anywhere. If you lose the device or clear it, only a backup brings it back.</string>
     <string name="version">Dhanika %1$s</string>
     <string name="start_again">Delete everything</string>
     <string name="start_again_title">Delete everything?</string>
-    <string name="start_again_text">All transactions, accounts, categories and limits are deleted. This can't be undone.</string>
+    <string name="start_again_text">All transactions, accounts, categories, tags and budgets are deleted. This can't be undone.</string>
 
     <string name="welcome">Know what is left to spend</string>
     <string name="welcome_text">Dhanika keeps your expenses on this device. Choose a currency and, if you like, how much you want to spend in a month.</string>
@@ -317,7 +324,7 @@
     <string name="data">Backup and import</string>
     <string name="data_text">Keep a copy, or move to another device</string>
     <string name="backup">Backup</string>
-    <string name="backup_text">One file with everything: transactions, accounts, categories, limits and widgets. Keep it somewhere safe. Anyone who opens it can read it.</string>
+    <string name="backup_text">One file with everything: transactions, accounts, categories, tags, budgets and widgets. Keep it somewhere safe. Anyone who opens it can read it.</string>
     <string name="backup_save">Save a backup</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_open">Restore a backup</string>
@@ -328,7 +335,7 @@
     <string name="backup_wrong">This file isn't a Dhanika backup, or it is damaged. Nothing was changed.</string>
     <string name="backup_new">This backup was made by a newer Dhanika. Update the app first. Nothing was changed.</string>
     <string name="table">Spreadsheet</string>
-    <string name="table_text">Your transactions as a CSV table. To import one, its first line needs at least Date and Amount, with days like 2026-12-31. Type, Category, Account, To account and Note are optional.</string>
+    <string name="table_text">Your transactions as a CSV table. To import one, its first line needs at least Date and Amount, with days like 2026-12-31. Time, Type, Category, Account, To account, Note and Tags are optional.</string>
     <string name="table_save">Export CSV</string>
     <string name="table_saved">Transactions exported</string>
     <string name="table_open">Import CSV</string>

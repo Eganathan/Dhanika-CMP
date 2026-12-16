@@ -101,7 +101,7 @@ private fun PeriodPane(selected: Long, to: TransactionsActions, onOpen: (Long) -
         })
         ContentHost(state) { data ->
             TransactionList(
-                data.rows, ListFilter(search, kind), model::find, period, period.startsOn, onOpen, selected = selected, inAccount = data.account, narrowed = account != null,
+                data.rows, ListFilter(search, kind), model::find, period, period.startsOn, onOpen, selected = selected, inAccount = data.account, narrowed = account != null, week = data.week,
                 emptyTitle = stringResource(Res.string.month_empty, name), emptyText = stringResource(Res.string.month_empty_text),
                 button = { AccountButton(accounts, account) }, chips = { account?.let { FilterChip(it.name) { accounts.choose(null) } } },
             )
