@@ -42,7 +42,7 @@ import dev.eknath.dhanika.state.asContent
 import dev.eknath.dhanika.state.stateFor
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.EntryLine
-import dev.eknath.dhanika.ui.dotColor
+import dev.eknath.dhanika.ui.SpentRow
 import dev.eknath.dhanika.ui.money
 import dev.eknath.dhanika.ui.monthName
 import dev.eknath.dhanika.util.currentDay
@@ -56,8 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: List<CategorySpend>, val recent: List<EntryRow>) {
-    /** What can be spent each day from today to the end of the month. Null without a limit or over it. */
-    val perDayMinor: Long? = month.leftMinor?.takeIf { it > 0 }?.let { it / (day.yearMonth.numberOfDays - day.day + 1) }
+    val perDayMinor: Long? = month.perDayMinor(day)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -135,15 +134,7 @@ private fun Spending(data: HomeData) {
     if (data.spending.isEmpty()) return
     Panel {
         SectionTitle(stringResource(Res.string.where_it_went))
-        data.spending.take(5).forEach { item ->
-            Column(Modifier.padding(vertical = Space.xs), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row {
-                    Text(item.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    MoneyText(money(item.spentMinor), style = MaterialTheme.typography.titleSmall)
-                }
-                Meter(item.spentMinor.toFloat() / data.month.spentMinor, color = dotColor(item.color))
-            }
-        }
+        data.spending.take(5).forEach { SpentRow(it.name, it.spentMinor, it.color, data.month.spentMinor) }
     }
 }
 

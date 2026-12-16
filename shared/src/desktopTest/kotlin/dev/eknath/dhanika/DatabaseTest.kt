@@ -8,7 +8,9 @@ import dev.eknath.dhanika.data.Entry
 import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.open
+import dev.eknath.dhanika.data.AccountType
 import dev.eknath.dhanika.state.Answer
+import dev.eknath.dhanika.util.Period
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -49,7 +51,7 @@ class DatabaseTest {
         assertEquals(150_30, summary.spentMinor)
         assertEquals(500_00, summary.earnedMinor)
         assertEquals(49_70, summary.leftMinor)
-        assertEquals(listOf(31, 5, 1), again.entries(december).first().map { it.entry.day.day })
+        assertEquals(listOf(31, 5, 1), again.entries(Period(december)).first().map { it.entry.day.day })
         assertEquals(7, again.categories.first().size) // the first rows are added once
     }
 
@@ -63,6 +65,17 @@ class DatabaseTest {
         assertEquals(900_00, ledger.balances.first().single().balanceMinor)
         ledger.delete(row)
         assertEquals(1000_00, ledger.balances.first().single().balanceMinor)
+    }
+
+    @Test fun aTransferMovesMoneyAndIsNotSpending() = runBlocking {
+        val ledger = ledger()
+        ledger.save(Account(1, "Cash", openingMinor = 1000_00))
+        ledger.save(Account(2, "Fund", AccountType.Investment))
+        ledger.save(expense(400_00, day = 1).copy(kind = EntryKind.Transfer, categoryId = null, toAccountId = 2))
+        ledger.correct(ledger.balances.first().last(), 450_00) // it grew
+        assertEquals(listOf(600_00L, 450_00L), ledger.balances.first().map { it.balanceMinor })
+        assertEquals(400_00, ledger.balances.first().last().paidInMinor)
+        assertEquals(0, ledger.summary(december).first().spentMinor)
     }
 
     @Test fun anArchivedCategoryStaysWhereItWasUsed() = runBlocking {
@@ -82,7 +95,7 @@ class DatabaseTest {
         val ledger = ledger()
         ledger.save(expense(10_00, day = 1)); ledger.save(Category(name = "Pets", kind = EntryKind.Expense, color = 1))
         ledger.startAgain()
-        assertEquals(0, ledger.entries(december).first().size)
+        assertEquals(0, ledger.entries(Period(december)).first().size)
         assertEquals(7, ledger.categories.first().size)
         assertEquals("Cash", ledger.accounts.first().single().name)
     }

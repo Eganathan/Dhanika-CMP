@@ -1,0 +1,94 @@
+package dev.eknath.dhanika.designsystem
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+class Slice(val fraction: Float, val color: Color)
+
+/** A ring filled by [slices], which are parts of 1. What is not filled stays quiet. [center] says the number in words. */
+@Composable
+fun Ring(slices: List<Slice>, modifier: Modifier = Modifier, width: Dp = 18.dp, center: @Composable BoxScope.() -> Unit) {
+    val track = MaterialTheme.colorScheme.outlineVariant
+    Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
+            val line = width.toPx()
+            val area = Size(size.width - line, size.height - line)
+            val corner = Offset(line / 2, line / 2)
+            drawArc(track, 0f, 360f, false, corner, area, style = Stroke(line))
+            val total = slices.sumOf { it.fraction.toDouble() }.toFloat()
+            val scale = if (total > 1f) 1f / total else 1f
+            val gap = if (slices.size > 1) 1.5f else 0f
+            var from = -90f
+            slices.forEach {
+                val sweep = it.fraction * scale * 360f
+                if (sweep > gap) drawArc(it.color, from, sweep - gap, false, corner, area, style = Stroke(line, cap = StrokeCap.Butt))
+                from += sweep
+            }
+        }
+        center()
+    }
+}
+
+/** [spoken] is the full sentence for a screen reader, since the bar itself only has a short [label]. */
+class Bar(val value: Float, val label: String, val spoken: String, val onClick: () -> Unit)
+
+@Composable
+fun Bars(bars: List<Bar>, modifier: Modifier = Modifier) {
+    val most = bars.maxOfOrNull { it.value }?.takeIf { it > 0 } ?: 1f
+    Row(modifier.fillMaxWidth().height(160.dp), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+        bars.forEach { bar ->
+            Column(
+                Modifier.weight(1f).fillMaxHeight().clip(MaterialTheme.shapes.extraSmall).clickable(onClick = bar.onClick)
+                    .semantics { contentDescription = bar.spoken },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(horizontal = 2.dp).fillMaxHeight((bar.value / most).coerceAtLeast(0.015f))
+                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                            .background(if (bar.value > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                    )
+                }
+                Text(bar.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = Space.xs).clearAndSetSemantics {})
+            }
+        }
+    }
+}
+
+/** One bar cut into coloured parts, for comparing a few amounts. */
+@Composable
+fun SplitBar(parts: List<Slice>, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().height(12.dp).clip(CircleShape).clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        parts.filter { it.fraction > 0 }.forEach { Box(Modifier.weight(it.fraction).fillMaxHeight().background(it.color)) }
+    }
+}

@@ -20,6 +20,7 @@ class AppViewModel(private val ledger: Ledger) : ViewModel() {
 
     fun choose(currency: Currency, onFail: () -> Unit) = change(onFail) { it.copy(currency = currency) }
     fun choose(theme: ThemeChoice, onFail: () -> Unit) = change(onFail) { it.copy(theme = theme) }
+    fun coverMonths(months: Int, onFail: () -> Unit) = change(onFail) { it.copy(safetyMonths = months) }
     fun startAgain(onFail: () -> Unit) = write(onFail) { ledger.startAgain() }
 
     private fun change(onFail: () -> Unit, change: (Preferences) -> Preferences) = write(onFail) { ledger.change(change) }
