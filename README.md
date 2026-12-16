@@ -60,6 +60,12 @@ The web version is published to [dhanika.eknath.dev](https://dhanika.eknath.dev)
 
 The version of all platforms is in `version.properties`. Settings shows it with the commit it was built from.
 
+## Licence
+
+Copyright 2025-2026 Eganathan R. All rights reserved.
+
+You are welcome to read the code and to use the app. Please ask first, in an [issue](https://github.com/Eganathan/Dhanika-CMP/issues), before you copy, change or publish any of it. The libraries and the typeface it uses keep their own licences.
+
 ## Credits
 
 The typeface is [Manrope](https://github.com/googlefonts/manrope), under the SIL Open Font License (`designsystem/Manrope-OFL.txt`).

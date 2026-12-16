@@ -396,7 +396,7 @@
     <string name="in_and_out">In and out</string>
     <string name="in_out_spoken">%1$s: in %2$s, out %3$s</string>
     <string name="reminders_daily">Daily reminder</string>
-    <string name="reminders_daily_text">At 8 in the evening, when you haven't added anything that day.</string>
+    <string name="reminders_daily_text">Between 8 and 9 in the evening, when you haven't added anything that day.</string>
     <string name="remind_daily">Did you spend anything today?</string>
     <string name="remind_daily_text">Add it while you still remember.</string>
     <string name="time">Time</string>
