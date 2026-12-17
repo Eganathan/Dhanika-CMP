@@ -59,8 +59,10 @@ class SheetSync(
         dao.waitingFlow().distinctUntilChanged().debounce(5.seconds).collect { if (it.count > 0 && dao.link()?.auto == true) sync() }
     }
 
-    /** For when the app opens, comes back or is left. */
+    /** For when the app opens or comes back. */
     fun comeBack() { scope.launch { if (dao.link()?.auto == true) look() } }
+
+    fun leave() { scope.launch { if (dao.link()?.auto == true && dao.waiting().isNotEmpty()) sync() } }
 
     /** How many transactions are in the sheet of [code]. Changes nothing here. */
     suspend fun peek(code: SheetCode): Int = ask(code.address, sheetJson.encodeToString(SheetQuestion(code.key, device, 0, null))).totals.entries

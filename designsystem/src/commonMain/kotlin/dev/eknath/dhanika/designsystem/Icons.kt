@@ -45,6 +45,9 @@ object AppIcons {
     val Accounts = icon("Accounts", "M4,5 H18 A2,2 0 0,1 20,7 V8 H13 A2,2 0 0,0 11,10 V14 A2,2 0 0,0 13,16 H20 V17 A2,2 0 0,1 18,19 H4 A2,2 0 0,1 2,17 V7 A2,2 0 0,1 4,5 Z M13,10 H22 V14 H13 Z")
     val Chart = icon("Chart", "M4,11 H8 V20 H4 Z M10,4 H14 V20 H10 Z M16,8 H20 V20 H16 Z")
 
+    /** Two arrows that go round. */
+    val Sync = icon("Sync", "M12,4 V1 L8,5 L12,9 V6 A6,6 0 0,1 17.2,15 L18.7,16.5 A8,8 0 0,0 12,4 Z M12,18 A6,6 0 0,1 6.8,9 L5.3,7.5 A8,8 0 0,0 12,20 V23 L16,19 L12,15 Z")
+
     val Clock = icon("Clock", "M12,2 A10,10 0 1,0 12,22 A10,10 0 1,0 12,2 Z M12,4 A8,8 0 1,1 12,20 A8,8 0 1,1 12,4 Z M11,7 H13 V11.6 L16.2,14.8 L14.8,16.2 L11,12.4 Z")
 
     /** What a row is dragged by, and a closed lock. */

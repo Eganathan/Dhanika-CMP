@@ -77,10 +77,13 @@ kotlin {
             api(libs.kotlinx.datetime)
             api(libs.room.runtime)
             implementation(libs.sqlite.async)
+            implementation(libs.ktor.client.core)
         }
+        listOf(androidMain, named("desktopMain")).forEach { it.dependencies { implementation(libs.ktor.client.okhttp) } }
+        iosMain.dependencies { implementation(libs.ktor.client.darwin) }
         // A browser has no files or native code, so it gets its own database driver.
         listOf(androidMain, named("desktopMain"), iosMain).forEach { it.dependencies { implementation(libs.sqlite.bundled) } }
-        wasmJsMain.dependencies { implementation(projects.sqliteWebWorker) }
+        wasmJsMain.dependencies { implementation(projects.sqliteWebWorker); implementation(libs.ktor.client.js) }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)

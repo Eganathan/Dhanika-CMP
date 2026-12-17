@@ -9,6 +9,8 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import java.io.File
 
+internal actual val deviceName = "Computer"
+
 internal actual val platformModule: Module = module {
     single {
         val folder = File(System.getProperty("dhanika.data") ?: "${System.getProperty("user.home")}/.dhanika").apply { mkdirs() }

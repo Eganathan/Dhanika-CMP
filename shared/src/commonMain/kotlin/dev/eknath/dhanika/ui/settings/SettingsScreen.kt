@@ -67,7 +67,7 @@ import org.koin.compose.getKoin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> Unit)?, onCategories: () -> Unit, onTags: () -> Unit, onBudgets: () -> Unit, onWidgets: () -> Unit, onRepeats: () -> Unit, onData: () -> Unit, onHelp: () -> Unit) {
+fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> Unit)?, onCategories: () -> Unit, onTags: () -> Unit, onBudgets: () -> Unit, onWidgets: () -> Unit, onRepeats: () -> Unit, onData: () -> Unit, onSheet: () -> Unit, onHelp: () -> Unit) {
     var asksToDelete by rememberSaveable { mutableStateOf(false) }
     val fail = rememberFail()
     Page(maxWidth = 640) {
@@ -109,6 +109,7 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> U
             Group(Res.string.settings_private) {
                 LockChoice(preferences.locked, app, fail)
                 Opens(Res.string.data, Res.string.data_text, onData)
+                Opens(Res.string.sheet, Res.string.sheet_text, onSheet)
                 Text(stringResource(Res.string.your_data_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton({ asksToDelete = true }) { Text(stringResource(Res.string.start_again), color = MaterialTheme.colorScheme.error) }
             }
