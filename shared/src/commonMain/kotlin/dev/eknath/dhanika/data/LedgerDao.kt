@@ -218,7 +218,7 @@ interface LedgerDao {
         backup.names.forEach { known -> // the rows got new names when they were saved, and take back those they had
             val mark = fresh[known.tab to known.row] ?: return@forEach
             forget(mark.uid)
-            saveMark(mark.copy(uid = known.uid))
+            saveMark(mark.copy(uid = known.uid, changedAt = 0)) // a sheet may know a newer version
         }
     }
 
@@ -246,9 +246,11 @@ interface LedgerDao {
     @Query("DELETE FROM widget_designs") suspend fun clearDesigns()
 
     @Query("DELETE FROM budgets") suspend fun clearBudgets()
+    @Query("DELETE FROM sync_marks") suspend fun clearMarks()
+    @Query("DELETE FROM sheet_link") suspend fun clearLink()
 
-    /** Only inside a transaction. Rows that point to others go first. */
-    suspend fun clear() { clearRepeats(); clearEntries(); clearCategories(); clearAccounts(); clearPreferences(); clearDesigns(); clearBudgets() }
+    /** Only inside a transaction. Rows that point to others go first. A connected sheet is let go and keeps what it has, or clearing one device would clear them all. */
+    suspend fun clear() { clearRepeats(); clearEntries(); clearCategories(); clearAccounts(); clearPreferences(); clearDesigns(); clearBudgets(); clearMarks(); clearLink() }
 
     /** Back to a new app, in one step. */
     @Transaction

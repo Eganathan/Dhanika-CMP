@@ -1,11 +1,8 @@
 package dev.eknath.dhanika.data
 
-import androidx.room3.Dao
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
-import androidx.room3.Query
-import androidx.room3.Upsert
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.async.executeSQL
 import kotlinx.serialization.Serializable
@@ -32,12 +29,6 @@ data class SyncMark(
 /** The name of a row on every device, as a backup keeps it. */
 @Serializable
 data class RowName(val tab: String, val row: Long, val uid: String)
-
-@Dao
-interface SyncDao {
-    @Query("SELECT * FROM sync_marks WHERE deleted = 0") suspend fun marks(): List<SyncMark>
-    @Query("SELECT * FROM sync_marks WHERE waiting = 1 ORDER BY changedAt, uid") suspend fun waiting(): List<SyncMark>
-}
 
 /** The tables that sync, and the columns that count as a change. A test compares them with the tables. */
 internal val markedTables = mapOf(

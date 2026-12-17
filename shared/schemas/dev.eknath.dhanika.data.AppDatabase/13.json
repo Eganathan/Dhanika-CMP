@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 13,
-    "identityHash": "e370277e66329c7de4bb9e87c68c3d77",
+    "identityHash": "c58ee0459e20220a97abf46f124cb7aa",
     "entities": [
       {
         "tableName": "categories",
@@ -680,11 +680,75 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_sync_marks_tab_row` ON `${TABLE_NAME}` (`tab`, `row`)"
           }
         ]
+      },
+      {
+        "tableName": "sheet_link",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`address` TEXT NOT NULL, `key` TEXT NOT NULL, `device` TEXT NOT NULL, `since` INTEGER NOT NULL, `epoch` TEXT, `stamp` TEXT, `syncedAt` INTEGER NOT NULL, `auto` INTEGER NOT NULL, `id` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "key",
+            "columnName": "key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "device",
+            "columnName": "device",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "since",
+            "columnName": "since",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "epoch",
+            "columnName": "epoch",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "stamp",
+            "columnName": "stamp",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "syncedAt",
+            "columnName": "syncedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "auto",
+            "columnName": "auto",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e370277e66329c7de4bb9e87c68c3d77')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c58ee0459e20220a97abf46f124cb7aa')"
     ]
   }
 }

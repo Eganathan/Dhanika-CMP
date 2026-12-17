@@ -2,6 +2,8 @@ package dev.eknath.dhanika.data
 
 import kotlinx.datetime.LocalTime
 import androidx.room3.AutoMigration
+import dev.eknath.dhanika.data.sheet.SheetLink
+import dev.eknath.dhanika.data.sheet.SyncDao
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -13,7 +15,7 @@ import androidx.sqlite.async.executeSQL
 import kotlinx.datetime.LocalDate
 
 @Database(
-    entities = [Category::class, Account::class, Entry::class, Repeat::class, Preferences::class, Budget::class, SavedDesign::class, WidgetPlace::class, SyncMark::class],
+    entities = [Category::class, Account::class, Entry::class, Repeat::class, Preferences::class, Budget::class, SavedDesign::class, WidgetPlace::class, SyncMark::class, SheetLink::class],
     version = 13,
     autoMigrations = [AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6), AutoMigration(6, 7), AutoMigration(7, 8), AutoMigration(8, 9), AutoMigration(9, 10), AutoMigration(10, 11), AutoMigration(11, 12), AutoMigration(12, 13)], // these only add tables and columns
 )
