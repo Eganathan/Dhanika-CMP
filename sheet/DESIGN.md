@@ -25,6 +25,16 @@ The device is the source of truth for its screens. The sheet is where devices me
 
 Revisions are numbered as changes **arrive**. Fetching by "changed after" would miss what an offline device sends late.
 
+## Connecting after months without a sheet
+
+The usual case: somebody uses the app for a long time and connects later.
+
+- The app gives every record a UUID and a time of change from its first day, connected or not. Those that exist get theirs when the app is updated.
+- The first sync sends everything, in parts. Stopped halfway, it goes on where it was. The app shows how far it is.
+- If the sheet already has transactions, the app asks first: **put both together**, or **use what is in the sheet** after it saves a backup. Categories and accounts of one name become one, but the same purchase typed on two devices stays two.
+- A backup keeps the UUIDs. Otherwise a phone restored from a backup would send everything a second time.
+- Made-up demo data is never sent.
+
 ## Who wins
 
 The newest change of a record, as a whole. A device adds 1 to the time of the version it replaces, so a wrong clock can't make a later edit lose, and a time ahead of Google's is taken as now. An edit that is newer than a deletion brings the record back. Two devices that each made "Food" get one Food. Two accounts of one name that both hold money stay two.
