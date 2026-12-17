@@ -25,6 +25,19 @@ The device is the source of truth for its screens. The sheet is where devices me
 
 Revisions are numbered as changes **arrive**. Fetching by "changed after" would miss what an offline device sends late.
 
+## In the app: one layer, after Kepty
+
+The [Kepty spec](https://qref.eknath.dev/specs/kepty/) is the model. Screens read and write the database through `Ledger`, as now, and know nothing about the sheet. One `SheetSync` beside it does all the syncing. Nothing else calls the network.
+
+- **Saving never waits.** It goes into the database, and the database marks the row as waiting.
+- **One sync at a time.** Asking again while one runs joins it.
+- **When:** the app opens or comes back (the quick look first), some seconds after the last change, so ten quick entries are one sync, when the app is left, and when somebody presses **Sync now**.
+- **Sync now** shows what there is to do: "3 changes to send", "Syncing", "In sync, 2 minutes ago", or what went wrong. It always syncs fully, without the quick look.
+- **Sync by itself** can be turned off. Then only the button syncs.
+- Offline or a failure: the changes keep waiting, and it tries again at the next of these moments.
+
+Kepty 0.1 leaves out writes that wait to be sent. This is that part, and what we learn goes back into the spec.
+
 ## Connecting after months without a sheet
 
 The usual case: somebody uses the app for a long time and connects later.
