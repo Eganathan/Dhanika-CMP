@@ -140,7 +140,7 @@
     <string name="welcome_places">All your money in one place</string>
     <string name="welcome_places_text">Cash, cards, deposits, investments and loans.</string>
     <string name="welcome_private">Only on this device</string>
-    <string name="welcome_private_text">No sign-up. Nothing is sent anywhere unless you connect your own Google Sheet.</string>
+    <string name="welcome_private_text">No sign-up, and nobody else gets a copy.</string>
     <string name="welcome_counting">How much do you want to spend?</string>
     <string name="welcome_counting_text">Choose your currency and, if you like, a limit for each month. You can change both later.</string>
     <string name="welcome_step">Step %1$d of %2$d</string>
