@@ -2,7 +2,7 @@
 
 Optional. Your transactions, categories and accounts are kept in a Google Sheet that you own, so your devices can share them and you can open them as a spreadsheet. Nobody else has a copy. Dhanika works without it.
 
-**Status: the sheet side is built. The app can't connect yet.** Try it with made-up data only.
+**Status: built and tested against a stand-in for Google.** Try it with made-up data first.
 
 | File | What it does |
 |---|---|
@@ -17,10 +17,10 @@ Optional. Your transactions, categories and accounts are kept in a Google Sheet 
 3. Close the sheet and open it again. Choose **Dhanika > Set up, or repair**. Google asks for permission the first time, and warns that it hasn't verified the app: it is your own script. Choose **Advanced > Go to** your project. It asks for this one sheet, not all of yours.
 4. Choose **Dhanika > Test this sheet**. It should say that everything works.
 
-To connect a device, once the app can:
+To connect a device:
 
 5. In Apps Script choose **Deploy > New deployment > Web app**, with **Execute as: Me** and **Who has access: Anyone**. Copy the Web app URL. "Anyone" lets the app reach the script. Without your secret key it gets nothing.
-6. Choose **Dhanika > Connect a device**, paste that URL, and give the app the code it shows. Keep the code to yourself.
+6. Choose **Dhanika > Connect a device**, paste that URL, and paste the code it shows into the app, under **Settings > Your Google Sheet**. Keep the code to yourself.
 
 ## Working in the sheet
 

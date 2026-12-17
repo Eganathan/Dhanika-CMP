@@ -44,9 +44,10 @@ The usual case: somebody uses the app for a long time and connects later.
 
 - The app gives every record a UUID and a time of change from its first day, connected or not. Those that exist get theirs when the app is updated.
 - The first sync sends everything, in parts. Stopped halfway, it goes on where it was. The app shows how far it is.
-- If the sheet already has transactions, the app asks first: **put both together**, or **use what is in the sheet** after it saves a backup. Categories and accounts of one name become one, but the same purchase typed on two devices stays two.
+- If the sheet already has transactions, the app asks before it **puts both together**. For only what is in the sheet, save a backup, choose Delete everything and connect then. Categories and accounts of one name become one, but the same purchase typed on two devices stays two.
 - A backup keeps the UUIDs. Otherwise a phone restored from a backup would send everything a second time.
 - Made-up demo data is never sent.
+- Delete everything and Restore a backup let go of the sheet first, so clearing one device never clears the sheet.
 
 ## Who wins
 
