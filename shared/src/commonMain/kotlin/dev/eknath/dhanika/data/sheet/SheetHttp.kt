@@ -13,11 +13,14 @@ import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 
-/** Posts to the script of a sheet. Google answers with the address of the answer, which is fetched with a GET. A browser does that by itself. */
+/** A browser follows a redirect itself or shows nothing of it. Elsewhere it is followed here, as Ktor doesn't after a POST. */
+internal expect val onlyFollowsRedirects: Boolean
+
+/** Posts to the script of a sheet. Google answers with the address of the answer, which is fetched with a GET. */
 class SheetHttp {
     private val client by lazy { // nothing is set up for those who never connect
         HttpClient {
-            followRedirects = false
+            followRedirects = onlyFollowsRedirects
             expectSuccess = false
             install(HttpTimeout) { connectTimeoutMillis = 15_000; requestTimeoutMillis = 90_000; socketTimeoutMillis = 90_000 } // a first sync is slow
         }
