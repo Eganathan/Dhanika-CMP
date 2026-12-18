@@ -1,5 +1,6 @@
 # Builds every app when a version is tagged, and puts them on one GitHub release:
 #   git tag v1.0.0 && git push origin v1.0.0     (the tag must match MARKETING_VERSION in version.properties)
+#   A tag such as v1.0.0-rc.1 makes a pre-release, to try it from any branch before it is merged.
 #
 # For another Compose Multiplatform project, change the names under "env" and the module names in the jobs.
 #
@@ -37,7 +38,7 @@ jobs:
         run: |
           version=$(grep '^MARKETING_VERSION=' version.properties | cut -d= -f2)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ] && [[ "$GITHUB_REF_NAME" != "v$version-"* ]]; then
             echo "::error::The tag is $GITHUB_REF_NAME but version.properties says $version"; exit 1
           fi
       - uses: actions/setup-java@v4
@@ -139,4 +140,4 @@ jobs:
         run: |
           ls -l out
           (cd out && sha256sum * > SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" out/* --title "$APP ${{ needs.check.outputs.version }}" --notes-file RELEASES.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" out/* --title "$APP ${{ needs.check.outputs.version }}" --notes-file RELEASES.md --verify-tag $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
