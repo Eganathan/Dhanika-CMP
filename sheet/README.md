@@ -12,6 +12,17 @@ Optional. Your transactions, categories and accounts are kept in a Google Sheet 
 
 ## Set it up
 
+The short way, from a copy of the Dhanika sheet with the script already in it:
+
+1. In Dhanika open **Settings > Your Google Sheet** and choose **Make my copy**. Google makes a copy in your Drive.
+2. In your copy choose **Extensions > Apps Script**, then **Deploy > New deployment**. Pick **Web app**, set **Who has access: Anyone**, and choose **Deploy**. Google warns that it hasn't verified the app: it is your own copy, so choose **Advanced > Go to** your project.
+3. Back in the sheet choose **Dhanika > Connect a device**. The first time it makes the tabs and a secret key that belongs to this copy alone. Copy the code it shows.
+4. Paste the code in Dhanika and choose **Connect**.
+
+If a step goes wrong, the long way below says more about each one.
+
+### The long way, from an empty sheet
+
 1. Make an empty Google Sheet. Open **Extensions > Apps Script**.
 2. Make three script files named as above (**+ > Script**, without `.gs`) and paste each one in. Delete the `Code.gs` that was there. Save.
 3. Close the sheet and open it again. Choose **Dhanika > Set up, or repair**. Google asks for permission the first time, and warns that it hasn't verified the app: it is your own script. Choose **Advanced > Go to** your project. It asks for this one sheet, not all of yours.

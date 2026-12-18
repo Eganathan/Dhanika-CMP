@@ -1,5 +1,6 @@
 package dev.eknath.dhanika.ui.sheet
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -133,7 +136,7 @@ private fun Connect(model: SheetViewModel) {
     Panel {
         SectionTitle(stringResource(Res.string.sheet_connect))
         Text(stringResource(Res.string.sheet_about), style = MaterialTheme.typography.bodyMedium)
-        Text(stringResource(Res.string.sheet_steps), Modifier.padding(vertical = Space.s), style = MaterialTheme.typography.bodyMedium)
+        Steps()
         TextOf(form, state, CodeField.Code, stringResource(Res.string.sheet_code), keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password), longest = 400)
         val problem = if (connecting.demo) Res.string.sheet_demo else connecting.problem?.text
         if (problem != null) Text(stringResource(problem), Modifier.padding(top = Space.s), color = MaterialTheme.colorScheme.error)
@@ -144,6 +147,36 @@ private fun Connect(model: SheetViewModel) {
             stringResource(Res.string.sheet_both), stringResource(Res.string.sheet_both_text, it.here, it.there), stringResource(Res.string.sheet_both_agree), stringResource(Res.string.cancel),
             onConfirm = { model.agree(it) }, onClose = model::forget,
         )
+    }
+}
+
+/** A copy of the template sheet: the script is already in it. Empty until the template exists; then step 1 points to the guide. */
+private const val SHEET_TEMPLATE = ""
+private const val SHEET_GUIDE = "https://github.com/Eganathan/Dhanika-CMP/blob/master/sheet/README.md#set-it-up"
+
+/** The setup in four short steps, as light as Google allows: a copy, one deployment, a code, and paste. */
+@Composable
+private fun Steps() {
+    val links = LocalUriHandler.current
+    Text(stringResource(Res.string.sheet_how), Modifier.padding(top = Space.m), style = MaterialTheme.typography.titleSmall)
+    Column(Modifier.padding(vertical = Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        Step(1, stringResource(if (SHEET_TEMPLATE.isEmpty()) Res.string.sheet_step_copy_none else Res.string.sheet_step_copy))
+        if (SHEET_TEMPLATE.isNotEmpty()) PressButton(stringResource(Res.string.sheet_make_copy), { links.openUri(SHEET_TEMPLATE) }, Modifier.padding(start = Space.l), look = PressLook.Soft)
+        Step(2, stringResource(Res.string.sheet_step_deploy))
+        Step(3, stringResource(Res.string.sheet_step_code))
+        Step(4, stringResource(Res.string.sheet_step_paste))
+    }
+    Text(
+        stringResource(Res.string.sheet_guide), Modifier.clickable { links.openUri(SHEET_GUIDE) }.padding(vertical = Space.xs),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+private fun Step(number: Int, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        Text("$number", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

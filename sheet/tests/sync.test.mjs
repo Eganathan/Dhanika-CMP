@@ -381,6 +381,22 @@ test('the connection code has the address and the key, and takes no other addres
   assert.equal(g.context.connectionCode_('https://script.google.com/a/macros/example.com/s/abc/exec', 'k'), 'dhanika:a/macros/example.com/s/abc:k');
 });
 
+test('a copy of the sheet, such as one of the template, makes its own key and finds its own address', () => {
+  const { g } = start();
+  const id = 'AKfycb' + 'c'.repeat(40), old = g.properties.get('KEY');
+  g.context.typed = `https://script.google.com/macros/s/${'o'.repeat(40)}/exec`; g.context.connect();
+  g.book.id = 'the-copy';
+  assert.equal(g.post({ v: 1, key: old }).error, 'wrong-key', 'the template key opens nothing in a copy');
+  g.context.ScriptApp = { getService: () => ({ getUrl: () => `https://script.google.com/macros/s/${id}/exec` }) };
+  g.context.typed = 'not asked'; g.context.connect();
+  const key = g.properties.get('KEY');
+  assert.notEqual(key, old);
+  assert.ok(g.said.at(-1).includes(`dhanika:macros/s/${id}:${key}`), 'its own address, without asking');
+  assert.equal(g.ask().ok, true);
+  g.properties.delete('KEY_SHEET'); g.book.id = 'older-sheet';
+  assert.equal(g.ask().ok, true, 'a key from before keeps working where it is');
+});
+
 test('setting up twice changes nothing, and only headings and the hidden tab ask before an edit', () => {
   const { g, a, sync } = start(); a.save('entry', entry(a.food, a.cash)); sync(a);
   const was = JSON.stringify(g.book.sheets.map(s => [s.name, s.cells])), asks = JSON.stringify(g.book.protections), key = g.properties.get('KEY');

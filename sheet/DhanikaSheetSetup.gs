@@ -51,7 +51,7 @@ function setUp() {
     index.protect().setDescription('Dhanika needs this tab as it is').setWarningOnly(true);
     index.hideSheet();
   }
-  if (!PropertiesService.getScriptProperties().getProperty('KEY')) makeKey_();
+  if (!keyHere_()) makeKey_();
   if (first) file.deleteSheet(first); // the empty one a new file starts with
 }
 
@@ -168,8 +168,25 @@ var QR_PAGE_ = 'https://tools.eknath.dev/tools/barcode/play/#type=qr&text=';
 function makeKey_() {
   var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid());
   var key = Utilities.base64EncodeWebSafe(bytes).slice(0, 22);
-  PropertiesService.getScriptProperties().setProperty('KEY', key);
+  var kept = PropertiesService.getScriptProperties();
+  kept.setProperty('KEY', key);
+  kept.setProperty('KEY_SHEET', SpreadsheetApp.getActiveSpreadsheet().getId());
   return key;
+}
+
+// The key, only if it was made for this sheet. A copy of a sheet keeps the script's settings, the key and the
+// address included: a copy, such as one of the template, makes its own key and finds its own address.
+function keyHere_() {
+  var kept = PropertiesService.getScriptProperties();
+  var key = kept.getProperty('KEY');
+  var here = SpreadsheetApp.getActiveSpreadsheet().getId(), made = kept.getProperty('KEY_SHEET');
+  if (key && !made) { kept.setProperty('KEY_SHEET', here); return key; } // a key from before keys had a sheet: it belongs here
+  return key && made === here ? key : null;
+}
+
+// The address of this script's web app, once it is deployed. Google may not say it, so the person can still paste it.
+function ownAddress_() {
+  try { var url = ScriptApp.getService().getUrl(); return url && connectionCode_(url, 'x') ? url : null; } catch (e) { return null; }
 }
 
 // The address without what is always the same, and the key: short enough for a QR code that a phone reads easily.
@@ -181,16 +198,17 @@ function connectionCode_(address, key) {
 function connect() {
   var ui = SpreadsheetApp.getUi();
   var kept = PropertiesService.getScriptProperties();
-  if (!kept.getProperty('KEY')) setUp();
-  var address = kept.getProperty('ADDRESS');
+  if (!keyHere_()) { kept.deleteProperty('ADDRESS'); setUp(); }
+  var address = kept.getProperty('ADDRESS') || ownAddress_();
+  if (address) kept.setProperty('ADDRESS', address);
   if (!address) {
-    var asked = ui.prompt('Connect a device', 'Paste the Web app URL that you got from Deploy. It ends in /exec.', ui.ButtonSet.OK_CANCEL);
+    var asked = ui.prompt('Connect a device', 'First deploy this script: Extensions > Apps Script > Deploy > New deployment > Web app, with access for Anyone. Then paste the Web app URL here. It ends in /exec.', ui.ButtonSet.OK_CANCEL);
     if (asked.getSelectedButton() !== ui.Button.OK) return;
     address = asked.getResponseText().trim();
     if (!connectionCode_(address, 'x')) { ui.alert('That is not the Web app URL. It starts with https://script.google.com/ and ends in /exec.'); return; }
     kept.setProperty('ADDRESS', address);
   }
-  var code = connectionCode_(address, kept.getProperty('KEY'));
+  var code = connectionCode_(address, keyHere_());
   ui.showModalDialog(HtmlService.createHtmlOutput(connectPage_(code)).setWidth(420).setHeight(330), 'Connect a device');
 }
 

@@ -54,6 +54,7 @@ fun HelpScreen(onBack: () -> Unit) {
             Group(Res.string.help_data) {
                 Question(Res.string.help_where, Res.string.your_data_text)
                 Question(Res.string.help_move, Res.string.help_move_text)
+                Question(Res.string.help_sheet, Res.string.help_sheet_text)
                 Question(Res.string.help_import, Res.string.help_import_text)
                 if (locks) Question(Res.string.help_lock, Res.string.help_lock_text)
             }

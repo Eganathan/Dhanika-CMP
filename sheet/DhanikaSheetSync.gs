@@ -22,7 +22,7 @@ function doGet() {
 function doPost(e) {
   var asked;
   try { asked = JSON.parse(e.postData.contents); } catch (error) { return reply_({ ok: false, error: 'bad-request' }); }
-  var key = PropertiesService.getScriptProperties().getProperty('KEY');
+  var key = keyHere_();
   if (!asked || !key || typeof asked.key !== 'string' || !same_(asked.key, key)) return reply_({ ok: false, error: 'wrong-key' });
   if (asked.v !== VERSION_) return reply_({ ok: false, error: asked.v > VERSION_ ? 'old-script' : 'old-app', v: VERSION_ });
   if (typeof asked.stamp === 'string' && asked.look === true) return reply_({ ok: true, v: VERSION_, same: asked.stamp === stampNow_(), now: Date.now() });

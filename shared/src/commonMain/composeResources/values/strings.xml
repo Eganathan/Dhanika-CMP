@@ -458,6 +458,8 @@
     <string name="help_charts_text">Yes. Press a part of the ring to see what it is, or slide around it. Then press the middle for its transactions. The bars and the days in Analysis can be pressed too.</string>
     <string name="help_move">How do I move to another device?</string>
     <string name="help_move_text">Save a backup under Settings, Backup and import, and bring the file to the new device. There, choose Restore a backup on the first page, or later in the same place. It replaces what is there.</string>
+    <string name="help_sheet">Can my phone and my computer share the same data?</string>
+    <string name="help_sheet_text">Yes, through a Google Sheet of your own, under Settings, Your Google Sheet. Each device sends what changed and takes what the others changed. Nobody else gets a copy, not even Dhanika.</string>
     <string name="help_import">Can I bring transactions from another app?</string>
     <string name="help_import_text">Yes, as a CSV file, under Settings, Backup and import. Before anything is added, you see how many transactions are new. The ones you already have are left out.</string>
     <string name="help_lock">Does App lock protect my backups?</string>
@@ -466,7 +468,14 @@
     <string name="sheet">Your Google Sheet</string>
     <string name="sheet_text">Keep your data in a sheet you own, and share it between your devices</string>
     <string name="sheet_about">Dhanika works without this. With it, your transactions, categories and accounts are also in a Google Sheet that belongs to you. You can read and change them there, and use them on your other devices.</string>
-    <string name="sheet_steps">In your sheet, choose Dhanika, then Connect a device. Copy the code it shows and paste it here. Keep the code to yourself: whoever has it can read and change your sheet.</string>
+    <string name="sheet_how">Set it up once. It takes about five minutes.</string>
+    <string name="sheet_step_copy">Make your own copy of the Dhanika sheet.</string>
+    <string name="sheet_step_copy_none">Make a Google Sheet with the Dhanika script in it. The guide shows how.</string>
+    <string name="sheet_make_copy">Make my copy</string>
+    <string name="sheet_step_deploy">In your copy, choose Extensions, Apps Script, then Deploy, New deployment. Pick Web app, set access to Anyone, and choose Deploy. Google warns that it hasn't checked the script: it is your own copy, so choose Advanced, then Go to Dhanika.</string>
+    <string name="sheet_step_code">Back in the sheet, choose Dhanika, then Connect a device, and copy the code.</string>
+    <string name="sheet_step_paste">Paste it here. Keep it to yourself: whoever has it can read and change your sheet.</string>
+    <string name="sheet_guide">The whole guide, and what to do if something goes wrong</string>
     <string name="sheet_code">Connection code</string>
     <string name="sheet_code_wrong">This isn't a code from your sheet. It starts with dhanika:</string>
     <string name="sheet_connect">Connect</string>

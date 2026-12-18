@@ -93,7 +93,7 @@ export function google({ zone = 'Asia/Kolkata', clock = { now: Date.parse('2026-
   const properties = new Map();
   const book = {
     zone, keepsQuote, sheets: [], protections: [],
-    getSpreadsheetTimeZone: () => zone,
+    getSpreadsheetTimeZone: () => zone, getId: () => book.id ?? 'sheet-1',
     getSheets: () => [...book.sheets],
     getSheetByName: name => book.sheets.find(s => s.name === name) ?? null,
     insertSheet: (name, at) => { const s = new Sheet(book, name); book.sheets.splice(at, 0, s); return s; },
