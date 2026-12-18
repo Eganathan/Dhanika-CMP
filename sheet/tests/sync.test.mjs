@@ -376,7 +376,7 @@ test('the connection code has the address and the key, and takes no other addres
   const id = 'AKfycb' + 'x_-9'.repeat(17);
   g.context.typed = ` https://script.google.com/macros/s/${id}/exec `; g.context.connect();
   const code = `dhanika:macros/s/${id}:${g.properties.get('KEY')}`;
-  assert.ok(g.said.at(-1).includes(`>${code}</textarea>`)); assert.ok(g.said.at(-1).includes(`#type=qr&text=${encodeURIComponent(code)}"`), 'after the #, so it is never sent');
+  assert.ok(g.said.at(-1).includes(`>${code}</textarea>`)); assert.ok(g.said.at(-1).includes(`#type=qr&mode=present&text=${encodeURIComponent(code)}"`), 'after the #, so it is never sent');
   g.context.typed = 'nothing'; g.context.connect(); assert.ok(g.said.at(-1).includes(code), 'asks for the address once');
   assert.equal(g.context.connectionCode_('https://script.google.com/a/macros/example.com/s/abc/exec', 'k'), 'dhanika:a/macros/example.com/s/abc:k');
 });
