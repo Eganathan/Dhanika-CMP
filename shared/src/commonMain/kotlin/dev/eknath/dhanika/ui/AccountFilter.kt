@@ -38,6 +38,9 @@ class AccountFilter(ledger: Ledger) {
     val chosen: Flow<Account?> = combine(id, accounts) { id, accounts -> if (accounts.size < 2) null else accounts.find { it.id == id } }.distinctUntilChanged()
 
     fun choose(account: Long?) { id.value = account }
+
+    /** [chosen] among [accounts], at once: for a screen that starts from what is in memory. */
+    fun chosenAmong(accounts: List<Account>): Long? = id.value?.takeIf { wanted -> accounts.size >= 2 && accounts.any { it.id == wanted } }
 }
 
 @Composable

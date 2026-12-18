@@ -70,13 +70,8 @@ interface LedgerDao {
     @Query("$ROWS WHERE e.id = :id") fun row(id: Long): Flow<EntryRow?>
 
     /** The newest of each transaction that was recorded at least three times since [since], the most frequent first. */
-    @Query(
-        """
-        $ROWS JOIN (SELECT MAX(id) AS newest, COUNT(*) AS times FROM entries WHERE kind != 'Transfer' AND day >= :since
-        GROUP BY kind, amountMinor, categoryId, accountId, note HAVING COUNT(*) >= 3) o ON o.newest = e.id ORDER BY o.times DESC, e.id DESC LIMIT 5
-        """
-    )
-    suspend fun often(since: LocalDate): List<EntryRow>
+    @Query(OFTEN) suspend fun often(since: LocalDate): List<EntryRow>
+    @Query(OFTEN) fun watchOften(since: LocalDate): Flow<List<EntryRow>>
 
     @Query("$ROWS WHERE e.tags != '' ORDER BY e.day DESC, e.time DESC, e.id DESC") fun rowsWithTags(): Flow<List<EntryRow>>
 
@@ -260,3 +255,8 @@ interface LedgerDao {
         save(defaultAccount)
     }
 }
+
+private const val OFTEN = """
+    $ROWS JOIN (SELECT MAX(id) AS newest, COUNT(*) AS times FROM entries WHERE kind != 'Transfer' AND day >= :since
+    GROUP BY kind, amountMinor, categoryId, accountId, note HAVING COUNT(*) >= 3) o ON o.newest = e.id ORDER BY o.times DESC, e.id DESC LIMIT 5
+"""

@@ -9,6 +9,12 @@ import dev.eknath.dhanika.util.Currency
 import dev.eknath.dhanika.util.Period
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -43,13 +49,27 @@ data class MonthSummary(
 /** The week that is now: its part of the monthly limit, by its days, less what was spent in it. Below zero when over. */
 data class WeekSummary(val month: Period, val number: Int, val leftMinor: Long)
 
-/** The one owner of the money data. Reads are flows; writes say whether they worked. */
+/**
+ * The memory tier (Kepty P-70, P-71): the last value Room gave, kept for the whole app, so that a screen can start with it
+ * in its first frame, and follow it without a query of its own. Room says when it changes; the memory never decides.
+ * It may be a moment behind a write, so a read that the next step depends on (first(), read then write) goes to Room.
+ */
+class Kept<T : Any>(source: Flow<T>, scope: CoroutineScope) {
+    private val state = source.map<T, T?> { it }.stateIn(scope, SharingStarted.Eagerly, null)
+    val flow: Flow<T> = state.filterNotNull()
+    /** Null until Room has answered once, just after the app starts. */
+    val now: T? get() = state.value
+}
+
+/** The one owner of the money data. Reads are flows from Room, always exact; what a form starts from is also [Kept] in memory. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Ledger(private val dao: LedgerDao) {
+class Ledger(private val dao: LedgerDao, scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)) {
     val preferences: Flow<Preferences> = dao.preferences().map { it ?: Preferences() }
     val categories: Flow<List<Category>> = dao.categories()
     val accounts: Flow<List<Account>> = dao.accounts()
     val balances: Flow<List<AccountBalance>> = dao.balances()
+    val keptCategories = Kept(categories, scope)
+    val keptBalances = Kept(balances, scope)
 
     val monthStart: Flow<Int> = preferences.map { it.monthStart }.distinctUntilChanged()
 
@@ -63,6 +83,11 @@ class Ledger(private val dao: LedgerDao) {
     val hasEntries: Flow<Boolean> = dao.hasEntries()
     /** How many transactions have each tag, the one used last first. */
     val tagCounts: Flow<Map<String, Int>> = dao.rowsWithTags().map { rows -> rows.flatMap { it.entry.tags }.groupingBy { it }.eachCount() }
+    val keptTagCounts = Kept(tagCounts, scope)
+    /** The account of the newest transaction, 0 without one: where a new one starts. */
+    val keptLastAccount = Kept(dao.recent(1, null).map { it.firstOrNull()?.entry?.accountId ?: 0L }, scope)
+    /** What was recorded at least three times in the last 90 days, to fill in at once. */
+    val keptOften = Kept(currentDay().flatMapLatest { dao.watchOften(it.minus(90, DateTimeUnit.DAY)) }, scope)
     val tags: Flow<List<String>> = tagCounts.map { it.keys.toList() }
     val categoryUses: Flow<Map<Long, Int>> = dao.categoryUses().map { list -> list.associate { it.id to it.times } }
     suspend fun deleteCategory(id: Long, to: Long?): Answer<*> = answerOf { dao.deleteCategory(id, to) }
