@@ -3,8 +3,9 @@
 #
 # For another Compose Multiplatform project, change the names under "env" and the module names in the jobs.
 #
-# Secrets, under Settings > Secrets and variables > Actions. Without them that part is left out, and the rest is still released.
-#   ANDROID_KEYSTORE_BASE64     the upload key, as base64: base64 -i release.jks | pbcopy
+# Secrets live in the environment "release", which only tags v* may use (Settings > Environments > release > Deployment
+# branches and tags). Forks and other branches never see them. Without them that part is left out, and the rest is still released.
+#   ANDROID_KEYSTORE_BASE64     the upload key, as base64. The key file itself is never committed (.gitignore).
 #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 # Nothing signs the iPhone, Mac or Windows apps yet: that needs paid developer accounts. See RELEASES.md for what people see.
 name: Release
@@ -47,6 +48,7 @@ jobs:
   android:
     needs: check
     runs-on: ubuntu-latest
+    environment: release
     timeout-minutes: 45
     env:
       HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
