@@ -24,6 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
@@ -77,7 +78,8 @@ class SheetSyncTest {
 
         suspend fun connect() { sync.connect(code); sync.sync(); inStep() }
         suspend fun status() = sync.status.first()
-        suspend fun inStep() = status().let { assertNull(it.problem); assertTrue(it.inStep, "$it") }
+        // The status joins three sources that settle one after another, so it waits for all of it; after 5 seconds it judges what it has.
+        suspend fun inStep() = (withTimeoutOrNull(5_000) { sync.status.first { !it.running && it.problem == null && it.inStep } } ?: status()).let { assertNull(it.problem); assertTrue(it.inStep, "$it") }
         suspend fun add(amount: Long, note: String, category: Long = 1, account: Long = 1) =
             ledger.save(Entry(kind = EntryKind.Expense, amountMinor = amount, categoryId = category, accountId = account, day = LocalDate(2026, 12, 5), note = note, time = LocalTime(13, 30), tags = listOf("trip")))
         suspend fun list() = ledger.entries(december).first().map { listOf(it.entry.day, it.entry.time, it.entry.amountMinor, it.categoryName, it.accountName, it.toAccountName, it.entry.note, it.entry.tags) }.sortedBy { "$it" }
