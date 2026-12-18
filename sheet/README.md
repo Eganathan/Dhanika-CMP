@@ -43,3 +43,14 @@ If something goes wrong:
 To change the script later, paste the new files and choose **Deploy > Manage deployments > edit > New version**. A new deployment would have another address.
 
 Tests: `node --test sheet/tests/*.test.mjs` from the repository. `RUNS=3000` makes the random one much longer.
+
+## Moving an old sheet
+
+For a budget sheet with a tab for each month, such as "Dec 2025". `DhanikaMoveFromOldSheet.gs` only reads it, and adds one tab, "For Dhanika".
+
+1. In the **old** sheet open **Extensions > Apps Script**, add a script file named `DhanikaMoveFromOldSheet`, paste the file in and save.
+2. Reload the old sheet and choose **Move to Dhanika > List what would move**.
+3. It shows the total spent and received for each month. Compare them with your months. The tab lists every transaction, the cell it came from, and in **Check** what to look at, such as a date it had to guess.
+4. Where it looks right, copy columns A to I from row 2 down, and paste them below the last row of **Transactions** in Dhanika's sheet. Then sync in the app.
+
+Every expense becomes "Other" in the account "Cash", tagged "Old sheet". Income named like salary becomes "Salary", the rest "Other income". An opening balance isn't income and is left out, and so are liabilities, investments and a separate Home Expenses block, whose total is already a line of the main list. Change categories and accounts in the sheet, or later in the app.
