@@ -19,8 +19,18 @@ Optional. Your transactions, categories and accounts are kept in a Google Sheet 
 
 To connect a device:
 
-5. In Apps Script choose **Deploy > New deployment > Web app**, with **Execute as: Me** and **Who has access: Anyone**. Copy the Web app URL. "Anyone" lets the app reach the script. Without your secret key it gets nothing.
-6. Choose **Dhanika > Connect a device**, paste that URL, and paste the code it shows into the app, under **Settings > Your Google Sheet**. Keep the code to yourself.
+5. In Apps Script choose **Deploy > New deployment**. Click the gear beside "Select type" and choose **Web app**. Set **Execute as: Me** and **Who has access: Anyone**, not "Anyone with Google account", which the app can't get through. Choose **Deploy**.
+6. Copy the URL under **Web app**. It ends in `/exec`. The Library URL and the deployment ID aren't needed. "Anyone" only lets the app reach the script: without your secret key it gets nothing.
+7. In the sheet choose **Dhanika > Connect a device** and paste that URL. Copy the code it shows, which starts with `dhanika:`. Keep it to yourself: whoever has it can read and change your sheet.
+8. In Dhanika open **Settings > Your Google Sheet**, paste the code and choose **Connect**. A Sync button appears on Home.
+
+If something goes wrong:
+
+- **No Dhanika menu:** reload the sheet and wait a few seconds. If it still isn't there, the script isn't part of this sheet: open Apps Script from the sheet's own Extensions menu.
+- **"Google doesn't let Dhanika in":** the deployment's access isn't **Anyone**. Change it under **Deploy > Manage deployments**.
+- **"The sheet doesn't accept this code":** choose **Connect a device** again for a new one.
+- **Example data:** Dhanika doesn't connect while it shows the made-up year. Choose to start with your own money first.
+- **The browser version** can be open in one tab at a time.
 
 ## Working in the sheet
 
