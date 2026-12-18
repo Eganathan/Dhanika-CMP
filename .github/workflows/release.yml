@@ -122,7 +122,9 @@ jobs:
           mkdir out
           cp ${{ env.DESKTOP_MODULE }}/build/compose/binaries/main/${{ matrix.from }}/*.${{ matrix.from }} "out/$APP-${{ needs.check.outputs.version }}-${{ matrix.name }}"
       - uses: actions/upload-artifact@v4
-        with: { name: desktop-${{ matrix.from }}, path: out/* }
+        with:
+          name: desktop-${{ matrix.from }}
+          path: out/*
 
   release:
     if: github.ref_type == 'tag'
