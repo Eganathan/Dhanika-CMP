@@ -1,0 +1,140 @@
+# Builds every app when a version is tagged, and puts them on one GitHub release:
+#   git tag v1.0.0 && git push origin v1.0.0     (the tag must match MARKETING_VERSION in version.properties)
+#
+# For another Compose Multiplatform project, change the names under "env" and the module names in the jobs.
+#
+# Secrets, under Settings > Secrets and variables > Actions. Without them that part is left out, and the rest is still released.
+#   ANDROID_KEYSTORE_BASE64     the upload key, as base64: base64 -i release.jks | pbcopy
+#   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Nothing signs the iPhone, Mac or Windows apps yet: that needs paid developer accounts. See RELEASES.md for what people see.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # builds everything without releasing it, to try the workflow
+
+permissions:
+  contents: read
+
+env:
+  APP: Dhanika
+  ANDROID_MODULE: androidApp
+  DESKTOP_MODULE: desktopApp
+  IOS_PROJECT: iosApp/iosApp.xcodeproj
+  IOS_SCHEME: iosApp
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: The tag and version.properties agree
+        run: |
+          version=$(grep '^MARKETING_VERSION=' version.properties | cut -d= -f2)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but version.properties says $version"; exit 1
+          fi
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew desktopTest --console=plain
+
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: env.HAS_KEY != 'true'
+        run: echo "::warning::No Android key in the secrets, so there is no APK in this release"
+      - if: env.HAS_KEY == 'true'
+        uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: 21 }
+      - if: env.HAS_KEY == 'true'
+        uses: gradle/actions/setup-gradle@v4
+      - if: env.HAS_KEY == 'true'
+        name: APK to download, and the bundle for Google Play
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          ./gradlew :$ANDROID_MODULE:assembleRelease :$ANDROID_MODULE:bundleRelease --console=plain
+          rm "$ANDROID_KEYSTORE_FILE"
+          mkdir out
+          cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-${{ needs.check.outputs.version }}-android.apk"
+          cp $ANDROID_MODULE/build/outputs/bundle/release/*-release.aab "out/$APP-${{ needs.check.outputs.version }}-google-play.aab"
+      - if: env.HAS_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with: { name: android, path: out/* }
+
+  ios:
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unsigned IPA, for a jailbroken iPhone or to sign yourself
+        run: |
+          xcodebuild -project "$IOS_PROJECT" -scheme "$IOS_SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload out
+          cp -R build/ios/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry "out/$APP-${{ needs.check.outputs.version }}-iphone-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: ios, path: out/* }
+
+  desktop:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, task: packageDmg, from: dmg, name: mac.dmg }
+          - { os: windows-latest, task: packageMsi, from: msi, name: windows.msi }
+          - { os: ubuntu-latest, task: packageDeb, from: deb, name: linux.deb }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :${{ env.DESKTOP_MODULE }}:${{ matrix.task }} --console=plain
+      - shell: bash
+        run: |
+          mkdir out
+          cp ${{ env.DESKTOP_MODULE }}/build/compose/binaries/main/${{ matrix.from }}/*.${{ matrix.from }} "out/$APP-${{ needs.check.outputs.version }}-${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with: { name: desktop-${{ matrix.from }}, path: out/* }
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [check, android, ios, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: One release with every file, and the notes from RELEASES.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l out
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" out/* --title "$APP ${{ needs.check.outputs.version }}" --notes-file RELEASES.md --verify-tag
