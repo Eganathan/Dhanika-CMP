@@ -55,7 +55,8 @@ jobs:
   android:
     needs: check
     runs-on: ubuntu-latest
-    environment: release
+    # Only a tag gets the key. Run by hand from a branch, the job runs without it and leaves the APK out.
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
     timeout-minutes: 45
     env:
       HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
