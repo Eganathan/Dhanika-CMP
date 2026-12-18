@@ -28,6 +28,7 @@ import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.dp
 import kotlin.math.hypot
 import kotlin.math.max
 
@@ -57,12 +58,21 @@ public fun AnimatedVisibilityScope.InkReveal(touch: LastTouch, content: @Composa
     var place by remember { mutableStateOf(Offset.Zero) }
     // Building the screen takes a few frames, longest the first time. The ink waits for that, or it would jump ahead.
     val arrived = remember { Animatable(if (transition.currentState == EnterExitState.Visible) 1f else 0f) }
-    val arrive = moving<Float>(tween(480, easing = FastOutSlowInEasing))
+    val arrive = moving<Float>(tween(if (clipsSlowly) 260 else 480, easing = FastOutSlowInEasing))
     LaunchedEffect(Unit) {
         repeat(3) { withFrameNanos { } }
         arrived.animateTo(1f, arrive)
     }
-    val staying by transition.animateFloat({ moving(tween(340, easing = FastOutSlowInEasing)) }, "ink") { if (it == EnterExitState.PostExit) 0f else 1f }
+    val staying by transition.animateFloat({ moving(tween(if (clipsSlowly) 200 else 340, easing = FastOutSlowInEasing)) }, "ink") { if (it == EnterExitState.PostExit) 0f else 1f }
+    if (clipsSlowly) {
+        // In a browser: a fade and a short rise, which a canvas draws cheaply, instead of cutting the screen to a circle.
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            val spread = arrived.value * staying
+            alpha = spread
+            translationY = (1f - spread) * 24.dp.toPx()
+        }.background(kit.page)) { content() }
+        return
+    }
     val path = remember { Path() }
     Box(
         Modifier.fillMaxSize().onGloballyPositioned { place = it.positionInRoot() }.drawWithContent {

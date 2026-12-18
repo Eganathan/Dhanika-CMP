@@ -38,3 +38,6 @@ public fun <T> moving(spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> = if
 
 @Composable
 internal expect fun asksForCalm(): Boolean
+
+/** True where cutting a whole screen to a shape on every frame is slow: in a browser, Compose draws everything on one canvas. */
+internal expect val clipsSlowly: Boolean

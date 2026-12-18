@@ -33,3 +33,5 @@ private fun watchCalm(onChange: (Boolean) -> Unit): JsAny = js(
 )
 
 private fun stop(watch: JsAny): Unit = js("watch()")
+
+internal actual val clipsSlowly: Boolean = true
