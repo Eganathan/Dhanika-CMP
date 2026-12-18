@@ -16,6 +16,7 @@ import dev.eknath.dhanika.data.open
 import dev.eknath.dhanika.data.sheet.SheetCode
 import dev.eknath.dhanika.data.sheet.SheetProblem
 import dev.eknath.dhanika.data.sheet.SheetSync
+import dev.eknath.dhanika.data.sheet.FRESH
 import dev.eknath.dhanika.util.Period
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +65,10 @@ class SheetSyncTest {
         var offline = false
         var losesAnswers = false
         var questions = 0
-        val sync = SheetSync(db.sync(), scope, name) { _, body ->
+        /** Moves this phone's clock, as if time passed while the app was away. */
+        var later = 0L
+        fun awhile() { later += FRESH.inWholeMilliseconds + 1 }
+        val sync = SheetSync(db.sync(), scope, name, now = { System.currentTimeMillis() + later }) { _, body ->
             if (offline) throw IOException("offline")
             questions++
             say(body).also { if (losesAnswers) throw IOException("lost") }
@@ -127,9 +131,11 @@ class SheetSyncTest {
     @Test fun openingTheAppOnlyAsksWhetherAnythingChanged() = runBlocking {
         val a = Phone("A"); a.add(1_00, "tea"); a.connect()
         a.questions = 0; a.sync.look()
+        assertEquals(0, a.questions, "just synced: nothing to ask")
+        a.awhile(); a.sync.look()
         assertEquals(1, a.questions); a.inStep()
         order("add", "tab" to text("Transactions"), "values" to JsonObject(mapOf("Date" to text("2026-12-09"), "Amount" to JsonPrimitive(75), "Category" to text("food"), "Account" to text("Cash"), "Note" to text("by hand"))))
-        a.sync.look(); a.inStep()
+        a.awhile(); a.sync.look(); a.inStep()
         assertEquals(75_00, a.named("by hand").amountMinor)
     }
 
@@ -137,11 +143,11 @@ class SheetSyncTest {
         val a = Phone("A"); a.add(1_00, "tea"); a.add(2_00, "cake"); a.connect()
         fun at(note: String) = rows("Transactions").single { it.cell("Note") == note }.getValue("at").jsonPrimitive.int
         order("remove", "tab" to text("Transactions"), "at" to JsonPrimitive(at("tea")))
-        a.sync.look()
+        a.awhile(); a.sync.look()
         assertEquals(1, a.status().missing.size); assertEquals(2, a.list().size)
         a.sync.settleMissing(deletes = false); a.inStep(); assertEquals(2, rows("Transactions").size)
         order("remove", "tab" to text("Transactions"), "at" to JsonPrimitive(at("tea")))
-        a.sync.look(); a.sync.settleMissing(deletes = true); a.inStep()
+        a.awhile(); a.sync.look(); a.sync.settleMissing(deletes = true); a.inStep()
         assertEquals(listOf("cake"), a.ledger.entries(december).first().map { it.entry.note })
     }
 

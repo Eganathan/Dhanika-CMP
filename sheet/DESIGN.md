@@ -25,6 +25,23 @@ The device is the source of truth for its screens. The sheet is where devices me
 
 Revisions are numbered as changes **arrive**. Fetching by "changed after" would miss what an offline device sends late.
 
+## How often it talks to the sheet
+
+The app is the one source of truth. Every screen reads what is on the device; the sheet holds a copy for your other
+devices and for you to read. It is one person's script on their own Google account, with Google's daily limits, so the
+app asks it as little as it can:
+
+| When | What it does |
+|---|---|
+| Something changed here (added, edited, deleted) | Sends it 5 seconds after the last change, in one call |
+| The app opens or comes back, nothing waits here | Asks "anything new?" only if it hasn't asked in the last 15 minutes |
+| The last sync is more than a day old | A whole sync |
+| The app goes away with changes waiting | Sends them |
+| You press Sync now | Always asks |
+| Anything else | Nothing |
+
+"Anything new?" is one small call that compares a stamp: when nothing changed in the sheet, nothing else is read.
+
 ## In the app: one layer, after Kepty
 
 The [Kepty spec](https://qref.eknath.dev/specs/kepty/) is the model. Screens read and write the database through `Ledger`, as now, and know nothing about the sheet. One `SheetSync` beside it does all the syncing. Nothing else calls the network.

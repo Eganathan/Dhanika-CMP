@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 enum class SheetProblem { Offline, WrongKey, NotOpen, NotSetUp, OldScript, OldApp, Busy, Failed }
@@ -86,9 +87,15 @@ class SheetSync(
         val link = dao.link() ?: return
         val stamp = link.stamp
         if (stamp == null || dao.waiting().isNotEmpty() || now() - link.syncedAt !in 0..1.days.inWholeMilliseconds) return sync()
+        // Nothing waits here, and the sheet was asked a moment ago: don't ask again. Sync now always asks.
+        if (now() - maxOf(link.syncedAt, lookedAt) in 0 until FRESH.inWholeMilliseconds) return
         val same = one.withLock { running { ask(link.address, sheetJson.encodeToString(SheetLook(link.key, stamp))).same } }
+        if (same != null) lookedAt = now()
         if (same == false) sync()
     }
+
+    /** When the sheet last said that nothing changed there, in this run of the app. */
+    private var lookedAt = 0L
 
     /** One at a time. Who asks while one runs gets the next one, together with everybody else who waits. */
     suspend fun sync() {
@@ -175,3 +182,6 @@ class SheetSync(
 
     private companion object { const val MOST = 500 }
 }
+
+/** How long a look at the sheet counts as fresh, when nothing waits here to be sent. */
+internal val FRESH = 15.minutes
