@@ -150,8 +150,8 @@ private fun Connect(model: SheetViewModel) {
     }
 }
 
-/** A copy of the template sheet: the script is already in it. Empty until the template exists; then step 1 points to the guide. */
-private const val SHEET_TEMPLATE = ""
+/** Google makes a copy of the template sheet, the script included, in the Drive of whoever opens this. */
+private const val SHEET_TEMPLATE = "https://docs.google.com/spreadsheets/d/1WjT9Ef22IbPiy9xOqdDdq2a5mDSB3mOYbOq3OJljgfk/copy"
 private const val SHEET_GUIDE = "https://github.com/Eganathan/Dhanika-CMP/blob/master/sheet/README.md#set-it-up"
 
 /** The setup in four short steps, as light as Google allows: a copy, one deployment, a code, and paste. */
