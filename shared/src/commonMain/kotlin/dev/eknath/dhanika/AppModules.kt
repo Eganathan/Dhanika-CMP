@@ -48,7 +48,7 @@ internal expect val deviceName: String
 
 private val appModule = module {
     single<AppDatabase> { get<RoomDatabase.Builder<AppDatabase>>().open() }
-    single { Ledger(get<AppDatabase>().ledger()) }
+    single { Ledger(get<AppDatabase>().ledger()).also { it.warm() } }
     single { AccountFilter(get()) }
     single { SheetHttp() }
     single {

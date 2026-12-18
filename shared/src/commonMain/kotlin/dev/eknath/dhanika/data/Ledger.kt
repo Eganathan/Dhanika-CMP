@@ -10,6 +10,7 @@ import dev.eknath.dhanika.util.Period
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
@@ -54,9 +55,11 @@ data class WeekSummary(val month: Period, val number: Int, val leftMinor: Long)
  * in its first frame, and follow it without a query of its own. Room says when it changes; the memory never decides.
  * It may be a moment behind a write, so a read that the next step depends on (first(), read then write) goes to Room.
  */
-class Kept<T : Any>(source: Flow<T>, scope: CoroutineScope) {
-    private val state = source.map<T, T?> { it }.stateIn(scope, SharingStarted.Eagerly, null)
+class Kept<T : Any>(source: Flow<T>, private val scope: CoroutineScope) {
+    // Lazily: nothing runs until the app asks (see Ledger.warm), so a Ledger in a test holds no query open.
+    private val state = source.map<T, T?> { it }.stateIn(scope, SharingStarted.Lazily, null)
     val flow: Flow<T> = state.filterNotNull()
+    fun warm() { scope.launch { state.first { it != null } } }
     /** Null until Room has answered once, just after the app starts. */
     val now: T? get() = state.value
 }
@@ -88,6 +91,9 @@ class Ledger(private val dao: LedgerDao, scope: CoroutineScope = CoroutineScope(
     val keptLastAccount = Kept(dao.recent(1, null).map { it.firstOrNull()?.entry?.accountId ?: 0L }, scope)
     /** What was recorded at least three times in the last 90 days, to fill in at once. */
     val keptOften = Kept(currentDay().flatMapLatest { dao.watchOften(it.minus(90, DateTimeUnit.DAY)) }, scope)
+
+    /** Fills the memory tier once the app starts, so the first form is already instant. From then on it follows Room. */
+    fun warm() = listOf(keptCategories, keptBalances, keptTagCounts, keptLastAccount, keptOften).forEach { it.warm() }
     val tags: Flow<List<String>> = tagCounts.map { it.keys.toList() }
     val categoryUses: Flow<Map<Long, Int>> = dao.categoryUses().map { list -> list.associate { it.id to it.times } }
     suspend fun deleteCategory(id: Long, to: Long?): Answer<*> = answerOf { dao.deleteCategory(id, to) }
