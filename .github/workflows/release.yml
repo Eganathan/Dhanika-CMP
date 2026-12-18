@@ -26,6 +26,12 @@ env:
   IOS_PROJECT: iosApp/iosApp.xcodeproj
   IOS_SCHEME: iosApp
 
+# Maven Central sometimes answers jobs that start together with "429 Too Many Requests". gradle_retry tries again
+# after a minute, up to three times, so a busy moment costs a minute and not a release.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -44,7 +50,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: zulu, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew desktopTest --console=plain
+      - run: source .github/gradle-retry.sh && gradle_retry desktopTest
 
   android:
     needs: check
@@ -72,7 +78,7 @@ jobs:
         run: |
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
-          ./gradlew :$ANDROID_MODULE:assembleRelease :$ANDROID_MODULE:bundleRelease --console=plain
+          source .github/gradle-retry.sh && gradle_retry :$ANDROID_MODULE:assembleRelease :$ANDROID_MODULE:bundleRelease
           rm "$ANDROID_KEYSTORE_FILE"
           mkdir out
           cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-${{ needs.check.outputs.version }}-android.apk"
@@ -90,6 +96,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: zulu, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
+      - name: The shared code for the iPhone, which Xcode then finds built
+        run: source .github/gradle-retry.sh && gradle_retry :shared:linkReleaseFrameworkIosArm64
       - name: Unsigned IPA, for a jailbroken iPhone or to sign yourself
         run: |
           xcodebuild -project "$IOS_PROJECT" -scheme "$IOS_SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
@@ -116,7 +124,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: zulu, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :${{ env.DESKTOP_MODULE }}:${{ matrix.task }} --console=plain
+      - run: source .github/gradle-retry.sh && gradle_retry :${{ env.DESKTOP_MODULE }}:${{ matrix.task }}
       - shell: bash
         run: |
           mkdir out
