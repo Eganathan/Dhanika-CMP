@@ -46,6 +46,9 @@ internal expect val platformModule: Module
 /** What this kind of device is called in somebody's sheet. */
 internal expect val deviceName: String
 
+/** In a browser: "iphone", "android", "mac", "windows", "linux" or "other", and whether Dhanika is installed there as a web app. Null in an app. */
+internal expect val browserOn: Pair<String, Boolean>?
+
 private val appModule = module {
     single<AppDatabase> { get<RoomDatabase.Builder<AppDatabase>>().open() }
     single { Ledger(get<AppDatabase>().ledger()).also { it.warm() } }

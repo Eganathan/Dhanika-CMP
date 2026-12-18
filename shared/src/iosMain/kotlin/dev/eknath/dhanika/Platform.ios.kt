@@ -20,6 +20,8 @@ import platform.Foundation.NSUserDomainMask
 
 internal actual val deviceName = "iPhone"
 
+internal actual val browserOn: Pair<String, Boolean>? = null
+
 internal actual val platformModule: Module = module {
     single { Room.databaseBuilder<AppDatabase>("${documents()}/$DATABASE_FILE").setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO) }
     single<Shortcuts> { IosShortcuts(::shortcutSymbol) }

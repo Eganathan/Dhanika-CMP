@@ -430,6 +430,25 @@
         <item>Monday</item><item>Tuesday</item><item>Wednesday</item><item>Thursday</item><item>Friday</item><item>Saturday</item><item>Sunday</item>
     </string-array>
 
+    <string name="devices">Dhanika on your devices</string>
+    <string name="devices_text">Apps for your phone and computer, and how to add this one</string>
+    <string name="devices_intro">Dhanika is free on every device. The apps feel smoother than the web version.</string>
+    <string name="devices_here">On this device</string>
+    <string name="devices_add_iphone">In Safari, tap Share, then Add to Home Screen. Dhanika then opens like an app, also with no connection.</string>
+    <string name="devices_add_android">In Chrome, open the ⋮ menu and tap Add to Home screen. Or download the app below.</string>
+    <string name="devices_add_mac">In Safari, choose File, then Add to Dock. In Chrome, use the install button in the address bar. Or download the app below.</string>
+    <string name="devices_add_computer">In Chrome or Edge, use the install button in the address bar. Or download the app below.</string>
+    <string name="devices_android">Android</string>
+    <string name="devices_android_text">Download the app. Android asks you once to allow installing from your browser.</string>
+    <string name="devices_mac">Mac</string>
+    <string name="devices_mac_text">Download the app. The first time, open System Settings, then Privacy &amp; Security, and choose Open Anyway.</string>
+    <string name="devices_windows">Windows</string>
+    <string name="devices_windows_text">Download the installer. If Windows warns you, choose More info, then Run anyway.</string>
+    <string name="devices_linux">Linux</string>
+    <string name="devices_linux_text">Download the package for Debian and Ubuntu.</string>
+    <string name="devices_iphone">iPhone and iPad</string>
+    <string name="devices_iphone_text">Coming to the App Store. Until then, add dhanika.eknath.dev to your Home Screen from Safari.</string>
+    <string name="devices_sync">Each device keeps its own data. To have the same data on all of them, connect each to your Google Sheet.</string>
     <string name="help">Help</string>
     <string name="help_text">How things work, and where to report a problem</string>
     <string name="help_basics">The basics</string>

@@ -82,8 +82,8 @@ jobs:
           source .github/gradle-retry.sh && gradle_retry :$ANDROID_MODULE:assembleRelease :$ANDROID_MODULE:bundleRelease
           rm "$ANDROID_KEYSTORE_FILE"
           mkdir out
-          cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-${{ needs.check.outputs.version }}-android.apk"
-          cp $ANDROID_MODULE/build/outputs/bundle/release/*-release.aab "out/$APP-${{ needs.check.outputs.version }}-google-play.aab"
+          cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-android.apk"
+          cp $ANDROID_MODULE/build/outputs/bundle/release/*-release.aab "out/$APP-google-play.aab"
       - if: env.HAS_KEY == 'true'
         uses: actions/upload-artifact@v4
         with: { name: android, path: out/* }
@@ -105,7 +105,7 @@ jobs:
             -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           mkdir -p Payload out
           cp -R build/ios/Build/Products/Release-iphoneos/*.app Payload/
-          zip -qry "out/$APP-${{ needs.check.outputs.version }}-iphone-unsigned.ipa" Payload
+          zip -qry "out/$APP-iphone-unsigned.ipa" Payload
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: out/* }
 
@@ -129,7 +129,7 @@ jobs:
       - shell: bash
         run: |
           mkdir out
-          cp ${{ env.DESKTOP_MODULE }}/build/compose/binaries/main/${{ matrix.from }}/*.${{ matrix.from }} "out/$APP-${{ needs.check.outputs.version }}-${{ matrix.name }}"
+          cp ${{ env.DESKTOP_MODULE }}/build/compose/binaries/main/${{ matrix.from }}/*.${{ matrix.from }} "out/$APP-${{ matrix.name }}"
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.from }}

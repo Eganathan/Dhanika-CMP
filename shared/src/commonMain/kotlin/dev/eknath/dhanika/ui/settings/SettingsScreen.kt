@@ -113,7 +113,10 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> U
                 Text(stringResource(Res.string.your_data_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton({ asksToDelete = true }) { Text(stringResource(Res.string.start_again), color = MaterialTheme.colorScheme.error) }
             }
-            Panel { Opens(Res.string.help, Res.string.help_text, onHelp) }
+            Panel {
+                DevicesRow()
+                Opens(Res.string.help, Res.string.help_text, onHelp)
+            }
             SelectionContainer(Modifier.align(Alignment.CenterHorizontally)) { // to copy into a report
                 Text(
                     stringResource(Res.string.version, if (APP_COMMIT.isEmpty()) APP_VERSION else "$APP_VERSION ($APP_COMMIT)"),

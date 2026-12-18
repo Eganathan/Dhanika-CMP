@@ -10,6 +10,21 @@ import org.koin.dsl.module
 
 internal actual val deviceName = "Browser"
 
+internal actual val browserOn: Pair<String, Boolean>? by lazy { browserSystem() to installedAsWebApp() }
+
+// An iPad says it is a Mac; it is the one "Mac" with a touch screen.
+private fun browserSystem(): String = js("""(() => {
+    const agent = navigator.userAgent;
+    if (/iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) return "iphone";
+    if (/Android/.test(agent)) return "android";
+    if (/Macintosh/.test(agent)) return "mac";
+    if (/Windows/.test(agent)) return "windows";
+    if (/Linux|CrOS/.test(agent)) return "linux";
+    return "other";
+})()""")
+
+private fun installedAsWebApp(): Boolean = js("matchMedia('(display-mode: standalone)').matches || navigator.standalone === true")
+
 internal actual val platformModule: Module = module {
     single { Room.databaseBuilder<AppDatabase>(DATABASE_FILE).setDriver(browserSQLiteDriver()) }
 }
