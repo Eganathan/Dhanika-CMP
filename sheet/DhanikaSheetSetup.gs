@@ -163,7 +163,7 @@ function sortByDate() {
 
 // ---- connecting ----
 
-var QR_PAGE_ = 'https://tools.eknath.dev/tools/barcode/play/#type=qr&mode=present&text=';
+var QR_PAGE_ = 'https://tools.eknath.dev/qr/play/#type=qr&mode=present&text=';
 
 function makeKey_() {
   var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid());
