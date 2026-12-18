@@ -184,7 +184,7 @@ function keyHere_() {
   return key && made === here ? key : null;
 }
 
-// The address of this script's web app, once it is deployed. Google may not say it, so the person can still paste it.
+// The address of this script's web app. Google often gives only the /dev address, which the app can't use: then the person pastes it, once.
 function ownAddress_() {
   try { var url = ScriptApp.getService().getUrl(); return url && connectionCode_(url, 'x') ? url : null; } catch (e) { return null; }
 }
@@ -202,7 +202,7 @@ function connect() {
   var address = kept.getProperty('ADDRESS') || ownAddress_();
   if (address) kept.setProperty('ADDRESS', address);
   if (!address) {
-    var asked = ui.prompt('Connect a device', 'First deploy this script: Extensions > Apps Script > Deploy > New deployment > Web app, with access for Anyone. Then paste the Web app URL here. It ends in /exec.', ui.ButtonSet.OK_CANCEL);
+    var asked = ui.prompt('Connect a device', 'Paste the Web app URL that Deploy showed. It ends in /exec. Not deployed yet? Extensions > Apps Script > Deploy > New deployment > Web app, with access for Anyone.', ui.ButtonSet.OK_CANCEL);
     if (asked.getSelectedButton() !== ui.Button.OK) return;
     address = asked.getResponseText().trim();
     if (!connectionCode_(address, 'x')) { ui.alert('That is not the Web app URL. It starts with https://script.google.com/ and ends in /exec.'); return; }

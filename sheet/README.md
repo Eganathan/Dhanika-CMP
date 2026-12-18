@@ -15,8 +15,8 @@ Optional. Your transactions, categories and accounts are kept in a Google Sheet 
 The short way, from a copy of the Dhanika sheet with the script already in it:
 
 1. In Dhanika open **Settings > Your Google Sheet** and choose **Make my copy**, or open [this link](https://docs.google.com/spreadsheets/d/1WjT9Ef22IbPiy9xOqdDdq2a5mDSB3mOYbOq3OJljgfk/copy). Google makes a copy in your Drive.
-2. In your copy choose **Extensions > Apps Script**, then **Deploy > New deployment**. Pick **Web app**, set **Who has access: Anyone**, and choose **Deploy**. Google warns that it hasn't verified the app: it is your own copy, so choose **Advanced > Go to** your project.
-3. Back in the sheet choose **Dhanika > Connect a device**. The first time it makes the tabs and a secret key that belongs to this copy alone. Copy the code it shows.
+2. In your copy choose **Extensions > Apps Script**, then **Deploy > New deployment**. Pick **Web app**, set **Who has access: Anyone**, choose **Deploy**, and copy the **Web app** URL. Google warns that it hasn't verified the app: it is your own copy, so choose **Advanced > Go to** your project.
+3. Back in the sheet choose **Dhanika > Connect a device** and paste the URL. The first time it makes the tabs and a secret key that belongs to this copy alone. Copy the code it shows. It remembers the URL, so the next device only needs the code.
 4. Paste the code in Dhanika and choose **Connect**.
 
 If a step goes wrong, the long way below says more about each one.

@@ -472,8 +472,8 @@
     <string name="sheet_step_copy">Make your own copy of the Dhanika sheet.</string>
     <string name="sheet_step_copy_none">Make a Google Sheet with the Dhanika script in it. The guide shows how.</string>
     <string name="sheet_make_copy">Make my copy</string>
-    <string name="sheet_step_deploy">In your copy, choose Extensions, Apps Script, then Deploy, New deployment. Pick Web app, set access to Anyone, and choose Deploy. Google warns that it hasn't checked the script: it is your own copy, so choose Advanced, then Go to Dhanika.</string>
-    <string name="sheet_step_code">Back in the sheet, choose Dhanika, then Connect a device, and copy the code.</string>
+    <string name="sheet_step_deploy">In your copy, choose Extensions, Apps Script, then Deploy, New deployment. Pick Web app, set access to Anyone, choose Deploy, and copy the Web app URL. Google warns that it hasn't checked the script: it is your own copy, so choose Advanced, then Go to Dhanika.</string>
+    <string name="sheet_step_code">Back in the sheet, choose Dhanika, then Connect a device. Paste the URL, then copy the code it shows.</string>
     <string name="sheet_step_paste">Paste it here. Keep it to yourself: whoever has it can read and change your sheet.</string>
     <string name="sheet_guide">The whole guide, and what to do if something goes wrong</string>
     <string name="sheet_code">Connection code</string>
