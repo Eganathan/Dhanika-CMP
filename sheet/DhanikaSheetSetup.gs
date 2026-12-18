@@ -217,7 +217,7 @@ function connectPage_(code) {
   return '<div style="font:15px/1.5 Arial,sans-serif;color:#1F2A44">' +
     '<p>Copy this code into Dhanika:</p>' +
     '<textarea readonly rows="4" aria-label="Connection code" onfocus="this.select()" style="width:100%;box-sizing:border-box;font:13px monospace">' + code + '</textarea>' +
-    '<p>On a phone: <a href="' + QR_PAGE_ + encodeURIComponent(code) + '" target="_blank" rel="noopener noreferrer">show it as a QR code</a> and scan it in Dhanika.</p>' +
+    '<p>On a phone: <a href="' + QR_PAGE_ + encodeURIComponent(code) + '" target="_blank" rel="noopener noreferrer">show it as a QR code</a>, point the phone\'s camera at it, copy the text and paste it in Dhanika.</p>' +
     '<p><b>Keep it to yourself.</b> Whoever has it can read and change what is in this sheet.</p></div>';
 }
 
