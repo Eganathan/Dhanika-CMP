@@ -61,7 +61,16 @@
     try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0])); } catch { return false; }
   };
 
-  const failed = (what) => stop("Dhanika couldn't start", "Check your connection and try again. What you saved before is still in this browser.", "Try again", () => location.reload(), what);
+  // Drops the copy of the app that sw.js keeps, then loads it fresh. Your data is elsewhere (the private file system) and stays.
+  async function fresh() {
+    try {
+      for (const worker of await navigator.serviceWorker?.getRegistrations() ?? []) await worker.unregister();
+      for (const name of await caches.keys()) await caches.delete(name);
+    } catch { /* nothing kept, or not allowed: just reload */ }
+    location.reload();
+  }
+
+  const failed = (what) => stop("Dhanika couldn't start", "Check your connection and try again. What you saved before is still in this browser.", "Try again", fresh, what);
 
   window.dhanikaReady = () => {
     if (stopped) return;
@@ -69,6 +78,8 @@
     run.step = "app shown";
     running(true);
     notice.hidden = true;
+    // Only now, so it doesn't compete with the first load: keeps the app on the device for the next time (sw.js).
+    navigator.serviceWorker?.register("sw.js").catch(() => { /* not allowed here: the app works without it */ });
   };
 
   function start() {
@@ -87,12 +98,12 @@
     const broken = (error, event) => {
       const wasm = [WebAssembly.RuntimeError, WebAssembly.Exception].some((type) => type && error instanceof type);
       if (!ready) failed(reasonOf(error, event));
-      else if (wasm) stop("Dhanika stopped working", "Open it again to go on. What you saved is still in this browser.", "Open again", () => location.reload(), reasonOf(error, event));
+      else if (wasm) stop("Dhanika stopped working", "Open it again to go on. What you saved is still in this browser.", "Open again", fresh, reasonOf(error, event));
     };
     addEventListener("error", (event) => broken(event.error, event));
     addEventListener("unhandledrejection", (event) => broken(event.reason, event));
     setTimeout(() => {
-      if (!ready && !stopped) show("Still opening", "This is taking longer than usual. A slow connection can cause it.", "Try again", () => location.reload());
+      if (!ready && !stopped) show("Still opening", "This is taking longer than usual. A slow connection can cause it.", "Try again", fresh);
     }, 30000);
 
     const app = document.createElement("script");
