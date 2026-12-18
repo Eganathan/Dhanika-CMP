@@ -19,6 +19,8 @@ data class Backup(
     val preferences: Preferences = Preferences(),
     val designs: List<SavedDesign> = emptyList(),
     val budgets: List<Budget> = emptyList(),
+    /** The names of the rows on every device. Without them a restored phone would look like a new one, and send everything a second time. */
+    val names: List<RowName> = emptyList(),
     val app: String = APP,
     val format: Int = FORMAT,
 ) {
@@ -35,6 +37,7 @@ data class Backup(
             entries.all { fits(it.kind, it.amountMinor, it.categoryId, it.accountId, it.toAccountId) } &&
             repeats.all { it.monthDay in 1..31 && fits(it.kind, it.amountMinor, it.categoryId, it.accountId, it.toAccountId) } &&
             (budgets.isEmpty() || budgets.count { it.inUse } == 1) &&
+            names.map { it.uid }.toSet().size == names.size && names.map { it.tab to it.row }.toSet().size == names.size && names.all { it.uid.isNotBlank() && it.tab in markedTables } &&
             designs.all { runCatching { WidgetLayout.fromJson(it.layout) }.isSuccess }
     }
 

@@ -12,7 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.eknath.dhanika.data.sheet.SheetSync
 import dev.eknath.dhanika.data.Ledger
 import dev.eknath.dhanika.data.Preferences
 import dev.eknath.dhanika.data.ThemeChoice
@@ -44,6 +47,7 @@ fun App(onShown: () -> Unit = {}, instead: (@Composable () -> Unit)? = null) {
     SystemBars(dark)
     PublishShortcuts()
     PublishReminders()
+    if (preferences != null) SyncWithSheet()
     DhanikaTheme(dark) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when {
@@ -70,6 +74,14 @@ private fun PublishReminders() {
     val reminders = getKoin().getOrNull<Reminders>() ?: return
     val ledger = koinInject<Ledger>()
     LaunchedEffect(reminders, ledger) { publishReminders(ledger, reminders) }
+}
+
+/** When the app opens or comes back it asks whether the sheet changed, and when it is left it sends what waits. */
+@Composable
+private fun SyncWithSheet() {
+    val sync = koinInject<SheetSync>()
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { sync.comeBack() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { sync.leave() }
 }
 
 /** Makes the system bar icons readable on the theme chosen in the app. */

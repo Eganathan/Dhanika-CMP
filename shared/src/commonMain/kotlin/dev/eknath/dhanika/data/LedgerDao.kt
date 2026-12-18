@@ -194,6 +194,10 @@ interface LedgerDao {
     @Query("SELECT * FROM preferences WHERE id = 1") suspend fun nowPreferences(): Preferences?
     @Query("SELECT * FROM widget_designs") suspend fun allDesigns(): List<SavedDesign>
 
+    @Query("SELECT * FROM sync_marks WHERE deleted = 0 ORDER BY tab, row") suspend fun allMarks(): List<SyncMark>
+    @Query("DELETE FROM sync_marks WHERE uid = :uid") suspend fun forget(uid: String)
+    @Upsert suspend fun saveMark(mark: SyncMark)
+
     @Upsert suspend fun saveEntries(entries: List<Entry>)
     @Upsert suspend fun saveCategories(categories: List<Category>)
     @Upsert suspend fun saveAccounts(accounts: List<Account>)
@@ -202,7 +206,7 @@ interface LedgerDao {
 
     /** Everything at one moment. */
     @Transaction
-    suspend fun all(): Backup = Backup(allCategories(), allAccounts(), allEntries(), allRepeats(), nowPreferences() ?: Preferences(), allDesigns(), allBudgets())
+    suspend fun all(): Backup = Backup(allCategories(), allAccounts(), allEntries(), allRepeats(), nowPreferences() ?: Preferences(), allDesigns(), allBudgets(), allMarks().map { RowName(it.tab, it.row, it.uid) })
 
     /** All of it or none of it: when one row doesn't fit, what was there stays. */
     @Transaction
@@ -210,6 +214,12 @@ interface LedgerDao {
         clear()
         saveCategories(backup.categories); saveAccounts(backup.accounts); saveEntries(backup.entries); saveRepeats(backup.repeats)
         save(backup.preferences); saveDesigns(backup.designs); saveBudgets(backup.budgets)
+        val fresh = allMarks().associateBy { it.tab to it.row }
+        backup.names.forEach { known -> // the rows got new names when they were saved, and take back those they had
+            val mark = fresh[known.tab to known.row] ?: return@forEach
+            forget(mark.uid)
+            saveMark(mark.copy(uid = known.uid, changedAt = 0)) // a sheet may know a newer version
+        }
     }
 
     /** Only into an empty app, so that made-up money never takes the place of real money. */
@@ -236,9 +246,11 @@ interface LedgerDao {
     @Query("DELETE FROM widget_designs") suspend fun clearDesigns()
 
     @Query("DELETE FROM budgets") suspend fun clearBudgets()
+    @Query("DELETE FROM sync_marks") suspend fun clearMarks()
+    @Query("DELETE FROM sheet_link") suspend fun clearLink()
 
-    /** Only inside a transaction. Rows that point to others go first. */
-    suspend fun clear() { clearRepeats(); clearEntries(); clearCategories(); clearAccounts(); clearPreferences(); clearDesigns(); clearBudgets() }
+    /** Only inside a transaction. Rows that point to others go first. A connected sheet is let go and keeps what it has, or clearing one device would clear them all. */
+    suspend fun clear() { clearRepeats(); clearEntries(); clearCategories(); clearAccounts(); clearPreferences(); clearDesigns(); clearBudgets(); clearMarks(); clearLink() }
 
     /** Back to a new app, in one step. */
     @Transaction

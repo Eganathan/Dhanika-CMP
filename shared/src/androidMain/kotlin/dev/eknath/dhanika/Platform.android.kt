@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
+internal actual val deviceName = "Android"
+
 internal actual val platformModule: Module = module {
     single { get<Context>().let { Room.databaseBuilder<AppDatabase>(it, it.getDatabasePath(DATABASE_FILE).absolutePath).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO) } }
 }

@@ -17,3 +17,11 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+
+# Signing keys never go in the repository. See .github/workflows/release.yml.
+*.jks
+*.keystore
+# What Android Studio puts out when it builds a signed app
+androidApp/release/
+*.apk
+*.aab

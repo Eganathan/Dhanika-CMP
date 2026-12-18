@@ -1,5 +1,12 @@
 package dev.eknath.dhanika
 
+import dev.eknath.dhanika.data.sheet.SheetHttp
+import dev.eknath.dhanika.data.sheet.SheetSync
+import dev.eknath.dhanika.ui.sheet.SheetViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlin.random.Random
 import dev.eknath.dhanika.ui.budget.BudgetsViewModel
 import dev.eknath.dhanika.ui.analysis.AnalysisViewModel
 import dev.eknath.dhanika.ui.entry.EntryDetailViewModel
@@ -36,10 +43,18 @@ import org.koin.mp.KoinPlatformTools
 /** Gives the database builder, which needs a file path from each platform. */
 internal expect val platformModule: Module
 
+/** What this kind of device is called in somebody's sheet. */
+internal expect val deviceName: String
+
 private val appModule = module {
     single<AppDatabase> { get<RoomDatabase.Builder<AppDatabase>>().open() }
     single { Ledger(get<AppDatabase>().ledger()) }
     single { AccountFilter(get()) }
+    single { SheetHttp() }
+    single {
+        val name = "$deviceName ${Random.nextInt(0x1000, 0x10000).toString(16)}" // kept once it is connected
+        SheetSync(get<AppDatabase>().sync(), CoroutineScope(SupervisorJob() + Dispatchers.Default), name, post = get<SheetHttp>()::post).also { it.follow() }
+    }
     single { WidgetStore(get<AppDatabase>().widgets()) }
     single { dhanikaWidgets(get()) }
     viewModelOf(::AppViewModel)
@@ -51,6 +66,7 @@ private val appModule = module {
     viewModelOf(::BudgetsViewModel)
     viewModelOf(::RepeatsViewModel)
     viewModelOf(::DataViewModel)
+    viewModelOf(::SheetViewModel)
     viewModelOf(::WidgetsViewModel)
     viewModel { values -> BudgetViewModel(values.getOrNull(), get()) }
     viewModel { (id: Long) -> WidgetEditorViewModel(id, get(), get()) }

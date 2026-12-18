@@ -128,7 +128,7 @@ class DatabaseTest {
 
     /** Every version people may have, so none of the steps is missing. */
     @Test fun anUpgradeFromAnyVersionKeepsTheMoney() = runBlocking {
-        for (version in 2..11) {
+        for (version in 2..12) {
             clean()
             old(
                 version,
@@ -503,5 +503,57 @@ class DatabaseTest {
         assertEquals("2026-12-16", dailyReminders(now, isRecorded = false).first().day.toString())
         assertEquals("2026-12-17", dailyReminders(now, isRecorded = true).first().day.toString())
         assertEquals(14, dailyReminders(now, isRecorded = true).map { it.id }.distinct().size)
+    }
+
+    private suspend fun marks() = open!!.sync().marks().associateBy { it.tab to it.row }
+
+    @Test fun everyRowHasANameOfItsOwnThatLastsAndATimeThatOnlyARealChangeMoves() = runBlocking<Unit> {
+        var ledger = ledger()
+        ledger.save(expense(100_00, day = 1)); ledger.save(expense(100_00, day = 1))
+        val first = marks()
+        assertEquals(7 + 1 + 2, first.size)
+        assertEquals(first.size, first.values.map { it.uid }.toSet().size)
+        assertTrue(first.getValue("entry" to 1L).changedAt > 1_700_000_000_000)
+
+        ledger.save(ledger.entry(1)!!) // the same again
+        assertEquals(first, marks())
+        ledger.save(expense(200_00, day = 1).copy(id = 1)) // a form makes a new Entry with the old number
+        val second = marks()
+        assertEquals(first.getValue("entry" to 1L).uid, second.getValue("entry" to 1L).uid)
+        assertTrue(second.getValue("entry" to 1L).changedAt > first.getValue("entry" to 1L).changedAt)
+        assertEquals(first - ("entry" to 1L), second - ("entry" to 1L))
+
+        ledger = ledger() // a restart
+        assertEquals(second, marks())
+        ledger.delete(ledger.entry(2)!!)
+        assertEquals(second - ("entry" to 2L), marks())
+        assertEquals(listOf(second.getValue("entry" to 2L).uid), open!!.sync().waiting().filter { it.deleted }.map { it.uid })
+    }
+
+    @Test fun whatWasThereBeforeNamesGetsThem() = runBlocking {
+        old(12, "INSERT INTO categories (id, name, kind, color, archived, place) VALUES (1, 'Food', 'Expense', 1, 0, 0)", "INSERT INTO accounts (id, name, type, purpose, openingMinor, adjustMinor, inSafetyNet, archived, inNetWorth) VALUES (1, 'Cash', 'Cash', '', 0, 0, 0, 0, 1)",
+            "INSERT INTO entries (kind, amountMinor, categoryId, accountId, day, note, tags) VALUES ('Expense', 5, 1, 1, 20000, '', '')")
+        ledger().categories.first()
+        assertEquals(setOf("category" to 1L, "account" to 1L, "entry" to 1L), marks().keys)
+        assertTrue(marks().values.all { it.changedAt == 0L && it.waiting })
+    }
+
+    @Test fun aBackupKeepsTheNamesAndAnOldOneWithoutThemStillWorks() = runBlocking {
+        val ledger = ledger().filled()
+        val before = marks().mapValues { it.value.uid }
+        val text = ledger.backup()
+        ledger.save(expense(1, day = 3))
+        assertIs<Answer.Success<*>>(ledger.restore(assertIs<Backup.Reading.Good>(Backup.read(text)).backup))
+        assertEquals(before, marks().mapValues { it.value.uid })
+        val older = Json.parseToJsonElement(text).jsonObject - "names"
+        assertIs<Answer.Success<*>>(ledger.restore(assertIs<Backup.Reading.Good>(Backup.read(JsonObject(older).toString())).backup))
+        assertEquals(before.keys, marks().keys)
+    }
+
+    @Test fun everyColumnThatSyncsCountsAsAChange() {
+        val version = File("schemas/dev.eknath.dhanika.data.AppDatabase").listFiles()!!.maxOf { it.nameWithoutExtension.toInt() }
+        val tables = Json.parseToJsonElement(File("schemas/dev.eknath.dhanika.data.AppDatabase/$version.json").readText()).jsonObject.getValue("database").jsonObject.getValue("entities").jsonArray
+            .associate { table -> table.jsonObject.getValue("tableName").jsonPrimitive.content to table.jsonObject.getValue("fields").jsonArray.map { it.jsonObject.getValue("columnName").jsonPrimitive.content } }
+        dev.eknath.dhanika.data.markedTables.values.forEach { (table, columns) -> assertEquals(tables.getValue(table).toSet() - "id", columns.toSet(), table) }
     }
 }

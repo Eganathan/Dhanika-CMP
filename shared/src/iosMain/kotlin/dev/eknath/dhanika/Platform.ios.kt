@@ -18,6 +18,8 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
+internal actual val deviceName = "iPhone"
+
 internal actual val platformModule: Module = module {
     single { Room.databaseBuilder<AppDatabase>("${documents()}/$DATABASE_FILE").setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO) }
     single<Shortcuts> { IosShortcuts(::shortcutSymbol) }

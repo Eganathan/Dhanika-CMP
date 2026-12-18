@@ -8,6 +8,8 @@ import dev.eknath.sqliteweb.browserSQLiteDriver
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
+internal actual val deviceName = "Browser"
+
 internal actual val platformModule: Module = module {
     single { Room.databaseBuilder<AppDatabase>(DATABASE_FILE).setDriver(browserSQLiteDriver()) }
 }

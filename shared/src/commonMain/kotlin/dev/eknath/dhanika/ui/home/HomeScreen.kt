@@ -59,6 +59,7 @@ import dev.eknath.dhanika.designsystem.forMoney
 import dev.eknath.state.asContent
 import dev.eknath.state.stateFor
 import dev.eknath.dhanika.ui.AccountFilter
+import dev.eknath.dhanika.ui.sheet.SyncButton
 import dev.eknath.dhanika.ui.AccountFilterChip
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.EntryLine
@@ -93,13 +94,14 @@ class HomeViewModel(private val ledger: Ledger, accounts: AccountFilter) : ViewM
 }
 
 @Composable
-fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: (() -> Unit)?, onEndDemo: (() -> Unit)? = null) {
+fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: (() -> Unit)?, onSheet: () -> Unit, onEndDemo: (() -> Unit)? = null) {
     val model = koinViewModel<HomeViewModel>()
     val fail = rememberFail()
     val state by model.state.collectAsStateWithLifecycle()
     val wide = LocalWindowWidth.current == WindowWidth.Expanded
     Page(maxWidth = if (wide) 1080 else 640) {
         ScreenTitle(stringResource(Res.string.home), actions = {
+            SyncButton(onSheet)
             if (onSettings != null) IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
         })
         val shown = (state as? ContentState.Content<HomeData>)?.data
