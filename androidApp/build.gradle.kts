@@ -36,7 +36,9 @@ android {
         applicationId = "dev.eknath.dhanika"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = appVersion.getProperty("CURRENT_PROJECT_VERSION").toInt()
+        // A release build gets its number from the release run (-PversionCode), so every upload to Google Play is higher than
+        // the one before without anyone changing a file. Built on a laptop, it is the one in version.properties.
+        versionCode = (providers.gradleProperty("versionCode").orNull ?: appVersion.getProperty("CURRENT_PROJECT_VERSION")).toInt()
         versionName = appVersion.getProperty("MARKETING_VERSION")
     }
     packaging {

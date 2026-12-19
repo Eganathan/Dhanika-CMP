@@ -245,3 +245,24 @@ All countries where Play is available, unless there's a reason to limit it. The 
 ## Before February 2027
 
 Google's new rules from 15 February 2027 look at memory use (Android vitals) and at shrinking the code. Dhanika's release build is already shrunk and obfuscated.
+
+## Publishing from CI/CD
+
+Every `v*` tag builds the signed bundle (`.github/workflows/release.yml`). The job `google-play` then sends it to the **internal testing** track, with the release notes from `distribution/whatsnew`. From there you promote it to closed testing or production in the Play Console, by hand.
+
+- **Version code:** the number of the release run (`-PversionCode=${{ github.run_number }}`), so each upload is higher than the last without editing a file. `version.properties` keeps the version name (`1.0.0`); the tag must match it.
+- **Release status:** `draft` by default, so a release waits for you to press **Roll out** in the Play Console. Set the repository variable `PLAY_RELEASE_STATUS` to `completed` to roll out to internal testers at once. Google only accepts `draft` until the app has passed its first review.
+- **Without the Play key** the job only warns, and the GitHub release is made as before.
+
+### Set it up once
+
+1. **The first bundle by hand.** Google's API can't create an app. Upload the first `Dhanika-google-play.aab` in the Play Console (Testing → Internal testing → Create new release). Play App Signing is turned on there.
+2. **A service account.** In the [Google Cloud console](https://console.cloud.google.com/): choose or create a project, then:
+   - APIs & Services → Library → **Google Play Android Developer API** → Enable.
+   - IAM & Admin → Service accounts → **Create service account**, named for example `dhanika-release`. It needs no Cloud roles.
+   - On the account: Keys → Add key → **JSON**. A file downloads: it is a password, so treat it as one.
+3. **Give it rights in Play.** Play Console → Users and permissions → **Invite new users** → the service account's email (`…@….iam.gserviceaccount.com`) → App permissions → Dhanika → tick **Release to testing tracks** (and **Release apps to production** only if CI should ever do that) → Invite. It can take up to a day before Google accepts the key.
+4. **Give it to GitHub.** Dhanika-CMP → Settings → Environments → `release` → Add environment secret **`PLAY_SERVICE_ACCOUNT_JSON`**, with the whole JSON file as its value. Then delete the downloaded file.
+5. **Release.** Raise `MARKETING_VERSION` in `version.properties` if needed, update `distribution/whatsnew/whatsnew-en-US`, then `git tag v1.0.1 && git push origin v1.0.1`. The release appears in Play Console → Internal testing.
+
+If the job fails with "The caller does not have permission", step 3 isn't active yet, or the app has no bundle uploaded by hand.

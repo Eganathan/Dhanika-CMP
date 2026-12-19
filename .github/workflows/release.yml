@@ -8,6 +8,10 @@
 # branches and tags). Forks and other branches never see them. Without them that part is left out, and the rest is still released.
 #   ANDROID_KEYSTORE_BASE64     the upload key, as base64. The key file itself is never committed (.gitignore).
 #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   PLAY_SERVICE_ACCOUNT_JSON   the key of a Google Cloud service account with release rights in the Play Console. With it,
+#                               the bundle goes to Google Play's internal testing track (see distribution/play-store.md).
+# Variable (not secret) PLAY_RELEASE_STATUS: "draft" (the default; you press Roll out in the Play Console) or "completed".
+# The Android version code is the number of the release run, so it always goes up.
 # Nothing signs the iPhone, Mac or Windows apps yet: that needs paid developer accounts. See RELEASES.md for what people see.
 name: Release
 
@@ -79,7 +83,7 @@ jobs:
         run: |
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
-          source .github/gradle-retry.sh && gradle_retry :$ANDROID_MODULE:assembleRelease :$ANDROID_MODULE:bundleRelease
+          source .github/gradle-retry.sh && gradle_retry :$ANDROID_MODULE:assembleRelease :$ANDROID_MODULE:bundleRelease -PversionCode=${{ github.run_number }}
           rm "$ANDROID_KEYSTORE_FILE"
           mkdir out
           cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-android.apk"
@@ -91,6 +95,35 @@ jobs:
       - if: env.HAS_KEY == 'true'
         uses: actions/upload-artifact@v4
         with: { name: android, path: out/* }
+
+  # The bundle to Google Play's internal testing track, with what's new from distribution/whatsnew. Google's API can't
+  # create an app, so the very first bundle is uploaded by hand in the Play Console; this job is for every one after.
+  google-play:
+    needs: [check, android]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 15
+    env:
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - if: env.HAS_PLAY != 'true'
+        run: echo "::warning::No PLAY_SERVICE_ACCOUNT_JSON in the secrets, so nothing was sent to Google Play"
+      - if: env.HAS_PLAY == 'true'
+        uses: actions/checkout@v4
+      - if: env.HAS_PLAY == 'true'
+        uses: actions/download-artifact@v4
+        with: { name: android, path: out }
+      - if: env.HAS_PLAY == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: dev.eknath.dhanika
+          releaseFiles: out/${{ env.APP }}-google-play.aab
+          releaseName: ${{ needs.check.outputs.version }} (${{ github.run_number }})
+          track: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+          whatsNewDirectory: distribution/whatsnew
 
   ios:
     needs: check
