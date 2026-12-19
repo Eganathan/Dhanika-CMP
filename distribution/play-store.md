@@ -79,12 +79,12 @@ Dhanika is a tool for keeping track of your own money. It does not give financia
 | Asset | Size | Notes |
 |---|---|---|
 | App icon | 512 × 512 PNG, 32-bit, up to 1 MB | `webApp/src/wasmJsMain/resources/icon-512.png` is the right size. Play rounds the corners and adds the shadow itself, so the icon must fill the square |
-| Feature graphic | 1024 × 500 PNG or JPEG | Not made yet. Shown at the top of the listing. Keep text out of the outer edges |
-| Phone screenshots | 2 to 8, 16:9 or 9:16, each side 320 to 3,840 px | At least 4 at 1080 × 1920 or more to be eligible for promotion. The real app only, no fake frames or claims |
+| Feature graphic | 1024 × 500 PNG or JPEG, up to 15 MB | `distribution/feature-graphic.png`, drawn from `feature-graphic.html` (open it in Chrome and take a 1024 × 500 screenshot to change it) |
+| Phone screenshots | 2 to 8, long side at most twice the short side, each side 320 to 3,840 px | `distribution/screenshots/phone-1.png` to `phone-7.png`, 1080 × 1920, in upload order. A phone's own screenshot (1080 × 2400) is too tall for Play, so `frame.py` puts each in a frame with a caption: `python3 distribution/screenshots/frame.py <folder of raw screenshots>` |
 | 7-inch and 10-inch tablet screenshots | Up to 8 each | Optional, but Dhanika has a tablet layout, so worth showing |
 | Video | YouTube link | Optional |
 
-Suggested screenshots, in order: Home with what's left this month; adding an expense; the ring of categories; budgets; accounts and net worth; the widget editor; Settings with app lock and the Google Sheet; the same data on a computer.
+The 7 screenshots, in order: the welcome ring; Home; adding an expense; where the money went; budgets; accounts; day by day and the year. Worth adding later: the widget editor, and Settings with app lock and the Google Sheet.
 
 Listing rules to keep: no "#1", "best", "free" or prices in the name, icon or screenshots; no emoji in the name; no testimonials without a name.
 

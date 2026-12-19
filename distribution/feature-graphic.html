@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- Google Play feature graphic, 1024 × 500. Made into feature-graphic.png with Chrome (see distribution/play-store.md). -->
+<html><head><meta charset="utf-8"><style>
+@font-face { font-family: Manrope; src: url("../designsystem/src/commonMain/composeResources/font/manrope.ttf"); font-weight: 200 800; }
+* { margin: 0; box-sizing: border-box; }
+body { width: 1024px; height: 500px; overflow: hidden; font-family: Manrope, sans-serif; color: #FAF6EC;
+  background: radial-gradient(circle at 78% 50%, #16787C 0, #0E5A5E 45%, #0A4245 100%); position: relative; }
+.text { position: absolute; left: 80px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; }
+.brand { display: flex; align-items: center; gap: 22px; margin-bottom: 28px; }
+.brand img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 0 0 2px rgba(250,246,236,.25); }
+.brand span { font-size: 64px; font-weight: 800; letter-spacing: -1.5px; }
+h1 { font-size: 40px; line-height: 1.15; font-weight: 800; letter-spacing: -.5px; }
+h1 em { font-style: normal; color: #F2BE5C; }
+p { margin-top: 16px; font-size: 22px; line-height: 1.4; color: #CFE3E1; font-weight: 500; }
+.ring { position: absolute; right: 90px; top: 70px; width: 360px; height: 360px; }
+.mid { position: absolute; right: 90px; top: 70px; width: 360px; height: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.mid b { font-size: 46px; font-weight: 800; letter-spacing: -1px; }
+.mid small { font-size: 19px; color: #CFE3E1; font-weight: 600; margin-top: 2px; }
+</style></head><body>
+<div class="text">
+  <div class="brand"><img src="../logo.svg" alt=""><span>Dhanika</span></div>
+  <h1>See what's <em>left to spend</em>, this month and this week.</h1>
+  <p>Budgets, accounts and tags. Private, on your device.</p>
+</div>
+<svg class="ring" viewBox="0 0 200 200">
+  <g fill="none" stroke-width="26" transform="rotate(-90 100 100)">
+    <circle cx="100" cy="100" r="78" stroke="rgba(250,246,236,.12)"/>
+    <circle cx="100" cy="100" r="78" stroke="#E0A63A" stroke-dasharray="150 490" stroke-dashoffset="0"/>
+    <circle cx="100" cy="100" r="78" stroke="#FAF6EC" stroke-dasharray="92 490" stroke-dashoffset="-156"/>
+    <circle cx="100" cy="100" r="78" stroke="#7FD0CF" stroke-dasharray="64 490" stroke-dashoffset="-254"/>
+    <circle cx="100" cy="100" r="78" stroke="#F2BE5C" stroke-opacity=".55" stroke-dasharray="40 490" stroke-dashoffset="-324"/>
+  </g>
+</svg>
+<div class="mid"><b>12,480</b><small>left this month</small></div>
+</body></html>
