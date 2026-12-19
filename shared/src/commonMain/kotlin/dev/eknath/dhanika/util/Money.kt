@@ -7,8 +7,13 @@ enum class Currency(val symbol: String, internal val indianGroups: Boolean = fal
     USD("$"),
     EUR("€"),
     GBP("£"),
-    AED("AED "),
+    AED("د.إ"),
     SGD("S$"),
+    JPY("¥"),
+    CAD("CA$"),
+    AUD("A$"),
+    CHF("CHF "),
+    CNY("¥"),
 }
 
 /**
@@ -44,7 +49,7 @@ fun parseBalance(text: String): Long? =
 /** Reads "1,250.5" as 125050. Null when the text is not a plain amount with at most two decimals. */
 fun parseMoney(text: String): Long? {
     val match = Regex("""(\d{1,12})(?:\.(\d{0,2}))?""").matchEntire(text.trim().replace(",", "")) ?: return null
-    val (whole, cents) = match.destructured
+    val [whole, cents] = match.destructured
     return whole.toLong() * 100 + (cents.padEnd(2, '0').toLongOrNull() ?: 0)
 }
 

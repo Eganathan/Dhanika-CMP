@@ -64,7 +64,15 @@ class Kept<T : Any>(source: Flow<T>, private val scope: CoroutineScope) {
     val now: T? get() = state.value
 }
 
-/** The one owner of the money data. Reads are flows from Room, always exact; what a form starts from is also [Kept] in memory. */
+/**
+ * The one owner of the money data. Reads are flows from Room, always exact; what a form starts from is also [Kept] in memory.
+ *
+ * NOTE (Architectural Trade-off): Ledger acts as a monolithic data facade and domain coordinator rather than
+ * a traditional decomposed Repository pattern (e.g., separate Transaction, Account, and Budget repositories).
+ * While this provides a single unified entry point for UI and ViewModels, it tightly couples data access
+ * and business logic, which can make integrating multiple external service providers/channels or mocking
+ * individual domain repositories more complex.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Ledger(private val dao: LedgerDao, scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)) {
     val preferences: Flow<Preferences> = dao.preferences().map { it ?: Preferences() }

@@ -533,4 +533,15 @@
     <string name="sheet_old_app">The script in your sheet needs a newer Dhanika. Update the app.</string>
     <string name="sheet_busy">The sheet is busy. Try again in a minute.</string>
     <string name="sheet_failed">The sync didn't work. Try again.</string>
+    <string name="num_thousand">Thousand</string>
+    <string name="num_lakh">Lakh</string>
+    <string name="num_lakhs">Lakhs</string>
+    <string name="num_crore">Crore</string>
+    <string name="num_crores">Crores</string>
+    <string name="num_million">Million</string>
+    <string name="num_millions">Millions</string>
+    <string name="num_billion">Billion</string>
+    <string name="num_billions">Billions</string>
+    <string name="num_trillion">Trillion</string>
+    <string name="num_trillions">Trillions</string>
 </resources>
