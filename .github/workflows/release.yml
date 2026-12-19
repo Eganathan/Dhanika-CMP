@@ -117,7 +117,7 @@ jobs:
           packageName: dev.eknath.dhanika
           releaseFiles: out/${{ env.APP }}-google-play.aab
           releaseName: ${{ needs.check.outputs.version }} (${{ github.run_number }})
-          track: internal
+          tracks: internal
           status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
           whatsNewDirectory: distribution/whatsnew
 
