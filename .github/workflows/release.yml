@@ -84,6 +84,10 @@ jobs:
           mkdir out
           cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-android.apk"
           cp $ANDROID_MODULE/build/outputs/bundle/release/*-release.aab "out/$APP-google-play.aab"
+          # Google Play reads the native code's symbols from the bundle (ndk.debugSymbolLevel). Without an NDK on the
+          # machine the build leaves them out without a word, and Play warns about "debug symbols".
+          unzip -l "out/$APP-google-play.aab" | grep -q 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' \
+            || { echo "::error::The bundle has no native debug symbols. Is the NDK installed on the runner?"; exit 1; }
       - if: env.HAS_KEY == 'true'
         uses: actions/upload-artifact@v4
         with: { name: android, path: out/* }
@@ -145,10 +149,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
-      - name: One release with every file, and the notes from RELEASES.md
+      # What's new (distribution/whatsnew, the text the stores show) comes first, ready to paste into Google Play and the
+      # App Store; then how to install. It is also a file of its own, with the language tags Google Play asks for.
+      - name: One release with every file, what's new, and the notes from RELEASES.md
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          for file in distribution/whatsnew/whatsnew-*; do
+            lang=${file##*whatsnew-}
+            printf '<%s>\n%s\n</%s>\n' "$lang" "$(cat "$file")" "$lang"
+          done > "out/$APP-whats-new.txt"
+          { echo "## What's new"; echo; cat distribution/whatsnew/whatsnew-en-US; echo; echo "For the stores, with the language tags: \`$APP-whats-new.txt\`."; echo; cat RELEASES.md; } > notes.md
           ls -l out
           (cd out && sha256sum * > SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" out/* --title "$APP ${{ needs.check.outputs.version }}" --notes-file RELEASES.md --verify-tag $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
+          gh release create "$GITHUB_REF_NAME" out/* --title "$APP ${{ needs.check.outputs.version }}" --notes-file notes.md --verify-tag $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
