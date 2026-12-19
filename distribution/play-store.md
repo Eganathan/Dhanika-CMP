@@ -235,6 +235,8 @@ No account, no ads, no tracking. Your data stays on your device.
 For a personal developer account made after 13 November 2023:
 
 1. **Internal testing** first: up to 100 testers by email, available within minutes, no review wait. Data safety isn't needed for internal-only.
+   Link for testers (live since 19 December 2026): https://play.google.com/apps/internaltest/4701428230262788339
+   It only works for people on the internal testers' email list, signed in to Play with that address. Others see an error.
 2. **Closed testing** with at least **12 testers opted in for 14 days in a row**. A tester who leaves and rejoins starts their 14 days again, so ask a few more than 12.
 3. Then **apply for production** in the Dashboard. Google's review usually takes up to 7 days.
 
