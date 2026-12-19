@@ -62,8 +62,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // The names in the native code (SQLite), inside the AAB, so Google Play can show readable crashes and ANRs.
-            ndk.debugSymbolLevel = "SYMBOL_TABLE"
         }
         // The speed of a release, installable with the debug key: for judging how smooth the app is.
         create("fast") {

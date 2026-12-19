@@ -88,10 +88,6 @@ jobs:
           mkdir out
           cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-android.apk"
           cp $ANDROID_MODULE/build/outputs/bundle/release/*-release.aab "out/$APP-google-play.aab"
-          # Google Play reads the native code's symbols from the bundle (ndk.debugSymbolLevel). Without an NDK on the
-          # machine the build leaves them out without a word, and Play warns about "debug symbols".
-          unzip -l "out/$APP-google-play.aab" | grep -q 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' \
-            || { echo "::error::The bundle has no native debug symbols. Is the NDK installed on the runner?"; exit 1; }
       - if: env.HAS_KEY == 'true'
         uses: actions/upload-artifact@v4
         with: { name: android, path: out/* }

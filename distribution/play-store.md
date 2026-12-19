@@ -208,7 +208,7 @@ No SMS, call log, contacts, location, camera, storage, accessibility or notifica
 | Version name | `1.0.0` |
 | Version code | `1` (every later upload needs a higher one, set in `version.properties`) |
 | Signing | Play App Signing (Google holds the app signing key; you keep the upload key) |
-| Native debug symbols | Inside the AAB, read by Play automatically |
+| Native debug symbols | Not included for now. Play shows a warning about them; it is only a recommendation. Adding them needs the Android NDK version the build tools expect, installed on the build machine |
 | R8 mapping file (deobfuscation) | Inside the AAB, read by Play automatically |
 
 ### Release notes
