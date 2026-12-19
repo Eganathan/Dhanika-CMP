@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -70,6 +71,7 @@ import org.koin.compose.getKoin
 fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> Unit)?, onCategories: () -> Unit, onTags: () -> Unit, onBudgets: () -> Unit, onWidgets: () -> Unit, onRepeats: () -> Unit, onData: () -> Unit, onSheet: () -> Unit, onHelp: () -> Unit) {
     var asksToDelete by rememberSaveable { mutableStateOf(false) }
     val fail = rememberFail()
+    val links = LocalUriHandler.current
     Page(maxWidth = 640) {
         ScreenTitle(stringResource(Res.string.settings), back = if (onBack == null) null else AppIcons.Back to stringResource(Res.string.back), onBack = { onBack?.invoke() })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.l)) {
@@ -110,6 +112,8 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> U
                 LockChoice(preferences.locked, app, fail)
                 Opens(Res.string.data, Res.string.data_text, onData)
                 Opens(Res.string.sheet, Res.string.sheet_text, onSheet)
+                Opens(Res.string.privacy_policy, Res.string.privacy_policy_text) { runCatching { links.openUri(PRIVACY) }.onFailure { fail() } }
+                Opens(Res.string.terms, Res.string.terms_text) { runCatching { links.openUri(TERMS) }.onFailure { fail() } }
                 Text(stringResource(Res.string.your_data_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton({ asksToDelete = true }) { Text(stringResource(Res.string.start_again), color = MaterialTheme.colorScheme.error) }
             }
@@ -145,6 +149,10 @@ internal fun Group(title: StringResource, content: @Composable ColumnScope.() ->
 @Composable
 private fun Opens(title: StringResource, text: StringResource, onClick: () -> Unit) =
     ListRow(stringResource(title), stringResource(text), onClick = onClick) { Icon(AppIcons.Next, null) }
+
+/** The privacy policy and the terms of use, on the website: webApp/src/wasmJsMain/resources/privacy and terms. */
+private const val PRIVACY = "https://dhanika.eknath.dev/privacy/"
+private const val TERMS = "https://dhanika.eknath.dev/terms/"
 
 /** A setting that is chosen right here. */
 @Composable

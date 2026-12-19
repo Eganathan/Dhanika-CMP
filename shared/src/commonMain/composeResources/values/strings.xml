@@ -335,6 +335,10 @@
     <string name="remind_ends_text">Open Dhanika to record what was paid out.</string>
 
     <string name="data">Backup and import</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_text">What Dhanika keeps, where, and who can see it</string>
+    <string name="terms">Terms of use</string>
+    <string name="terms_text">Using Dhanika, your data and backups</string>
     <string name="data_text">Keep a copy, or move to another device</string>
     <string name="backup">Backup</string>
     <string name="backup_text">One file with everything: transactions, accounts, categories, tags, budgets and widgets. Keep it somewhere safe. Anyone who opens it can read it.</string>
