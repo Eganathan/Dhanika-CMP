@@ -65,6 +65,15 @@ The web version is published to [dhanika.eknath.dev](https://dhanika.eknath.dev)
 
 The version of all platforms is in `version.properties`. Settings shows it with the commit it was built from.
 
+## Release it
+
+A tag builds every app and puts them on one [GitHub release](https://github.com/Eganathan/Dhanika-CMP/releases), with the notes in `RELEASES.md`: an Android APK and the bundle for Google Play, an unsigned iPhone IPA, and installers for Mac, Windows and Linux. The web version is published from `master` as before, and can be installed from the browser.
+
+1. Raise `MARKETING_VERSION`, and `CURRENT_PROJECT_VERSION` by one, in `version.properties`. Google Play refuses a number it has had.
+2. `git tag v1.2.0 && git push origin v1.2.0`, with the same version.
+
+**Run workflow** on the Release workflow builds everything without releasing it. The Android files need the key in the repository's secrets; `.github/workflows/release.yml` says how.
+
 ## Licence
 
 Copyright 2025-2026 Eganathan R. All rights reserved.
