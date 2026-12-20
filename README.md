@@ -6,6 +6,11 @@ Dhanika shows what is left to spend this month. Add an expense in a few seconds,
 
 It runs on Android, iOS, desktop and the web from one Kotlin Multiplatform codebase, on phones, tablets and large windows. It is also how I learn this technology, so issues and feedback are very welcome.
 
+## Get it
+
+- Android: [Google Play](https://play.google.com/store/apps/details?id=dev.eknath.dhanika) — closed testing is open, [join the test](https://play.google.com/apps/testing/dev.eknath.dhanika) and your feedback shapes the next build.
+- Web: [dhanika.eknath.dev](https://dhanika.eknath.dev), data stays in that browser.
+
 ## Modules
 
 | Module | What it holds |
@@ -59,15 +64,6 @@ The desktop app keeps its data in `~/.dhanika`. To try it with separate data, se
 The web version is published to [dhanika.eknath.dev](https://dhanika.eknath.dev) from `master`. The data stays in that browser, and only one tab can have the app open at a time.
 
 The version of all platforms is in `version.properties`. Settings shows it with the commit it was built from.
-
-## Release it
-
-A tag builds every app and puts them on one [GitHub release](https://github.com/Eganathan/Dhanika-CMP/releases), with the notes in `RELEASES.md`: an Android APK and the bundle for Google Play, an unsigned iPhone IPA, and installers for Mac, Windows and Linux. The web version is published from `master` as before, and can be installed from the browser.
-
-1. Raise `MARKETING_VERSION`, and `CURRENT_PROJECT_VERSION` by one, in `version.properties`. Google Play refuses a number it has had.
-2. `git tag v1.2.0 && git push origin v1.2.0`, with the same version.
-
-**Run workflow** on the Release workflow builds everything without releasing it. The Android files need the key in the repository's secrets; `.github/workflows/release.yml` says how.
 
 ## Licence
 
