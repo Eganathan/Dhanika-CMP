@@ -127,11 +127,11 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="your_data_text">Everything stays on this device. There is no account and nothing is sent anywhere. If you lose the device or clear it, only a backup brings it back.</string>
+    <string name="your_data_text">Everything stays on this device, unless you connect a Google Sheet of your own. There is no account, and nobody else gets a copy. If you lose the device or clear it, only a backup or your sheet brings it back.</string>
     <string name="version">Dhanika %1$s</string>
     <string name="start_again">Delete everything</string>
     <string name="start_again_title">Delete everything?</string>
-    <string name="start_again_text">All transactions, accounts, categories, tags and budgets are deleted. This can't be undone.</string>
+    <string name="start_again_text">All transactions, accounts, categories, tags and budgets are deleted from this device. This can't be undone. A connected Google Sheet keeps its rows and is disconnected.</string>
 
     <string name="welcome">Know what is left to spend</string>
     <string name="welcome_text">Press a part of the ring to try it.</string>
@@ -140,7 +140,7 @@
     <string name="welcome_places">All your money in one place</string>
     <string name="welcome_places_text">Cash, cards, deposits, investments and loans.</string>
     <string name="welcome_private">Only on this device</string>
-    <string name="welcome_private_text">No sign-up, and nothing is sent anywhere.</string>
+    <string name="welcome_private_text">No sign-up, and nobody else gets a copy.</string>
     <string name="welcome_counting">How much do you want to spend?</string>
     <string name="welcome_counting_text">Choose your currency and, if you like, a limit for each month. You can change both later.</string>
     <string name="welcome_step">Step %1$d of %2$d</string>
@@ -335,6 +335,10 @@
     <string name="remind_ends_text">Open Dhanika to record what was paid out.</string>
 
     <string name="data">Backup and import</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_text">What Dhanika keeps, where, and who can see it</string>
+    <string name="terms">Terms of use</string>
+    <string name="terms_text">Using Dhanika, your data and backups</string>
     <string name="data_text">Keep a copy, or move to another device</string>
     <string name="backup">Backup</string>
     <string name="backup_text">One file with everything: transactions, accounts, categories, tags, budgets and widgets. Keep it somewhere safe. Anyone who opens it can read it.</string>
@@ -342,7 +346,7 @@
     <string name="backup_saved">Backup saved</string>
     <string name="backup_open">Restore a backup</string>
     <string name="backup_ask">Replace everything here?</string>
-    <string name="backup_ask_text">In the backup: transactions %1$d, accounts %2$d. It replaces everything that is in Dhanika now. This can't be undone.</string>
+    <string name="backup_ask_text">In the backup: transactions %1$d, accounts %2$d. It replaces everything that is in Dhanika now. This can't be undone. A connected Google Sheet keeps its rows and is disconnected.</string>
     <string name="backup_replace">Replace everything</string>
     <string name="backup_restored">Backup restored</string>
     <string name="backup_wrong">This file isn't a Dhanika backup, or it is damaged. Nothing was changed.</string>
@@ -430,6 +434,25 @@
         <item>Monday</item><item>Tuesday</item><item>Wednesday</item><item>Thursday</item><item>Friday</item><item>Saturday</item><item>Sunday</item>
     </string-array>
 
+    <string name="devices">Dhanika on your devices</string>
+    <string name="devices_text">Apps for your phone and computer, and how to add this one</string>
+    <string name="devices_intro">Dhanika is free on every device. The apps feel smoother than the web version.</string>
+    <string name="devices_here">On this device</string>
+    <string name="devices_add_iphone">In Safari, tap Share, then Add to Home Screen. Dhanika then opens like an app, also with no connection.</string>
+    <string name="devices_add_android">In Chrome, open the ⋮ menu and tap Add to Home screen. Or download the app below.</string>
+    <string name="devices_add_mac">In Safari, choose File, then Add to Dock. In Chrome, use the install button in the address bar. Or download the app below.</string>
+    <string name="devices_add_computer">In Chrome or Edge, use the install button in the address bar. Or download the app below.</string>
+    <string name="devices_android">Android</string>
+    <string name="devices_android_text">Download the app. Android asks you once to allow installing from your browser.</string>
+    <string name="devices_mac">Mac</string>
+    <string name="devices_mac_text">Download the app. The first time, open System Settings, then Privacy &amp; Security, and choose Open Anyway.</string>
+    <string name="devices_windows">Windows</string>
+    <string name="devices_windows_text">Download the installer. If Windows warns you, choose More info, then Run anyway.</string>
+    <string name="devices_linux">Linux</string>
+    <string name="devices_linux_text">Download the package for Debian and Ubuntu.</string>
+    <string name="devices_iphone">iPhone and iPad</string>
+    <string name="devices_iphone_text">Coming to the App Store. Until then, add dhanika.eknath.dev to your Home Screen from Safari.</string>
+    <string name="devices_sync">Each device keeps its own data. To have the same data on all of them, connect each to your Google Sheet.</string>
     <string name="help">Help</string>
     <string name="help_text">How things work, and where to report a problem</string>
     <string name="help_basics">The basics</string>
@@ -460,8 +483,56 @@
     <string name="help_charts_text">Yes. Press a part of the ring to see what it is, or slide around it. Then press the middle for its transactions. The bars and the days in Analysis can be pressed too.</string>
     <string name="help_move">How do I move to another device?</string>
     <string name="help_move_text">Save a backup under Settings, Backup and import, and bring the file to the new device. There, choose Restore a backup on the first page, or later in the same place. It replaces what is there.</string>
+    <string name="help_sheet">Can my phone and my computer share the same data?</string>
+    <string name="help_sheet_text">Yes, through a Google Sheet of your own, under Settings, Your Google Sheet. Each device sends what changed and takes what the others changed. Nobody else gets a copy, not even Dhanika.</string>
     <string name="help_import">Can I bring transactions from another app?</string>
     <string name="help_import_text">Yes, as a CSV file, under Settings, Backup and import. Before anything is added, you see how many transactions are new. The ones you already have are left out.</string>
     <string name="help_lock">Does App lock protect my backups?</string>
     <string name="help_lock_text">No. It only locks the app on this device. Anyone who opens a backup file can read it, so keep it somewhere safe.</string>
+
+    <string name="sheet">Your Google Sheet</string>
+    <string name="sheet_text">Keep your data in a sheet you own, and share it between your devices</string>
+    <string name="sheet_about">Dhanika works without this. With it, your transactions, categories and accounts are also in a Google Sheet that belongs to you. You can read and change them there, and use them on your other devices.</string>
+    <string name="sheet_how">Set it up once. It takes about five minutes.</string>
+    <string name="sheet_step_copy">Make your own copy of the Dhanika sheet.</string>
+    <string name="sheet_step_copy_none">Make a Google Sheet with the Dhanika script in it. The guide shows how.</string>
+    <string name="sheet_make_copy">Make my copy</string>
+    <string name="sheet_step_deploy">In your copy, choose Extensions, Apps Script, then Deploy, New deployment. Pick Web app, set access to Anyone, choose Deploy, and copy the Web app URL. Google warns that it hasn't checked the script: it is your own copy, so choose Advanced, then Go to Dhanika.</string>
+    <string name="sheet_step_code">Back in the sheet, choose Dhanika, then Connect a device. Paste the URL, then copy the code it shows.</string>
+    <string name="sheet_step_paste">Paste it here. Keep it to yourself: whoever has it can read and change your sheet.</string>
+    <string name="sheet_guide">The whole guide, and what to do if something goes wrong</string>
+    <string name="sheet_code">Connection code</string>
+    <string name="sheet_code_wrong">This isn't a code from your sheet. It starts with dhanika:</string>
+    <string name="sheet_connect">Connect</string>
+    <string name="sheet_connecting">Connecting…</string>
+    <string name="sheet_demo">What is here now is made up. Start with your own money first, on Home.</string>
+    <string name="sheet_both">Put both together?</string>
+    <string name="sheet_both_text">Transactions on this device: %1$d. In the sheet: %2$d. Both are kept. Something you recorded in both places will be there twice. To have only what is in the sheet, save a backup, choose Delete everything in Settings, and connect then.</string>
+    <string name="sheet_both_agree">Put together</string>
+    <string name="sheet_sync">Sync now</string>
+    <string name="sheet_syncing">Syncing…</string>
+    <string name="sheet_in_step">In sync</string>
+    <string name="sheet_not_yet">Not in sync yet</string>
+    <string name="sheet_waiting">Changes to send: %1$d</string>
+    <string name="sheet_last">Last sync: %1$s, %2$s</string>
+    <string name="sheet_kept">Changes that wait on this device: %1$d. Nothing is lost.</string>
+    <string name="sheet_refused">Changes the sheet can't take: %1$d. They stay on this device.</string>
+    <string name="sheet_checks">Rows in the sheet with something wrong: %1$d. The Check column says what.</string>
+    <string name="sheet_missing">Rows are gone from the sheet</string>
+    <string name="sheet_missing_text">They are still on this device: %1$d. Were they deleted on purpose?</string>
+    <string name="sheet_missing_back">Put them back in the sheet</string>
+    <string name="sheet_missing_delete">Delete them here too</string>
+    <string name="sheet_auto">Sync by itself</string>
+    <string name="sheet_auto_text">When you open or leave Dhanika, and a few seconds after a change. Otherwise only with Sync now.</string>
+    <string name="sheet_disconnect">Disconnect</string>
+    <string name="sheet_disconnect_title">Disconnect this device?</string>
+    <string name="sheet_disconnect_text">Your data stays here and in the sheet. Changes are no longer shared.</string>
+    <string name="sheet_offline">No connection to Google. Try again later.</string>
+    <string name="sheet_wrong_key">The sheet doesn't accept this code. Get a new one in the sheet.</string>
+    <string name="sheet_not_open">Google doesn't let Dhanika in. Deploy the script with access for Anyone.</string>
+    <string name="sheet_not_set_up">The sheet isn't ready. In the sheet, choose Dhanika, then Set up, or repair.</string>
+    <string name="sheet_old_script">The script in your sheet is too old for this Dhanika. Update the script.</string>
+    <string name="sheet_old_app">The script in your sheet needs a newer Dhanika. Update the app.</string>
+    <string name="sheet_busy">The sheet is busy. Try again in a minute.</string>
+    <string name="sheet_failed">The sync didn't work. Try again.</string>
 </resources>
