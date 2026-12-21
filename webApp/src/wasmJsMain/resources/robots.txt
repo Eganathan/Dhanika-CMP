@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+
+# AI agents welcome: explicit allowances (agent-legibility, EK-Tools#1)
+User-agent: meta-webindexer
+Allow: /
+
+User-agent: Google-Agent
+Allow: /
+
+User-agent: Claude-Agent
+Allow: /
