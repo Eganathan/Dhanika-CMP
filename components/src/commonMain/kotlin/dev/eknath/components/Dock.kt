@@ -83,10 +83,10 @@ private fun Cell(item: DockItem, modifier: Modifier, content: @Composable (color
     val up by animateFloatAsState(if (item.selected) 1f else if (hovered) 0.5f else 0f, moving(Motion.hop()))
     val press by presses.lastPress()
     val filled by animateFloatAsState(if (item.selected) 1f else 0f, moving(Motion.ink()))
-    val color by animateColorAsState(if (item.selected) kit.onSoft else kit.quietInk, moving(Motion.ink()))
+    val color by animateColorAsState(if (item.selected) kit.accent else kit.quietInk, moving(Motion.ink()))
     val inner = RoundedCornerShape(kit.corner + 2.dp)
     Box(
-        modifier.clip(inner).ink(kit.soft, { filled }, { press }).then(if (focused) Modifier.border(2.dp, kit.ink, inner) else Modifier)
+        modifier.clip(inner).ink(kit.surface, { filled }, { press }).then(if (focused) Modifier.border(2.dp, kit.ink, inner) else Modifier)
             .selectable(item.selected, presses, indication = null, role = Role.Tab) {
                 if (!item.selected) touch.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 item.onClick()

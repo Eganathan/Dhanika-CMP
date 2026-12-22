@@ -1,14 +1,8 @@
 package dev.eknath.dhanika.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.eknath.components.SearchHit
-import dev.eknath.components.SearchPanel
-import dev.eknath.components.Sheet
 import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.find.Choice
@@ -18,11 +12,9 @@ import dhanika.shared.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Type what you are looking for and go there. Every place that can be found is listed here, once. */
+/** What answers [query]. Every place that can be found is listed here, once. */
 @Composable
-internal fun FindSheet(onGo: (Any) -> Unit, onClose: () -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-
+internal fun findHits(query: String): List<SearchHit<Any>> {
     @Composable
     fun at(to: Any, icon: ImageVector, title: StringResource, words: StringResource, choices: List<Choice<Any>> = emptyList()) =
         Destination(to, stringResource(title), stringResource(words).split(','), choices) to icon
@@ -50,10 +42,7 @@ internal fun FindSheet(onGo: (Any) -> Unit, onClose: () -> Unit) {
         at(HelpRoute, AppIcons.Settings, Res.string.help, Res.string.find_help),
     )
     val icons = places.associate { it.first.to to it.second }
-    val hits = search(query, places.map { it.first }).map { found ->
+    return search(query, places.map { it.first }).map { found ->
         SearchHit(found.title, found.to, icon = icons[found.to], choices = found.choices.map { it.label to it.to })
-    }
-    Sheet(onClose) {
-        SearchPanel(query, { query = it }, stringResource(Res.string.search), hits, stringResource(Res.string.find_nothing), onPick = { onClose(); onGo(it) })
     }
 }

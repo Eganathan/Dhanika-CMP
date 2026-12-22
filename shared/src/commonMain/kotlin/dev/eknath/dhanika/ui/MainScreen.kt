@@ -1,7 +1,12 @@
 package dev.eknath.dhanika.ui
 
+import dhanika.shared.generated.resources.new_item
+import dev.eknath.components.ShellAction
+import dhanika.shared.generated.resources.find_nothing
+import dhanika.shared.generated.resources.menu
+import dev.eknath.components.SearchIcons
+import dev.eknath.components.SearchFrame
 import dhanika.shared.generated.resources.search
-import dev.eknath.components.SheetWhile
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import dev.eknath.dhanika.ui.settings.HelpScreen
@@ -184,11 +189,15 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
     )
     val addsAccount = destination?.hasRoute<AccountsRoute>() == true // the add button adds what the screen lists
     var finds by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     fun go(to: Any) = when (to) {
         HomeRoute, TransactionsRoute, BudgetRoute, AccountsRoute, SettingsRoute -> goTo(to)
         is EntryRoute -> openNew(to)
         else -> { nav.navigate(to) { launchSingleTop = true } }
     }
+    // Only the screens that list money have something to add; Settings and the pages under it have nothing main to do.
+    val placed = if (wide) trail.place?.destination else destination
+    val adds = listOf(HomeRoute::class, TransactionsRoute::class, BudgetRoute::class, AccountsRoute::class).any { placed?.hasRoute(it) == true }
     CompositionLocalProvider(
         LocalCurrency provides preferences.currency,
         LocalHours24 provides preferences.hours24,
@@ -200,12 +209,19 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
             places = places,
             showPlaces = wide || places.any { it.selected },
             appName = stringResource(Res.string.app_name),
-            addLabel = stringResource(if (addsAccount) Res.string.add_account else Res.string.add_transaction),
-            addIcon = AppIcons.Add,
-            onAdd = { if (addsAccount) nav.navigate(AccountFormRoute()) else openNew(EntryRoute()) },
+            add = ShellAction(
+                stringResource(if (addsAccount) Res.string.add_account else Res.string.add_transaction),
+                stringResource(Res.string.new_item), AppIcons.Add,
+            ) { if (addsAccount) nav.navigate(AccountFormRoute()) else openNew(EntryRoute()) }.takeIf { adds },
             messages = host,
-            searchLabel = stringResource(Res.string.search),
-            onSearch = { finds = true },
+            menuLabel = stringResource(Res.string.menu),
+            topBar = { start, end, body ->
+                SearchFrame(
+                    query, { query = it }, finds, { finds = it }, stringResource(Res.string.search), if (finds) findHits(query) else emptyList(),
+                    stringResource(Res.string.find_nothing), ::go, SearchIcons(AppIcons.Search, AppIcons.Close, AppIcons.Back),
+                    narrow = !wide, showBar = wide || places.any { it.selected }, start = start, end = end, content = body,
+                )
+            },
         ) {
             NavHost(
                 nav, startDestination = HomeRoute,
@@ -223,7 +239,6 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                         onBudget = { nav.openPlace(BudgetRoute) },
                         onSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }.takeIf { !wide },
                         onSheet = { nav.navigate(SheetRoute) },
-                        onSearch = { finds = true }.takeIf { !wide },
                     )
                 }
                 page<TransactionsRoute> { TransactionsScreen(list, onOpen = { nav.navigate(EntryDetailRoute(it)) }) }
@@ -256,7 +271,6 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 }
             }
         } }
-        SheetWhile(finds) { FindSheet(::go, onClose = { finds = false }) }
     }
 }
 

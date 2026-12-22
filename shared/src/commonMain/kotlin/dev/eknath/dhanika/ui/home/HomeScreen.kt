@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import dev.eknath.dhanika.ui.ConfirmDialog
 import dev.eknath.components.SheetWhile
 import dev.eknath.components.PressButton
+import dev.eknath.components.PressLook
 import dev.eknath.state.ContentState
 import dev.eknath.components.Scene
 import dev.eknath.dhanika.designsystem.bottomRoom
@@ -94,14 +95,13 @@ class HomeViewModel(private val ledger: Ledger, accounts: AccountFilter) : ViewM
 }
 
 @Composable
-fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: (() -> Unit)?, onSheet: () -> Unit, onEndDemo: (() -> Unit)? = null, onSearch: (() -> Unit)? = null) {
+fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: (() -> Unit)?, onSheet: () -> Unit, onEndDemo: (() -> Unit)? = null) {
     val model = koinViewModel<HomeViewModel>()
     val fail = rememberFail()
     val state by model.state.collectAsStateWithLifecycle()
     val wide = LocalWindowWidth.current == WindowWidth.Expanded
     Page(maxWidth = if (wide) 1080 else 640) {
         ScreenTitle(stringResource(Res.string.home), actions = {
-            if (onSearch != null) IconButton(onSearch) { Icon(AppIcons.Search, stringResource(Res.string.search)) }
             SyncButton(onSheet)
             if (onSettings != null) IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
         })
@@ -133,7 +133,7 @@ private fun DemoCard(onEnd: () -> Unit) {
     Panel {
         SectionTitle(stringResource(Res.string.demo))
         Text(stringResource(Res.string.demo_text), style = MaterialTheme.typography.bodyMedium)
-        PressButton(stringResource(Res.string.demo_end), { asks = true })
+        PressButton(stringResource(Res.string.demo_end), { asks = true }, look = PressLook.Soft)
     }
     SheetWhile(asks) {
         ConfirmDialog(

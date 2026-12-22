@@ -544,6 +544,8 @@
     <string name="num_billions">Billions</string>
     <string name="num_trillion">Trillion</string>
     <string name="num_trillions">Trillions</string>
+    <string name="menu">Menu</string>
+    <string name="new_item">New</string>
     <string name="find_nothing">Nothing found. Try another word.</string>
     <!-- Other words people type to find each place, separated by commas. -->
     <string name="find_home">dashboard,left to spend,overview</string>
