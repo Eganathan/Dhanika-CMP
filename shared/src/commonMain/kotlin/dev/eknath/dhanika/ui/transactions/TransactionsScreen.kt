@@ -1,6 +1,8 @@
 package dev.eknath.dhanika.ui.transactions
 
-import dev.eknath.dhanika.designsystem.Beside
+import dev.eknath.dhanika.designsystem.LocalCrumbs
+import dev.eknath.components.PaneLayout
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.eknath.dhanika.ui.entry.EntryDetail
 import dev.eknath.dhanika.ui.LocalLeaving
 import org.koin.compose.koinInject
@@ -13,12 +15,9 @@ import dev.eknath.components.Sheet
 import androidx.compose.material3.LocalContentColor
 import dev.eknath.state.ContentState
 import dev.eknath.components.Scene
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,7 +51,7 @@ class TransactionsActions(val onAdd: () -> Unit, val onCopy: (id: Long) -> Unit,
 /** A list. On a wide window the details open beside it, and the form in their place. Otherwise [onOpen] shows it as its own screen. */
 @Composable
 fun TransactionsScreen(to: TransactionsActions, onOpen: (Long) -> Unit) {
-    if (LocalWindowWidth.current != WindowWidth.Expanded) {
+    if (LocalWindowWidth.current == WindowWidth.Compact) {
         PeriodPane(selected = 0, to, onOpen)
         return
     }
@@ -60,19 +59,27 @@ fun TransactionsScreen(to: TransactionsActions, onOpen: (Long) -> Unit) {
     var edits by rememberSaveable { mutableStateOf(false) }
     var opened by rememberSaveable { mutableIntStateOf(0) } // a new form each time, also for the same transaction
     val leaving = LocalLeaving.current
-    Row {
-        Box(Modifier.weight(1f)) { PeriodPane(selected, to) { leaving.leave { selected = it; edits = false } } }
-        VerticalDivider()
-        Beside {
-            if (selected == 0L) {
-                EmptyMessage(stringResource(Res.string.pick_one), stringResource(Res.string.pick_one_text), scene = Scene.Press)
-            } else if (edits) {
-                key(opened) { EntryScreen(EntryRoute(selected), onClose = { edits = false }, modelKey = "pane-$opened", beside = true) }
-            } else {
-                key(selected) { EntryDetail(selected, onEdit = { opened++; edits = true }, onCopy = { to.onCopy(selected) }, onOpen = { selected = it }, onClose = { selected = 0 }, beside = true) }
+    // Held as values, so a pane that is sliding away still shows what it did.
+    val id = selected
+    val form = opened
+    PaneLayout(
+        list = { PeriodPane(selected, to) { leaving.leave { selected = it; edits = false } } },
+        detail = if (id == 0L) null else {
+            {
+                CompositionLocalProvider(LocalCrumbs provides null) {
+                    key(id) { EntryDetail(id, onEdit = { opened++; edits = true }, onCopy = { to.onCopy(id) }, onOpen = { selected = it; edits = false }, onClose = { selected = 0; edits = false }, beside = true) }
+                }
             }
-        }
-    }
+        },
+        extra = if (id == 0L || !edits) null else {
+            {
+                CompositionLocalProvider(LocalCrumbs provides null) {
+                    key(form) { EntryScreen(EntryRoute(id), onClose = { edits = false }, modelKey = "pane-$form", beside = true) }
+                }
+            }
+        },
+        placeholder = { EmptyMessage(stringResource(Res.string.pick_one), stringResource(Res.string.pick_one_text), scene = Scene.Press) },
+    )
 }
 
 @Composable

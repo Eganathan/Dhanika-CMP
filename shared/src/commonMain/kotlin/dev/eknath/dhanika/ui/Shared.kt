@@ -71,7 +71,7 @@ import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.data.EntryRow
 import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.ListRow
-import dev.eknath.dhanika.designsystem.Meter
+import dev.eknath.components.Meter
 import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.components.PickField
 import dev.eknath.dhanika.designsystem.Space

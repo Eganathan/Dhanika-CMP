@@ -53,7 +53,7 @@ import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.Panel
 import dev.eknath.dhanika.designsystem.ScreenTitle
-import dev.eknath.dhanika.designsystem.SectionTitle
+import dev.eknath.components.SectionTitle
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.state.asContent
 import dev.eknath.state.stateFor

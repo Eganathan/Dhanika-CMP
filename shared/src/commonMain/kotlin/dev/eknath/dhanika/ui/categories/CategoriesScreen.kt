@@ -31,7 +31,7 @@ import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.ListRow
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.ScreenTitle
-import dev.eknath.dhanika.designsystem.SectionTitle
+import dev.eknath.components.SectionTitle
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.state.asContent
 import dev.eknath.state.stateFor

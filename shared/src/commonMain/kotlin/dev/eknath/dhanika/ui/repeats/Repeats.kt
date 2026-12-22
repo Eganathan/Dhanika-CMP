@@ -44,7 +44,7 @@ import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.Panel
 import dev.eknath.components.PickField
 import dev.eknath.dhanika.designsystem.ScreenTitle
-import dev.eknath.dhanika.designsystem.SectionTitle
+import dev.eknath.components.SectionTitle
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.ui.Choices
 import dev.eknath.dhanika.ui.ContentHost

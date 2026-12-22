@@ -70,7 +70,7 @@ import dev.eknath.dhanika.designsystem.LocalWindowWidth
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.components.Ring
 import dev.eknath.dhanika.designsystem.ScreenTitle
-import dev.eknath.dhanika.designsystem.SectionTitle
+import dev.eknath.components.SectionTitle
 import dev.eknath.components.Slice
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.designsystem.WindowWidth

@@ -2,8 +2,6 @@ package dev.eknath.dhanika.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -12,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import dev.eknath.components.Sheet
 import dev.eknath.components.SheetWhile
@@ -48,7 +45,7 @@ internal fun DevicesRow() {
 }
 
 @Composable
-private fun Devices() = Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+private fun Devices() = Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
     val links = LocalUriHandler.current
     val (system, installed) = browserOn ?: (null to false)
     SheetTitle(stringResource(Res.string.devices))

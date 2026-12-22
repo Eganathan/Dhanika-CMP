@@ -26,7 +26,7 @@ import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.Panel
 import dev.eknath.dhanika.designsystem.ScreenTitle
-import dev.eknath.dhanika.designsystem.SectionTitle
+import dev.eknath.components.SectionTitle
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.ui.ConfirmDialog
 import dev.eknath.dhanika.ui.LocalMessages

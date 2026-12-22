@@ -47,12 +47,12 @@ import dev.eknath.dhanika.data.RepeatRow
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.LocalWindowWidth
-import dev.eknath.dhanika.designsystem.Meter
+import dev.eknath.components.Meter
 import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.Panel
 import dev.eknath.dhanika.designsystem.ScreenTitle
-import dev.eknath.dhanika.designsystem.SectionTitle
+import dev.eknath.components.SectionTitle
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.designsystem.WindowWidth
 import dev.eknath.dhanika.designsystem.forMoney

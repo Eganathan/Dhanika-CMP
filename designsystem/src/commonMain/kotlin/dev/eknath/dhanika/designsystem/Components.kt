@@ -5,19 +5,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import dev.eknath.components.InkScene
 import dev.eknath.components.Scene
 import dev.eknath.components.InkField
 import androidx.compose.runtime.CompositionLocalProvider
-import dev.eknath.components.LocalKit
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.draw.drawBehind
-import dev.eknath.components.growing
 import dev.eknath.components.PressButton
+import dev.eknath.components.Card
+import dev.eknath.components.Meter
+import dev.eknath.components.SectionTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,8 +33,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,7 +49,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -66,13 +60,9 @@ import androidx.compose.ui.unit.offset
 
 /** A quiet area that groups related things. */
 @Composable
-fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
-        val kit = LocalKit.current
-        CompositionLocalProvider(LocalKit provides remember(kit) { kit.onSurface() }) {
-            Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s), content = content)
-        }
-    }
+fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Card(modifier, MaterialTheme.shapes.large) {
+    val own = this
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { own.content() }
 }
 
 /** A screen below this one, to go back to in one step. */
@@ -123,49 +113,9 @@ fun ScreenTitle(
 }
 
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
-    Row(modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
-        trailing()
-    }
-}
-
-@Composable
 fun MoneyText(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.titleMedium, color: Color = Color.Unspecified) {
     Text(text, modifier, style = style.forMoney(), color = color, maxLines = 1, softWrap = false)
 }
-
-/** How much of a limit is used, with a [mark] such as how much of the month is over, named by [markLabel]. Turns to the error colour past the limit; the text beside it says so in words. */
-@Composable
-fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary, mark: Float? = null, markLabel: String = "") {
-    val over = fraction > 1f
-    val grown by growing(fraction.coerceIn(0f, 1f))
-    val fill = if (over) MaterialTheme.colorScheme.error else color
-    val ink = MaterialTheme.colorScheme.onSurface
-    val paper = MaterialTheme.colorScheme.background
-    if (mark == null) return Bar(modifier) { used(grown, fill) }
-    Column(modifier.fillMaxWidth().clearAndSetSemantics {}) {
-        Bar(Modifier) {
-            used(grown, fill)
-            val x = size.width * if (layoutDirection == LayoutDirection.Rtl) 1 - mark else mark
-            drawRect(paper, Offset(x - 3.dp.toPx(), 0f), Size(6.dp.toPx(), size.height))
-            drawRect(ink, Offset(x - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height))
-        }
-        Text(markLabel, Modifier.padding(top = 2.dp).layout { measurable, constraints ->
-            val label = measurable.measure(constraints.copy(minWidth = 0))
-            layout(constraints.maxWidth, label.height) { label.placeRelative((constraints.maxWidth * mark - label.width / 2f).toInt().coerceIn(0, constraints.maxWidth - label.width), 0) }
-        }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-private fun DrawScope.used(part: Float, color: Color) {
-    val length = size.width * part.coerceIn(0f, 1f)
-    drawRoundRect(color, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - length else 0f, 0f), Size(length, size.height), CornerRadius(size.height / 2))
-}
-
-@Composable
-private fun Bar(modifier: Modifier, draw: DrawScope.() -> Unit) =
-    Box(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant).drawBehind(draw).clearAndSetSemantics {})
 
 /**
  * For something that can be pressed: its highlight reaches past the column by [by] on both sides,
@@ -189,26 +139,14 @@ fun ListRow(
     onClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
-    Row(
-        modifier.highlightPast().fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .then(if (selected) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .heightIn(min = if (subtitle.isNullOrEmpty()) 56.dp else 72.dp) // the Material heights for one and two lines
-            .padding(horizontal = Space.s, vertical = Space.s),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.m),
-    ) {
-        if (dot != null && icon != null) IconDisc(icon, dot)
-        else if (dot != null) Box(Modifier.size(12.dp).clip(CircleShape).background(dot))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!subtitle.isNullOrEmpty()) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        trailing()
+    val leading: (@Composable () -> Unit)? = if (dot == null) null else {
+        { if (icon != null) IconDisc(icon, dot) else Box(Modifier.size(12.dp).clip(CircleShape).background(dot)) }
     }
+    dev.eknath.components.ListRow(
+        title, modifier.highlightPast(), subtitle, selected, onClick, MaterialTheme.shapes.medium,
+        leading = leading,
+        trailing = trailing,
+    )
 }
 
 /** Says that nothing is here, and what to do about it. */

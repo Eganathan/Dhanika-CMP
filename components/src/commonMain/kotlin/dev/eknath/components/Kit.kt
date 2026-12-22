@@ -39,9 +39,13 @@ public class KitStyle(
     public val body: TextStyle,
     public val corner: Dp = 18.dp,
     public val edge: Dp = 4.dp,
+    /** The text of section titles, of second lines and of small captions. */
+    public val title: TextStyle = label,
+    public val note: TextStyle = body,
+    public val caption: TextStyle = label,
 ) {
     /** For parts that lie on something with the colour of [surface], such as chips on a panel. They would be invisible there. */
-    public fun onSurface(): KitStyle = KitStyle(page, raised, raised, ink, quietInk, line, accent, onAccent, soft, onSoft, bad, label, body, corner, edge)
+    public fun onSurface(): KitStyle = KitStyle(page, raised, raised, ink, quietInk, line, accent, onAccent, soft, onSoft, bad, label, body, corner, edge, title, note, caption)
 }
 
 public val LocalKit: ProvidableCompositionLocal<KitStyle> = staticCompositionLocalOf { error("Wrap the app in KitTheme") }
