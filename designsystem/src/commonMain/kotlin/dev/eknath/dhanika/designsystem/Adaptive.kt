@@ -23,6 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import dev.eknath.components.SideDock
 import dev.eknath.components.PressButton
+import dev.eknath.components.PressLook
+import dev.eknath.components.PaneFrame
 import dev.eknath.components.DockItem
 import dev.eknath.components.Dock
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +85,8 @@ fun AppFrame(
     addIcon: ImageVector,
     onAdd: () -> Unit,
     messages: SnackbarHostState,
+    searchLabel: String,
+    onSearch: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val width = LocalWindowWidth.current
@@ -105,23 +109,26 @@ fun AppFrame(
             }
         },
     ) { insets ->
-        Row(Modifier.fillMaxSize().padding(insets)) {
-            if (showPlaces && width == WindowWidth.Medium) {
-                Column(Modifier.width(104.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(Space.s), Arrangement.spacedBy(Space.l), Alignment.CenterHorizontally) {
+        val rail = showPlaces && width == WindowWidth.Medium
+        val side = showPlaces && width == WindowWidth.Expanded
+        val navigation: @Composable () -> Unit = {
+            Row(Modifier.fillMaxHeight()) {
+                if (rail) Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(Space.s), Arrangement.spacedBy(Space.l), Alignment.CenterHorizontally) {
+                    PressButton(onSearch, look = PressLook.Soft) { color -> Icon(AppIcons.Search, searchLabel, tint = color) }
                     PressButton(onAdd) { color -> Icon(addIcon, addLabel, tint = color) }
                     SideDock(docked)
                 }
-                VerticalDivider()
-            }
-            if (showPlaces && width == WindowWidth.Expanded) {
-                Column(Modifier.width(232.dp).fillMaxHeight().padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                if (side) Column(Modifier.weight(1f).fillMaxHeight().padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text(appName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(Space.m))
+                    PressButton(searchLabel, onSearch, Modifier.fillMaxWidth(), look = PressLook.Soft, icon = AppIcons.Search)
                     PressButton(addLabel, onAdd, Modifier.fillMaxWidth().padding(vertical = Space.m), icon = addIcon)
                     SideDock(docked, beside = true)
                 }
                 VerticalDivider()
             }
-            Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+        }
+        Box(Modifier.fillMaxSize().padding(insets)) {
+            PaneFrame(navigation.takeIf { rail || side }, if (side) 232.dp else 104.dp, content = content)
         }
     }
 }

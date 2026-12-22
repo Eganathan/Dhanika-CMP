@@ -1,5 +1,9 @@
 package dev.eknath.dhanika.ui
 
+import dhanika.shared.generated.resources.search
+import dev.eknath.components.SheetWhile
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import dev.eknath.dhanika.ui.settings.HelpScreen
 import dev.eknath.dhanika.ui.sheet.SheetScreen
 import dev.eknath.dhanika.ui.budget.BudgetsScreen
@@ -179,6 +183,12 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
         if (wide) place(stringResource(Res.string.settings), AppIcons.Settings, SettingsRoute) else null, // on a phone it is on Home
     )
     val addsAccount = destination?.hasRoute<AccountsRoute>() == true // the add button adds what the screen lists
+    var finds by rememberSaveable { mutableStateOf(false) }
+    fun go(to: Any) = when (to) {
+        HomeRoute, TransactionsRoute, BudgetRoute, AccountsRoute, SettingsRoute -> goTo(to)
+        is EntryRoute -> openNew(to)
+        else -> { nav.navigate(to) { launchSingleTop = true } }
+    }
     CompositionLocalProvider(
         LocalCurrency provides preferences.currency,
         LocalHours24 provides preferences.hours24,
@@ -194,6 +204,8 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
             addIcon = AppIcons.Add,
             onAdd = { if (addsAccount) nav.navigate(AccountFormRoute()) else openNew(EntryRoute()) },
             messages = host,
+            searchLabel = stringResource(Res.string.search),
+            onSearch = { finds = true },
         ) {
             NavHost(
                 nav, startDestination = HomeRoute,
@@ -211,6 +223,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                         onBudget = { nav.openPlace(BudgetRoute) },
                         onSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }.takeIf { !wide },
                         onSheet = { nav.navigate(SheetRoute) },
+                        onSearch = { finds = true }.takeIf { !wide },
                     )
                 }
                 page<TransactionsRoute> { TransactionsScreen(list, onOpen = { nav.navigate(EntryDetailRoute(it)) }) }
@@ -243,6 +256,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                 }
             }
         } }
+        SheetWhile(finds) { FindSheet(::go, onClose = { finds = false }) }
     }
 }
 

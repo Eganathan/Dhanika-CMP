@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -67,8 +68,15 @@ public fun PaneLayout(
     val lastExtra = remember { Kept() }
     if (detail != null) lastDetail.content = detail
     if (extra != null) lastExtra.content = extra
+    // Tell the frame, which may make room by moving its navigation away.
+    val frame = LocalFrameDemand.current
+    val deep = extra != null
+    DisposableEffect(frame, deep) {
+        if (deep) frame?.let { it.deep++ }
+        onDispose { if (deep) frame?.let { it.deep-- } }
+    }
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
-        val fits = panesFor(maxWidth)
+        val fits = LocalPaneRoom.current ?: panesFor(maxWidth)
         val places = placePanes(fits, if (extra != null) 2 else if (detail != null) 1 else 0)
         val second = detail ?: if (fits == 1) lastDetail.content else placeholder
         listOf(list, second, extra ?: lastExtra.content).forEachIndexed { index, content ->

@@ -544,4 +544,19 @@
     <string name="num_billions">Billions</string>
     <string name="num_trillion">Trillion</string>
     <string name="num_trillions">Trillions</string>
+    <string name="find_nothing">Nothing found. Try another word.</string>
+    <!-- Other words people type to find each place, separated by commas. -->
+    <string name="find_home">dashboard,left to spend,overview</string>
+    <string name="find_transactions">history,expenses,spending,list,income</string>
+    <string name="find_budget">limit,monthly limit,spend</string>
+    <string name="find_accounts">cash,card,bank,savings,loan,net worth</string>
+    <string name="find_settings">preferences,theme,dark mode,currency,clock,lock</string>
+    <string name="find_categories">groups,icons,colours</string>
+    <string name="find_tags">labels</string>
+    <string name="find_budgets">limits,category limit</string>
+    <string name="find_repeats">recurring,subscription,automatic,every month</string>
+    <string name="find_data">backup,export,import,restore,csv,save,copy,move</string>
+    <string name="find_sheet">google,sync,spreadsheet,cloud</string>
+    <string name="find_help">support,how to,faq,problem</string>
+    <string name="find_add">new,record,spent,received</string>
 </resources>

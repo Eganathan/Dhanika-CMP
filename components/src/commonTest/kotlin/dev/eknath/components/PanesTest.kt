@@ -6,6 +6,14 @@ import kotlin.test.assertEquals
 
 class PanesTest {
     @Test
+    fun navigationLeavesOnlyWhenThatMakesRoomForThreePanes() {
+        assertEquals(false, navigationFits(1080.dp, 232.dp, deep = true)) // a tri-fold
+        assertEquals(true, navigationFits(1080.dp, 232.dp, deep = false))
+        assertEquals(true, navigationFits(1280.dp, 232.dp, deep = true)) // room for both
+        assertEquals(true, navigationFits(800.dp, 104.dp, deep = true)) // no room for three either way
+    }
+
+    @Test
     fun roomDecidesHowManyPanes() {
         assertEquals(listOf(1, 2, 2, 3), listOf(599, 600, 899, 900).map { panesFor(it.dp) })
     }

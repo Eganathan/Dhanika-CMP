@@ -94,13 +94,14 @@ class HomeViewModel(private val ledger: Ledger, accounts: AccountFilter) : ViewM
 }
 
 @Composable
-fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: (() -> Unit)?, onSheet: () -> Unit, onEndDemo: (() -> Unit)? = null) {
+fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, onBudget: () -> Unit, onSettings: (() -> Unit)?, onSheet: () -> Unit, onEndDemo: (() -> Unit)? = null, onSearch: (() -> Unit)? = null) {
     val model = koinViewModel<HomeViewModel>()
     val fail = rememberFail()
     val state by model.state.collectAsStateWithLifecycle()
     val wide = LocalWindowWidth.current == WindowWidth.Expanded
     Page(maxWidth = if (wide) 1080 else 640) {
         ScreenTitle(stringResource(Res.string.home), actions = {
+            if (onSearch != null) IconButton(onSearch) { Icon(AppIcons.Search, stringResource(Res.string.search)) }
             SyncButton(onSheet)
             if (onSettings != null) IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
         })
