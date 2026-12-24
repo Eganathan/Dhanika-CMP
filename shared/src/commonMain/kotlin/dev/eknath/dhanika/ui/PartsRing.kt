@@ -59,7 +59,7 @@ fun PartsRing(parts: List<RingPart>, whole: Long, modifier: Modifier = Modifier,
             val part = index?.let(parts::getOrNull)
             if (part == null) idle()
             else Column(
-                Modifier.size(180.dp).clip(CircleShape).then(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = stringResource(Res.string.ring_open)) { onOpen(index) }).padding(Space.m),
+                Modifier.padding(26.dp).size(180.dp).clip(CircleShape) // inside the ring, smaller where the ring is.then(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = stringResource(Res.string.ring_open)) { onOpen(index) }).padding(Space.m),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 Icon(part.icon.vector, null, Modifier.size(24.dp), tint = dotColor(part.color))
