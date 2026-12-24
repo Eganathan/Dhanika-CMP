@@ -20,12 +20,15 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+import dev.eknath.components.ShellPlatform
+import dev.eknath.components.shellPlatform
 
 object AppIcons {
     val Home = Icons.Filled.Home
     val List = Icons.AutoMirrored.Filled.List
     val Add = Icons.Filled.Add
-    val Back = Icons.AutoMirrored.Filled.ArrowBack
+    /** Apple points back with a chevron, the others with an arrow. Both turn round in a right-to-left language. */
+    val Back = if (shellPlatform == ShellPlatform.Apple) Icons.AutoMirrored.Filled.KeyboardArrowLeft else Icons.AutoMirrored.Filled.ArrowBack
     val Previous = Icons.AutoMirrored.Filled.KeyboardArrowLeft
     val Next = Icons.AutoMirrored.Filled.KeyboardArrowRight
     val Down = Icons.Filled.KeyboardArrowDown
