@@ -80,6 +80,12 @@ import org.koin.compose.viewmodel.koinViewModel
 
 data class HomeData(val day: LocalDate, val month: MonthSummary, val spending: List<CategorySpend>, val recent: List<EntryRow>, val account: Long? = null, val due: List<RepeatRow> = emptyList(), val week: WeekSummary? = null) {
     val perDayMinor: Long? = month.perDayMinor(day)
+
+    /** Something was added, or one account is looked at. Before that there is nothing to filter and no amount worth showing. */
+    val started: Boolean = recent.isNotEmpty() || account != null
+
+    /** A limit covers all accounts, so one is only asked for when they are all shown. */
+    val asksForLimit: Boolean = month.limitMinor == null && account == null
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,7 +112,7 @@ fun HomeScreen(onAdd: () -> Unit, onOpen: (Long) -> Unit, onSeeAll: () -> Unit, 
             if (onSettings != null) IconButton(onSettings) { Icon(AppIcons.Settings, stringResource(Res.string.settings)) }
         })
         val shown = (state as? ContentState.Content<HomeData>)?.data
-        if (shown != null && (shown.recent.isNotEmpty() || shown.account != null)) AccountFilterChip(Modifier.padding(bottom = Space.m)) // nothing to filter before the first transaction
+        if (shown?.started == true) AccountFilterChip(Modifier.padding(bottom = Space.m))
         ContentHost(state) { data ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = bottomRoom), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
                 if (onEndDemo != null) DemoCard(onEndDemo)
@@ -151,19 +157,26 @@ private fun MonthFigure(data: HomeData, onBudget: () -> Unit) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         val over = left != null && left < 0
-        Text(
-            stringResource(if (left == null) Res.string.spent_in else if (over) Res.string.over_limit else Res.string.left_to_spend, name),
-            style = MaterialTheme.typography.bodyLarge, color = quiet,
-        )
-        RollingNumber(
-            money(if (left == null) month.spentMinor else if (over) -left else left),
-            style = MaterialTheme.typography.displayLarge.forMoney()
-                .copy(color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground),
-        )
         val limit = month.limitMinor
-        if (limit == null) {
-            if (data.account == null) TextButton(onBudget) { Text(stringResource(Res.string.set_limit)) }
-        } else {
+        if (data.started || limit != null) { // a large zero says nothing to someone who has not begun
+            Text(
+                stringResource(if (left == null) Res.string.spent_in else if (over) Res.string.over_limit else Res.string.left_to_spend, name),
+                style = MaterialTheme.typography.bodyLarge, color = quiet,
+            )
+            RollingNumber(
+                money(if (left == null) month.spentMinor else if (over) -left else left),
+                style = MaterialTheme.typography.displayLarge.forMoney()
+                    .copy(color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground),
+            )
+        }
+        if (data.asksForLimit) {
+            Panel {
+                SectionTitle(stringResource(Res.string.welcome_limit))
+                Text(stringResource(Res.string.welcome_limit_text), style = MaterialTheme.typography.bodyMedium)
+                PressButton(stringResource(Res.string.set_limit), onBudget, look = PressLook.Soft) // adding stays the main action
+            }
+        }
+        if (limit != null) {
             Column(
                 Modifier.highlightPast().clip(MaterialTheme.shapes.small).clickable(onClickLabel = stringResource(Res.string.open_budget), role = Role.Button, onClick = onBudget).padding(horizontal = Space.s, vertical = Space.xs),
                 verticalArrangement = Arrangement.spacedBy(Space.s),

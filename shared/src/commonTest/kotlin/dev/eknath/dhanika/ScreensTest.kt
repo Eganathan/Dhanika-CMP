@@ -129,6 +129,16 @@ class ScreensTest {
         assertNull(home(limit = null, spent = 1200, day = 5).perDayMinor)
     }
 
+    @Test fun withoutALimitHomeAsksForOneAndShowsNoAmountBeforeAnythingIsAdded() {
+        val new = home(limit = null, spent = 0, day = 5)
+        assertEquals(false to true, new.started to new.asksForLimit)
+        val used = new.copy(recent = listOf(row(1, 1, "Tea")))
+        assertEquals(true to true, used.started to used.asksForLimit)
+        val oneAccount = new.copy(account = 1) // a limit covers all accounts
+        assertEquals(true to false, oneAccount.started to oneAccount.asksForLimit)
+        assertEquals(false, home(limit = 1000, spent = 0, day = 5).asksForLimit)
+    }
+
     @Test fun aMonthIsComparedWithTheSameDaysBefore() {
         fun on(month: Int, day: Int, amount: Long, note: String = "") = row(0, 1, note, amount = amount).let { it.copy(entry = it.entry.copy(day = LocalDate(2026, month, day))) }
         val december = Period(2026, 12)
