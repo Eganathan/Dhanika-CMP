@@ -163,6 +163,14 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
         }
     }
 
+    val asksSettings by SettingsRequest.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(asksSettings, destination != null) {
+        if (asksSettings && destination != null) {
+            SettingsRequest.done()
+            goTo(SettingsRoute)
+        }
+    }
+
     val actions = remember(nav) {
         AccountActions(
             onForm = { nav.navigate(AccountFormRoute(it)) },

@@ -35,6 +35,7 @@ fun main() {
             },
         ) {
             window.minimumSize = Dimension(360, 480)
+            AppMenu()
             App()
         }
     }

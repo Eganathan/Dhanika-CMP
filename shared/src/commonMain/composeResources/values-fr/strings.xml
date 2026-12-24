@@ -9,6 +9,7 @@
     <string name="chosen">Choisi</string>
     <string name="categories">Catégories</string>
     <string name="settings">Paramètres</string>
+    <string name="menu_file">Fichier</string>
 
     <string name="save">Enregistrer</string>
     <string name="cancel">Annuler</string>

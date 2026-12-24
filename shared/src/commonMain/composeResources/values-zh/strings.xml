@@ -9,6 +9,7 @@
     <string name="chosen">已选</string>
     <string name="categories">分类</string>
     <string name="settings">设置</string>
+    <string name="menu_file">文件</string>
 
     <string name="save">保存</string>
     <string name="cancel">取消</string>

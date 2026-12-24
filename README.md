@@ -30,6 +30,8 @@ It runs on Android, iOS, desktop and the web from one Kotlin Multiplatform codeb
 
 Every component can be seen and tried at [dhanika.eknath.dev/#components](https://dhanika.eknath.dev/#components).
 
+What someone sees first is in `shared/.../ui/welcome`: the landing screen (`Landing.kt`), then two steps of setting up. The landing screen never scrolls, so a new line on it needs its height counted in `landingParts`.
+
 ## Your data
 
 Settings can save everything as one backup file and bring it back, or export and import transactions as a CSV table. A new version of the app upgrades the data it finds. If it ever can't, it says so and deletes nothing.

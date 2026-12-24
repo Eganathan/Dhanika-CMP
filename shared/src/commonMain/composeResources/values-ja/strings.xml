@@ -9,6 +9,7 @@
     <string name="chosen">選択済み</string>
     <string name="categories">カテゴリ</string>
     <string name="settings">設定</string>
+    <string name="menu_file">ファイル</string>
 
     <string name="save">保存</string>
     <string name="cancel">キャンセル</string>
