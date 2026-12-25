@@ -62,20 +62,28 @@ public fun InkField(
 ) {
     val kit = LocalKit.current
     val presses = remember { MutableInteractionSource() }
-    val focused by presses.collectIsFocusedAsState()
-    val style = kit.body.copy(color = kit.ink)
     BasicTextField(
-        value, onChange, modifier.fillMaxWidth().says(message), textStyle = style, keyboardOptions = keyboard, singleLine = true,
-        interactionSource = presses, cursorBrush = SolidColor(kit.accent),
-        decorationBox = { typed ->
-            Lines(label, focused || value.isNotEmpty(), focused, presses, message, leading, trailing) {
-                Row {
-                    if (prefix != null && (focused || value.isNotEmpty())) BasicText(prefix, style = style)
-                    Box(Modifier.weight(1f)) { typed() }
-                }
-            }
-        },
+        value, onChange, modifier.fillMaxWidth().says(message), textStyle = kit.body.copy(color = kit.ink), keyboardOptions = keyboard,
+        singleLine = true, interactionSource = presses, cursorBrush = SolidColor(kit.accent),
+        decorationBox = { typed -> Written(label, value.isEmpty(), presses, message, prefix, leading, trailing, typed) },
     )
+}
+
+/** What is around the text of a field that is typed into: its label, line, [prefix] and message. */
+@Composable
+internal fun Written(
+    label: String, empty: Boolean, presses: InteractionSource, message: String?, prefix: String?,
+    leading: ImageVector?, trailing: (@Composable () -> Unit)?, typed: @Composable () -> Unit,
+) {
+    val kit = LocalKit.current
+    val focused by presses.collectIsFocusedAsState()
+    val up = focused || !empty
+    Lines(label, up, focused, presses, message, leading, trailing) {
+        Row {
+            if (prefix != null && up) BasicText(prefix, style = kit.body.copy(color = kit.ink))
+            Box(Modifier.weight(1f)) { typed() }
+        }
+    }
 }
 
 /** Looks like an [InkField], but is filled by choosing: pressing it does [onOpen]. A screen reader says [openLabel] for that. */
@@ -95,7 +103,7 @@ public fun PickField(
     }
 }
 
-private fun Modifier.says(message: String?): Modifier = if (message == null) this else semantics { error(message) }
+internal fun Modifier.says(message: String?): Modifier = if (message == null) this else semantics { error(message) }
 
 @Composable
 private fun Lines(

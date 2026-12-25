@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.eknath.components.AmountField
 import dev.eknath.components.AmountPad
 import dev.eknath.components.Dock
 import dev.eknath.components.DockItem
@@ -117,10 +118,14 @@ private fun Choosing() = Part("InkChip and Dock") {
 }
 
 @Composable
-private fun Amounts() = Part("RollingNumber and AmountPad") {
+private fun Amounts() = Part("RollingNumber, AmountPad and AmountField") {
     var amount by remember { mutableStateOf("250") }
     RollingNumber(amount.ifEmpty { "0" }, MaterialTheme.typography.displayLarge.forMoney().copy(color = MaterialTheme.colorScheme.onBackground))
     AmountPad(amount, { amount = it }, AppIcons.Backspace, "Delete", Modifier.widthIn(max = 400.dp))
+    var limit by remember { mutableStateOf("") }
+    AmountField("Amount", limit, { limit = it }, "Done", prefix = "₹", lakhs = true)
+    var balance by remember { mutableStateOf("-1250.50") }
+    AmountField("Balance, can be below zero", balance, { balance = it }, "Done", prefix = "$", minusLabel = "Below zero")
 }
 
 @Composable

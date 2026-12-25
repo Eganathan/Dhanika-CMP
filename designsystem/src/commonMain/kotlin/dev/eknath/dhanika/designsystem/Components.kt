@@ -179,13 +179,16 @@ fun FormField(
     prefix: String? = null,
     keyboard: KeyboardOptions = KeyboardOptions.Default,
 ) {
+    InkField(label, value, onChange, modifier.onLeave(onLeave), message, prefix, keyboard = keyboard)
+}
+
+/** For a field: tells when the person leaves it, so errors don't appear while they are still typing. */
+@Composable
+fun Modifier.onLeave(onLeave: () -> Unit): Modifier {
     var hadFocus by remember { mutableStateOf(false) }
-    InkField(
-        label, value, onChange, modifier.onFocusChanged {
-            if (it.isFocused) hadFocus = true else if (hadFocus) { hadFocus = false; onLeave() }
-        },
-        message, prefix, keyboard = keyboard,
-    )
+    return onFocusChanged {
+        if (it.isFocused) hadFocus = true else if (hadFocus) { hadFocus = false; onLeave() }
+    }
 }
 
 /** Centres a screen and keeps its lines readable on wide windows. */
