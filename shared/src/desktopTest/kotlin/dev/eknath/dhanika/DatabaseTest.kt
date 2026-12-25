@@ -14,6 +14,16 @@ import dev.eknath.dhanika.data.demo
 import dev.eknath.dhanika.util.regionMarks
 import dev.eknath.components.NumberMarks
 import java.util.Locale
+import dev.eknath.dhanika.data.AccountBalance
+import dev.eknath.dhanika.ui.BalanceField
+import dev.eknath.dhanika.ui.BalanceForm
+import dev.eknath.dhanika.ui.LimitField
+import dev.eknath.dhanika.ui.LimitForm
+import dev.eknath.dhanika.ui.budget.BudgetField
+import dev.eknath.dhanika.ui.budget.BudgetForm
+import dev.eknath.dhanika.ui.repeats.RepeatField
+import dev.eknath.dhanika.ui.repeats.RepeatForm
+import dev.eknath.dhanika.util.parseMoney
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonArray
@@ -357,6 +367,21 @@ class DatabaseTest {
                 assertEquals(mapOf("a" to 12_50L, "b" to 1_250_50L, "c" to 1_250_00L), added)
             }
         }
+    }
+
+    @Test fun aFieldIsFilledWithTheRegionsDecimalMark() = inRegion("de-DE") {
+        val filled = listOf(
+            LimitForm(250_50).state.value[LimitField.Amount],
+            CategoryForm(Category(name = "Food", kind = EntryKind.Expense, color = 0, limitMinor = 250_50)).state.value[CategoryField.Limit],
+            BudgetForm(Budget(name = "Trip", limitMinor = 250_50), "Trip", emptyList()).state.value[BudgetField.Limit],
+            RepeatForm(Repeat(expense(250_50, day = 1), Every.Month, addsItself = true)).state.value[RepeatField.Amount],
+            BalanceForm(AccountBalance(Account(name = "Bank", adjustMinor = 250_50), paidInMinor = 0)).state.value[BalanceField.Amount],
+            AccountForm(Account(name = "Bank", openingMinor = 250_50)).state.value[AccountField.Amount],
+            AccountForm(Account(name = "Rd", type = AccountType.RecurringDeposit, monthlyMinor = 250_50)).state.value[AccountField.Monthly],
+            AccountForm(Account(name = "Loan", type = AccountType.Loan, rateBasis = 250_50)).state.value[AccountField.Rate],
+        )
+        assertEquals(List(8) { "250,50" }, filled)
+        assertEquals(null, parseMoney(filled.first() + "0")) // with "." there, one more digit would read as 250,500
     }
 
     private fun <T> inRegion(tag: String, run: () -> T): T {

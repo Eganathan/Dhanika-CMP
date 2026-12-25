@@ -21,9 +21,9 @@ import dev.eknath.state.FormHandler
 import dev.eknath.state.FormState
 import dev.eknath.state.compose.rememberForm
 import dev.eknath.dhanika.util.Currency
-import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.parseBalance
 import dev.eknath.dhanika.util.parseMoney
+import dev.eknath.dhanika.util.shownNumber
 import dhanika.shared.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -38,7 +38,7 @@ internal fun limitOf(text: String) = parseMoney(text)?.takeIf { it > 0 }
 enum class LimitField { Amount }
 
 class LimitForm(current: Long?) : FormState<LimitField, StringResource, Long?> by FormHandler(
-    initial = mapOf(LimitField.Amount to current?.let(::editableMoney).orEmpty()),
+    initial = mapOf(LimitField.Amount to current?.let(::shownNumber).orEmpty()),
     check = { if (isLimit(it.getValue(LimitField.Amount))) emptyMap() else mapOf(LimitField.Amount to Res.string.need_amount) },
     make = { limitOf(it.getValue(LimitField.Amount)) },
 )
@@ -126,7 +126,7 @@ private val AccountBalance.sign get() = if (account.type.group == AccountGroup.O
 
 /** For when the real number moved on its own: a fund grew, or a loan added interest. */
 class BalanceForm(balance: AccountBalance) : FormState<BalanceField, StringResource, Long> by FormHandler(
-    initial = mapOf(BalanceField.Amount to editableMoney(balance.balanceMinor * balance.sign)),
+    initial = mapOf(BalanceField.Amount to shownNumber(balance.balanceMinor * balance.sign)),
     check = { if (parseBalance(it.getValue(BalanceField.Amount)) != null) emptyMap() else mapOf(BalanceField.Amount to Res.string.need_amount) },
     make = { requireNotNull(parseBalance(it.getValue(BalanceField.Amount))) * balance.sign },
 )

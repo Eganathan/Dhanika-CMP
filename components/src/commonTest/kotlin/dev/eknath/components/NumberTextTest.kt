@@ -125,6 +125,12 @@ class NumberTextTest {
             .forEach { assertNull(read(it, marks), "$it $marks") }
     }
 
+    @Test fun aVeryLongTextBreaksNothing() {
+        assertNull(read("1" + ".00".repeat(100_000), Dot))
+        assertEquals("1" + "000".repeat(100_000), read("1" + ",000".repeat(100_000), Dot)) // whoever asks sets their own limit on digits
+        for (text in listOf("9".repeat(100_000), "1" + ",000".repeat(100_000), "x".repeat(100_000))) assertEquals("5|", edit("5|", "5$text|"))
+    }
+
     // One edit of a field. The cursor is written as "|", and a selection as "[" and "]".
 
     private fun edit(before: String, after: String, marks: NumberMarks = Dot, decimals: Int = 2, maxDigits: Int = 12, minus: Boolean = false): String {

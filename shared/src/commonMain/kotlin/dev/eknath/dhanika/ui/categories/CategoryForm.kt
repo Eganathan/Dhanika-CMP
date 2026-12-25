@@ -9,7 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import dev.eknath.dhanika.util.editableMoney
+import dev.eknath.dhanika.util.shownNumber
 import dev.eknath.dhanika.ui.moneyKeyboard
 import dev.eknath.dhanika.ui.limitOf
 import dev.eknath.dhanika.ui.isLimit
@@ -68,7 +68,7 @@ class CategoryForm(before: Category?, kind: EntryKind = EntryKind.Expense) : For
     initial = mapOf(
         CategoryField.Name to before?.name.orEmpty(),
         CategoryField.Kind to (before?.kind ?: kind).name,
-        CategoryField.Limit to before?.limitMinor?.let(::editableMoney).orEmpty(),
+        CategoryField.Limit to before?.limitMinor?.let(::shownNumber).orEmpty(),
         CategoryField.Color to (before?.color ?: swatches.first()).toString(),
         CategoryField.Icon to (before?.icon ?: CategoryIcon.Tag).name,
         CategoryField.Archived to (before?.archived ?: false).toString(),

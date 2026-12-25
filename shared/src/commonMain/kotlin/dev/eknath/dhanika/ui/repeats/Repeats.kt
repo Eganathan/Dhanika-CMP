@@ -62,8 +62,8 @@ import dev.eknath.dhanika.ui.money
 import dev.eknath.dhanika.ui.moneyKeyboard
 import dev.eknath.dhanika.ui.rememberFail
 import dev.eknath.dhanika.ui.write
-import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.parseMoney
+import dev.eknath.dhanika.util.shownNumber
 import dev.eknath.state.FormHandler
 import dev.eknath.state.FormState
 import dev.eknath.state.asContent
@@ -136,7 +136,7 @@ enum class RepeatField { Amount, Every, NextDay, AddsItself }
 /** Changes what comes next. What was recorded stays as it is. */
 class RepeatForm(before: Repeat) : FormState<RepeatField, StringResource, Repeat> by FormHandler(
     initial = mapOf(
-        RepeatField.Amount to editableMoney(before.amountMinor),
+        RepeatField.Amount to shownNumber(before.amountMinor),
         RepeatField.Every to before.every.name,
         RepeatField.NextDay to before.nextDay.toString(),
         RepeatField.AddsItself to before.addsItself.toString(),

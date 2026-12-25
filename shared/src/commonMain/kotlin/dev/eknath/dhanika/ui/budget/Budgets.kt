@@ -46,7 +46,7 @@ import dev.eknath.dhanika.ui.money
 import dev.eknath.dhanika.ui.moneyKeyboard
 import dev.eknath.dhanika.ui.rememberFail
 import dev.eknath.dhanika.ui.write
-import dev.eknath.dhanika.util.editableMoney
+import dev.eknath.dhanika.util.shownNumber
 import dev.eknath.state.FormHandler
 import dev.eknath.state.FormState
 import dev.eknath.state.asContent
@@ -62,7 +62,7 @@ enum class BudgetField { Name, Limit }
 
 /** Makes a budget, or edits the one from [before]. [names] are those of the others. */
 class BudgetForm(before: Budget?, name: String, names: List<String>) : FormState<BudgetField, StringResource, Budget> by FormHandler(
-    initial = mapOf(BudgetField.Name to name, BudgetField.Limit to before?.limitMinor?.let(::editableMoney).orEmpty()),
+    initial = mapOf(BudgetField.Name to name, BudgetField.Limit to before?.limitMinor?.let(::shownNumber).orEmpty()),
     check = { values ->
         val typed = values.getValue(BudgetField.Name).trim()
         buildMap {

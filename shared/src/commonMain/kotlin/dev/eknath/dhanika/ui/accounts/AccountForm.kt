@@ -7,9 +7,9 @@ import dev.eknath.dhanika.data.AccountType
 import dev.eknath.dhanika.data.Payout
 import dev.eknath.state.FormHandler
 import dev.eknath.state.FormState
-import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.parseBalance
 import dev.eknath.dhanika.util.parseMoney
+import dev.eknath.dhanika.util.shownNumber
 import dev.eknath.dhanika.util.today
 import dhanika.shared.generated.resources.*
 import kotlinx.datetime.LocalDate
@@ -57,12 +57,12 @@ private fun valuesOf(account: Account?, type: AccountType, name: String) = mapOf
     AccountField.Type to (account?.type ?: type).name,
     AccountField.Name to (account?.name ?: name),
     AccountField.Purpose to account?.purpose.orEmpty(),
-    AccountField.Amount to editableMoney((account?.openingMinor ?: 0) * if (account?.type?.group == AccountGroup.Owed) -1 else 1),
-    AccountField.Rate to account?.rateBasis?.let { editableMoney(it.toLong()) }.orEmpty(),
+    AccountField.Amount to shownNumber((account?.openingMinor ?: 0) * if (account?.type?.group == AccountGroup.Owed) -1 else 1),
+    AccountField.Rate to account?.rateBasis?.let { shownNumber(it.toLong()) }.orEmpty(),
     AccountField.Payout to (account?.payout ?: Payout.AtEnd).name,
     AccountField.Start to (account?.startDay ?: today()).toString(),
     AccountField.End to account?.endDay?.toString().orEmpty(),
-    AccountField.Monthly to account?.monthlyMinor?.let(::editableMoney).orEmpty(),
+    AccountField.Monthly to account?.monthlyMinor?.let(::shownNumber).orEmpty(),
     AccountField.SafetyNet to (account?.inSafetyNet ?: false).toString(),
     AccountField.NetWorth to (account?.inNetWorth ?: true).toString(),
     AccountField.Archived to (account?.archived ?: false).toString(),
