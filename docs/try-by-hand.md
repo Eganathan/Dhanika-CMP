@@ -66,6 +66,36 @@ In the iPhone simulator, show the on-screen keyboard first (**I/O → Keyboard �
 
 In Arabic, the minus stays to the left of the number, as in `-1,250`. With an Arabic, Hindi or Bengali number keyboard, digits typed in that script appear as `0` to `9`.
 
+## Leaving a short form
+
+The short forms are those that open in a sheet: a limit, a tag, a budget, a category, a repeating payment, **Correct balance**, the safety net, and an account added from the welcome steps or a transaction. Try **add a budget** (Budget → the budget's name → **New budget**) on a phone, and once in a wide window.
+
+| Do | Expect |
+|---|---|
+| Open the form and press outside it | It closes at once |
+| Type a name, then press outside | "Leave without saving?" with "What you typed will be lost." The form stays behind it |
+| Press **Keep editing** | The form is as it was, the name still there |
+| Type, then drag the sheet down by its handle | It springs back and asks |
+| Type, then use Back (Android) or press Escape (computer) | It asks. Back or Escape once more goes back to the form |
+| Press **Leave** | Both close, nothing is saved |
+| Type, then press **Cancel** | It closes at once |
+| Type a name and delete it again, then press outside | It closes at once, as nothing is lost |
+
+With the keyboard open on a phone, the first Back or drag may only close the keyboard. That loses nothing.
+
+## The browser keeping your data
+
+Web app only. Open **Settings → Backup and import**.
+
+| Where | Expect |
+|---|---|
+| A Chrome or Edge window where the site was never used much | Under **Backup**, in red: "This browser may clear what Dhanika keeps here…" |
+| The same after installing Dhanika as an app, or bookmarking it, then reloading | Often the words are gone, because the browser agreed. The browser decides this by itself |
+| Firefox | It asks whether the site may store data. **Allow**, then open the screen again: no words. **Block**: the words show |
+| The Android, iOS and desktop apps | Never any words |
+
+The page must still open as fast as before, also while Firefox's question is unanswered.
+
 ## CSV import
 
 Open a file with **Settings → Backup and import → Import CSV**. To make one, save the lines below as a text file ending in `.csv`. Look at the sheet, then press **Cancel**, so each case starts from the same data. The region does not change how a file is read. It only changes how the sheet shows the amounts.
