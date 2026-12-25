@@ -124,9 +124,17 @@ class DatabaseTest {
         assertEquals(100_00, ledger().recent(1).first().single().entry.amountMinor)
     }
 
+    private fun schema(version: Int) =
+        Json.parseToJsonElement(File("schemas/dev.eknath.dhanika.data.AppDatabase/$version.json").readText()).jsonObject.getValue("database").jsonObject
+
+    /** Each table of a version, with its columns. */
+    private fun tables(version: Int) = schema(version).getValue("entities").jsonArray.associate { table ->
+        table.jsonObject.getValue("tableName").jsonPrimitive.content to table.jsonObject.getValue("fields").jsonArray.map { it.jsonObject.getValue("columnName").jsonPrimitive.content }
+    }
+
     /** The database as an earlier release left it. */
     private fun old(version: Int, vararg rows: String) {
-        val schema = Json.parseToJsonElement(File("schemas/dev.eknath.dhanika.data.AppDatabase/$version.json").readText()).jsonObject.getValue("database").jsonObject
+        val schema = schema(version)
         BundledSQLiteDriver().open(file.absolutePath).apply {
             schema.getValue("entities").jsonArray.forEach { table ->
                 val name = table.jsonObject.getValue("tableName").jsonPrimitive.content
@@ -139,20 +147,137 @@ class DatabaseTest {
         }
     }
 
-    /** Every version people may have, so none of the steps is missing. */
+    /** A row as SQL writes it: column to value. */
+    private fun row(vararg values: Pair<String, Any?>): Map<String, String> = values.associate { (column, value) ->
+        column to when (value) {
+            null -> "NULL"
+            is String -> "'${value.replace("'", "''")}'"
+            is Boolean -> if (value) "1" else "0"
+            is LocalDate -> "${value.toEpochDays()}"
+            else -> "$value"
+        }
+    }
+
+    /** Money in every table, as the newest version writes it. An older version gets the tables and columns it had. */
+    private fun money(): Map<String, List<Map<String, String>>> {
+        fun category(id: Int, name: String, kind: String, limit: Long? = null, archived: Boolean = false, icon: String? = null, place: Int = 0) =
+            row("id" to id, "name" to name, "kind" to kind, "color" to 100 + id, "limitMinor" to limit, "archived" to archived, "icon" to icon, "place" to place)
+        fun account(
+            id: Int, name: String, type: String, opening: Long, adjust: Long = 0, safety: Boolean = false, rate: Int? = null, payout: String? = null,
+            start: LocalDate? = null, end: LocalDate? = null, monthly: Long? = null, archived: Boolean = false, counted: Boolean = true,
+        ) = row(
+            "id" to id, "name" to name, "type" to type, "purpose" to "For $name", "openingMinor" to opening, "adjustMinor" to adjust, "inSafetyNet" to safety,
+            "rateBasis" to rate, "payout" to payout, "startDay" to start, "endDay" to end, "monthlyMinor" to monthly, "archived" to archived, "inNetWorth" to counted,
+        )
+        fun entry(id: Int, kind: String, amount: Long, category: Int?, account: Int, to: Int? = null, month: Int = 12, note: String = "", time: Int? = null, tags: String = "") = row(
+            "id" to id, "kind" to kind, "amountMinor" to amount, "categoryId" to category, "accountId" to account, "toAccountId" to to,
+            "day" to LocalDate(2026, month, id), "note" to note, "time" to time, "tags" to tags,
+        )
+        fun repeat(id: Int, kind: String, amount: Long, category: Int?, account: Int, to: Int?, every: String, next: LocalDate, adds: Boolean) = row(
+            "id" to id, "kind" to kind, "amountMinor" to amount, "categoryId" to category, "accountId" to account, "toAccountId" to to,
+            "note" to "Repeat $id", "every" to every, "nextDay" to next, "monthDay" to next.day, "addsItself" to adds,
+        )
+        return mapOf(
+            "categories" to listOf(
+                category(1, "Food", "Expense", limit = 8_000_00, icon = "Food", place = 2), category(6, "Salary", "Income", icon = "Pay", place = 3),
+                category(20, "Pets", "Expense", limit = 1_500_50, place = 1), category(21, "Holidays", "Expense", archived = true, place = 4),
+            ),
+            "accounts" to listOf(
+                account(1, "Cash", "Cash", opening = 1_000_00, adjust = -25_50, safety = true),
+                account(2, "Bank", "Bank", opening = 50_000_00),
+                account(3, "Card", "Card", opening = -2_000_00, counted = false),
+                account(4, "Deposit", "FixedDeposit", opening = 100_000_00, adjust = 1_812_50, rate = 725, payout = "Quarterly", start = LocalDate(2026, 1, 5), end = LocalDate(2027, 1, 5)),
+                account(5, "Old bank", "RecurringDeposit", opening = 12_34, monthly = 500_00, archived = true),
+            ),
+            "entries" to listOf(
+                entry(1, "Expense", 100_50, category = 1, account = 1, note = "Tea, \"good\"", time = 9 * 60 + 5, tags = "Trip\nGoa"),
+                entry(2, "Income", 85_000_00, category = 6, account = 2),
+                entry(3, "Transfer", 5_000_00, category = null, account = 2, to = 1),
+                entry(4, "Transfer", 1_500_00, category = null, account = 2, to = 3),
+                entry(5, "Expense", 999_99, category = 20, account = 3, month = 11),
+                entry(6, "Expense", 1, category = 21, account = 1, month = 10),
+                entry(7, "Expense", 99_999_999_99, category = 1, account = 2, month = 9), // more than fits in 32 bits
+            ),
+            "repeats" to listOf(
+                repeat(1, "Expense", 12_000_00, category = 1, account = 2, to = null, "Month", LocalDate(2027, 1, 31), adds = false),
+                repeat(2, "Transfer", 649_00, category = null, account = 2, to = 4, "Year", LocalDate(2027, 3, 1), adds = true),
+            ),
+            "preferences" to listOf(
+                row(
+                    "id" to 1, "currency" to "EUR", "monthlyLimitMinor" to 40_000_00, "theme" to "Dark", "safetyMonths" to 9, "shortcutAccountId" to 3, "welcomed" to true,
+                    "reminds" to true, "remindsDaily" to true, "demo" to false, "monthStart" to 25, "hours24" to true, "locked" to true,
+                ),
+            ),
+            "budgets" to listOf(
+                row("id" to 1, "name" to "", "limitMinor" to null, "limits" to "", "inUse" to true),
+                row("id" to 2, "name" to "Vacation", "limitMinor" to 90_000_00, "limits" to "1:4000000 20:50000", "inUse" to false),
+            ),
+            "widget_designs" to listOf(row("id" to 1, "layout" to "{\"parts\":[]}"), row("id" to 2, "layout" to "{\"parts\":[{\"type\":\"net_worth\"}]}")),
+            "widget_places" to listOf(row("widgetId" to 7, "designId" to 2)),
+        )
+    }
+
+    /** Every row of [tables], each value as text. */
+    private fun read(tables: Map<String, List<String>>): Map<String, List<List<String?>>> {
+        val connection = BundledSQLiteDriver().open(file.absolutePath)
+        try {
+            return tables.mapValues { (table, columns) ->
+                connection.prepare("SELECT ${columns.joinToString { "`$it`" }} FROM `$table` ORDER BY rowid").use { rows ->
+                    buildList { while (rows.step()) add(List(columns.size) { if (rows.isNull(it)) null else rows.getText(it) }) }
+                }
+            }
+        } finally {
+            connection.close()
+        }
+    }
+
+    /** Every version people may have, so none of the steps is missing. Version 1 starts again, and only the developer had it. */
     @Test fun anUpgradeFromAnyVersionKeepsTheMoney() = runBlocking {
+        val money = money()
         for (version in 2..12) {
             clean()
-            old(
-                version,
-                "INSERT INTO categories (id, name, kind, color, archived) VALUES (1, 'Food', 'Expense', 1, 0)",
-            )
+            val from = "from $version"
+            val tables = tables(version)
+            val inserts = tables.flatMap { (table, columns) ->
+                val rows = requireNotNull(money[table]) { "No money for the table $table $from" }
+                rows.map { row ->
+                    require(row.keys.containsAll(columns)) { "No value for ${columns - row.keys} in $table $from" }
+                    "INSERT INTO `$table` (${columns.joinToString { "`$it`" }}) VALUES (${columns.joinToString { row.getValue(it) }})"
+                }
+            }
+            old(version, *inserts.toTypedArray())
+            val before = read(tables)
+
             val ledger = ledger()
-            assertEquals("Food", ledger.categories.first().first().name, "from $version")
-            assertIs<Answer.Success<*>>(ledger.save(Account(1, "Cash")), "from $version")
-            assertIs<Answer.Success<*>>(ledger.save(expense(100, day = 1).copy(tags = listOf("Trip"), time = LocalTime(9, 5))), "from $version")
-            assertEquals(1, ledger.preferences.first().monthStart)
-            assertEquals(null, ledger.thisWeek(flowOf(LocalDate(2026, 12, 16))).first())
+            ledger.categories.first() // the upgrade happens when the database is first read
+            open!!.close()
+
+            // Every row and every value that was there, and no row more.
+            val after = read(tables)
+            tables.keys.forEach { table ->
+                assertEquals(money.getValue(table).size, after.getValue(table).size, "$table $from")
+                assertEquals(before.getValue(table), after.getValue(table), "$table $from")
+            }
+
+            // And the app reads the same money from it.
+            val again = ledger()
+            val all = open!!.ledger().all()
+            fun had(table: String, column: String) = column in tables[table].orEmpty()
+            assertEquals(mapOf(1L to 5_873_99L, 2L to -99_871_499_99L, 3L to -1_499_99L, 4L to 101_812_50L, 5L to 12_34L), again.balances.first().associate { it.account.id to it.balanceMinor }, from)
+            assertEquals(listOf(100_50L, 85_000_00, 5_000_00, 1_500_00, 999_99, 1, 99_999_999_99), all.entries.sortedBy { it.id }.map { it.amountMinor }, from)
+            assertEquals(mapOf(1L to 8_000_00L, 20L to 1_500_50L), all.categories.mapNotNull { category -> category.limitMinor?.let { category.id to it } }.toMap(), from)
+            assertEquals(if (had("repeats", "amountMinor")) listOf(12_000_00L, 649_00) else emptyList(), all.repeats.map { it.amountMinor }, from)
+            assertEquals(if (had("budgets", "limits")) listOf(null to emptyMap(), 90_000_00L to mapOf(1L to 40_000_00L, 20L to 500_00L)) else emptyList(), all.budgets.map { it.limitMinor to it.limits }, from)
+            assertEquals(40_000_00L to 9, all.preferences.monthlyLimitMinor to all.preferences.safetyMonths, from)
+            // What a version didn't have yet starts as a new app has it.
+            assertEquals(if (had("preferences", "monthStart")) 25 else 1, all.preferences.monthStart, from)
+            assertEquals(!had("accounts", "inNetWorth"), all.accounts.single { it.id == 3L }.inNetWorth, from)
+            // Each category, account and transaction has a name for a sheet.
+            assertEquals(all.categories.size + all.accounts.size + all.entries.size, open!!.sync().marks().size, from)
+
+            // And it goes on working.
+            assertIs<Answer.Success<*>>(again.save(expense(100, day = 16).copy(tags = listOf("Trip"), time = LocalTime(9, 5))), from)
+            assertEquals(5_872_99, again.balances.first().first { it.account.id == 1L }.balanceMinor, from)
         }
     }
 
