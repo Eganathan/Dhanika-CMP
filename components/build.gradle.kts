@@ -33,5 +33,7 @@ kotlin {
             api(libs.kotlinx.datetime) // for the calendar
         }
         commonTest.dependencies { implementation(libs.kotlin.test) }
+        // Only for tests: it lets one draw a component on the desktop, then press and type in it.
+        named("desktopTest") { dependencies { implementation(compose.desktop.currentOs) } }
     }
 }

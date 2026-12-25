@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -133,7 +134,13 @@ private fun Lines(
         ) {
             if (leading != null) Image(leading, null, Modifier.padding(start = 16.dp).size(22.dp), colorFilter = ColorFilter.tint(kit.quietInk))
             Box(Modifier.weight(1f).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                Label(label, { if (message != null) kit.bad else if (active) kit.accent else kit.quietInk }, Modifier.graphicsLayer {
+                // At rest the label is drawn larger than it was measured, so it is given that much less room: it must not run under [trailing].
+                val fits = if (trailing == null) Modifier else Modifier.layout { label, space ->
+                    val wide = (space.maxWidth / (1.1f - 0.2f * raised).coerceAtLeast(1f)).toInt()
+                    val placed = label.measure(space.copy(minWidth = 0, maxWidth = wide))
+                    layout(placed.width, placed.height) { placed.place(0, 0) }
+                }
+                Label(label, { if (message != null) kit.bad else if (active) kit.accent else kit.quietInk }, fits.graphicsLayer {
                     transformOrigin = TransformOrigin(start, 0.5f)
                     translationY = -13.sp.toPx() * raised
                     scaleX = 1.1f - 0.2f * raised

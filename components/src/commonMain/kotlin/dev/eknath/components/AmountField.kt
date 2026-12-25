@@ -22,6 +22,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -36,6 +37,9 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /**
@@ -69,10 +73,12 @@ public fun AmountField(
     val grouped = remember(marks, lakhs) { groupedBy(marks, lakhs) }
     val below = held.text.startsWith('-')
     val minus = minusLabel != null
+    // A number reads left to right in every language, or its "-" would move behind it. It still stays on the side the layout starts.
+    val side = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left
     BasicTextField(
         held, { take(editAmount(held, it, marks, decimals, minus)) },
         modifier.fillMaxWidth().says(message).semantics { if (below && minusLabel != null) stateDescription = minusLabel },
-        textStyle = kit.body.copy(color = kit.ink),
+        textStyle = kit.body.copy(color = kit.ink, textDirection = TextDirection.Ltr, textAlign = side),
         keyboardOptions = KeyboardOptions(keyboardType = if (decimals == 0) KeyboardType.Number else KeyboardType.Decimal),
         singleLine = true, visualTransformation = grouped, interactionSource = presses, cursorBrush = SolidColor(kit.accent),
         decorationBox = { typed ->

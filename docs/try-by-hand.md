@@ -62,4 +62,6 @@ Try it in a desktop browser, and in the copy saved to an iPhone's Home Screen.
 | Cursor | Type `125000`, click between `2` and `5`, type `9`, then press Backspace twice | `12,95,000`, then `15,000` with the cursor after the `1` |
 | Screen reader | With VoiceOver, go to the field | It says the label and the grouped amount. Compose for the web has thin screen reader support, so note what it leaves out |
 
-In Arabic, check on which side of the number the minus appears.
+In the iPhone simulator, show the on-screen keyboard first (**I/O → Keyboard → Toggle Software Keyboard**, ⌘K). Without it there is no **Done** button. The simulator has no VoiceOver, so try that on a phone.
+
+In Arabic, the minus stays to the left of the number, as in `-1,250`. With an Arabic, Hindi or Bengali number keyboard, digits typed in that script appear as `0` to `9`.

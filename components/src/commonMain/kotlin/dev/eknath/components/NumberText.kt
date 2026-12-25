@@ -95,11 +95,13 @@ public data class NumberEdit(val text: String, val cursor: Int)
  * An edit that wouldn't leave a number changes nothing, and deleting always works.
  * With [minus], a typed "-" puts the number below zero, or takes it back.
  * A number that already has more digits or decimals than are allowed can still be edited, but gets no more of them.
+ * Digits and marks of other scripts, as an Arabic or Hindi keyboard types them, are read as the plain ones.
  */
 public fun editNumber(
     before: String, after: String, cursor: Int, marks: NumberMarks, from: Int = before.length,
     decimals: Int = 2, maxDigits: Int = 12, minus: Boolean = false,
 ): NumberEdit {
+    @Suppress("NAME_SHADOWING") val after = after.map { it.plain() }.joinToString("") // one for one, so the cursor stays put
     // What was typed or pasted ends at the cursor, and what follows it was there before.
     val rest = after.substring(cursor.coerceIn(0, after.length))
     val tail = if (before.endsWith(rest)) rest else rest.commonSuffixWith(before)
@@ -137,6 +139,13 @@ public fun editNumber(
     val zeros = minOf(whole.takeWhile { it == '0' }.length, whole.length - 1).coerceAtLeast(0)
     val start = if (text.startsWith('-')) 1 else 0
     return NumberEdit(text.removeRange(start, start + zeros), place - (place - start).coerceIn(0, zeros))
+}
+
+/** "٥", "५" and "５" are "5". The Arabic decimal and thousands marks are "." and ",". */
+private fun Char.plain(): Char = when (this) {
+    '\u066B' -> '.'
+    '\u066C' -> ','
+    else -> digitToIntOrNull()?.let { '0' + it } ?: this
 }
 
 private fun String.whole() = removePrefix("-").substringBefore('.')
