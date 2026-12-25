@@ -366,6 +366,9 @@
     <string name="table_added">Transaktionen hinzugefügt</string>
     <string name="table_nothing">In dieser Datei gibt es nichts Neues hinzuzufügen.</string>
     <string name="table_wrong">Diese Datei hat keine Datums- und Betragsspalten. Es wurde nichts geändert.</string>
+    <string name="table_marks">Wie sind die Beträge geschrieben?</string>
+    <string name="table_marks_text">Diese Datei lässt sich auf zwei Arten lesen. Erst nach Ihrer Wahl wird etwas hinzugefügt.</string>
+    <string name="table_way">„%1$s“ bedeutet %2$s</string>
 
     <string name="month_start">Erster Tag des Monats</string>
     <string name="month_start_first">Der 1.</string>

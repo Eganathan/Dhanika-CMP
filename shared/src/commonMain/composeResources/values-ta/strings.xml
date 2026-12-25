@@ -365,6 +365,9 @@
     <string name="table_added">பரிவர்த்தனைகள் சேர்க்கப்பட்டன</string>
     <string name="table_nothing">இந்தக் கோப்பில் சேர்க்க புதியது எதுவும் இல்லை.</string>
     <string name="table_wrong">இந்தக் கோப்பில் தேதி மற்றும் தொகை நெடுவரிசைகள் இல்லை. எதுவும் மாற்றப்படவில்லை.</string>
+    <string name="table_marks">தொகைகள் எப்படி எழுதப்பட்டுள்ளன?</string>
+    <string name="table_marks_text">இந்தக் கோப்பை இரண்டு விதமாகப் படிக்கலாம். நீங்கள் தேர்வு செய்யும் வரை எதுவும் சேர்க்கப்படாது.</string>
+    <string name="table_way">“%1$s” என்றால் %2$s</string>
 
     <string name="month_start">மாதத்தின் முதல் நாள்</string>
     <string name="month_start_first">1 ஆம் தேதி</string>

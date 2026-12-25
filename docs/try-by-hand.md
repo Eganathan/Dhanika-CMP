@@ -21,7 +21,7 @@ In the Indian or US region: typing `125000.5` in a limit shows `1,25,000.5` with
 
 With the currency set to **Japanese yen** (Settings): the number pad has no decimal key. An amount saved with cents before the change still shows them, and stays the same when its note is edited and saved. Delete on the pad takes the cents away digit by digit.
 
-**CSV:** export, then import the same file: nothing is added twice. The file still writes `1250.50`. A file with `"12,50"` in the Amount column is read as 12.50.
+**CSV:** see [CSV import](#csv-import).
 
 ## Amount fields on each device
 
@@ -65,3 +65,52 @@ Try it in a desktop browser, and in the copy saved to an iPhone's Home Screen.
 In the iPhone simulator, show the on-screen keyboard first (**I/O → Keyboard → Toggle Software Keyboard**, ⌘K). Without it there is no **Done** button. The simulator has no VoiceOver, so try that on a phone.
 
 In Arabic, the minus stays to the left of the number, as in `-1,250`. With an Arabic, Hindi or Bengali number keyboard, digits typed in that script appear as `0` to `9`.
+
+## CSV import
+
+Open a file with **Settings → Backup and import → Import CSV**. To make one, save the lines below as a text file ending in `.csv`. Look at the sheet, then press **Cancel**, so each case starts from the same data. The region does not change how a file is read. It only changes how the sheet shows the amounts.
+
+A comma between the columns and a decimal point:
+
+```
+Date,Amount,Note
+2026-12-01,12.50,a
+2026-12-01,"1,250.50",b
+2026-12-01,"1,250",c
+```
+
+A semicolon between the columns and a decimal comma:
+
+```
+Date;Amount;Note
+2026-12-01;12,50;a
+2026-12-01;1.250,50;b
+2026-12-01;1.250;c
+```
+
+Could be read two ways:
+
+```
+Date;Amount;Note
+2026-12-01;1,250;a
+2026-12-02;300;b
+```
+
+One line that doesn't fit the others:
+
+```
+Date;Amount;Note
+2026-12-01;12,50;a
+2026-12-02;7,25;b
+2026-12-03;4.50;c
+```
+
+| File | Expect |
+|---|---|
+| Decimal point | 3 to add, no question. After adding: 12.50, 1,250.50 and 1,250 |
+| Decimal comma | 3 to add, no question. After adding: 12.50, 1,250.50 and 1,250 |
+| Two ways | A question with two choices, `1,250` as 1,250 and as 1.25, neither chosen. **Add them** is off until one is pressed. The number to add then shows. After adding, the amount is the one chosen |
+| Doesn't fit | 2 to add, and "Lines that can't be read: 4" |
+| The app's own export | Export, then import that file: no question, and nothing new to add. After **Delete everything** (or on a second device), importing it brings the same amounts, times and tags |
+
+Also try the two-ways file with a screen reader: each choice is a radio button, and neither is selected at first.

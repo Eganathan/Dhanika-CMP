@@ -366,6 +366,9 @@
     <string name="table_added">लेनदेन जोड़े गए</string>
     <string name="table_nothing">इस फ़ाइल में जोड़ने के लिए कुछ भी नया नहीं है।</string>
     <string name="table_wrong">इस फ़ाइल में कोई दिनांक और राशि कॉलम नहीं है। कुछ भी बदला नहीं गया।</string>
+    <string name="table_marks">राशियाँ कैसे लिखी गई हैं?</string>
+    <string name="table_marks_text">इस फ़ाइल को दो तरह से पढ़ा जा सकता है। आपके चुनने तक कुछ नहीं जोड़ा जाएगा।</string>
+    <string name="table_way">“%1$s” का मतलब %2$s</string>
 
     <string name="month_start">महीने का पहला दिन</string>
     <string name="month_start_first">तारीख 1</string>

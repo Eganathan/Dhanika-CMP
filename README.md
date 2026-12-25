@@ -34,7 +34,7 @@ What someone sees first is in `shared/.../ui/welcome`: the landing screen (`Land
 
 ## Your data
 
-Settings can save everything as one backup file and bring it back, or export and import transactions as a CSV table. A new version of the app upgrades the data it finds. If it ever can't, it says so and deletes nothing.
+Settings can save everything as one backup file and bring it back, or export and import transactions as a CSV table. An imported table may have `;` between its columns and a decimal comma. One mark is chosen for the whole file, and the person is asked when it could be either (`data/Table.kt`). A new version of the app upgrades the data it finds. If it ever can't, it says so and deletes nothing.
 
 ## Forms
 

@@ -366,6 +366,9 @@
     <string name="table_added">交易已添加</string>
     <string name="table_nothing">此文件中没有可添加的新内容。</string>
     <string name="table_wrong">此文件缺少“日期”和“金额”列。未作任何更改。</string>
+    <string name="table_marks">金额是怎么写的？</string>
+    <string name="table_marks_text">此文件有两种读法。在您选择之前，不会添加任何内容。</string>
+    <string name="table_way">“%1$s”表示 %2$s</string>
 
     <string name="month_start">每月第一天</string>
     <string name="month_start_first">1 日</string>

@@ -366,6 +366,9 @@
     <string name="table_added">取引を追加しました</string>
     <string name="table_nothing">このファイルに追加する新しいデータはありません。</string>
     <string name="table_wrong">このファイルに日付と金額の列がありません。何も変更されませんでした。</string>
+    <string name="table_marks">金額はどのように書かれていますか？</string>
+    <string name="table_marks_text">このファイルは2通りに読めます。選ぶまで何も追加されません。</string>
+    <string name="table_way">「%1$s」は%2$s</string>
 
     <string name="month_start">月の初日</string>
     <string name="month_start_first">1日</string>

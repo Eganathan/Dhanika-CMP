@@ -366,6 +366,9 @@
     <string name="table_added">تمت إضافة المعاملات</string>
     <string name="table_nothing">لا يوجد شيء جديد لإضافته في هذا الملف.</string>
     <string name="table_wrong">هذا الملف ليس به أعمدة للتاريخ والمبلغ. لم يتم تغيير شيء.</string>
+    <string name="table_marks">كيف كُتبت المبالغ؟</string>
+    <string name="table_marks_text">يمكن قراءة هذا الملف بطريقتين. لن تتم إضافة شيء حتى تختار.</string>
+    <string name="table_way">«%1$s» تعني %2$s</string>
 
     <string name="month_start">اليوم الأول من الشهر</string>
     <string name="month_start_first">الأول</string>

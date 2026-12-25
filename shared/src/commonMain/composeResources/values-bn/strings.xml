@@ -366,6 +366,9 @@
     <string name="table_added">লেনদেন যোগ করা হয়েছে</string>
     <string name="table_nothing">এই ফাইলে যোগ করার মতো নতুন কিছু নেই।</string>
     <string name="table_wrong">এই ফাইলে কোনো তারিখ এবং পরিমাণের কলাম নেই। কিছু পরিবর্তন করা হয়নি।</string>
+    <string name="table_marks">পরিমাণগুলো কীভাবে লেখা হয়েছে?</string>
+    <string name="table_marks_text">এই ফাইলটি দুইভাবে পড়া যায়। আপনি বেছে না নেওয়া পর্যন্ত কিছুই যোগ হবে না।</string>
+    <string name="table_way">“%1$s” মানে %2$s</string>
 
     <string name="month_start">মাসের প্রথম দিন</string>
     <string name="month_start_first">১ম তারিখ</string>

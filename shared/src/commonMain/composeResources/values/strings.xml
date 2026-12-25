@@ -366,6 +366,9 @@
     <string name="table_added">Transactions added</string>
     <string name="table_nothing">There is nothing new to add in this file.</string>
     <string name="table_wrong">This file has no Date and Amount columns. Nothing was changed.</string>
+    <string name="table_marks">How are the amounts written?</string>
+    <string name="table_marks_text">This file can be read two ways. Nothing is added until you choose.</string>
+    <string name="table_way">“%1$s” means %2$s</string>
 
     <string name="month_start">First day of the month</string>
     <string name="month_start_first">The 1st</string>
