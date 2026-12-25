@@ -57,7 +57,8 @@ class MoneyAndDatesTest {
         val clock = object : Clock {
             override fun now() = Instant.parse("2026-12-31T16:00:00Z") + testScheduler.currentTime.milliseconds
         }
-        val days = currentDay(clock) { TimeZone.of("Asia/Kolkata") }.take(2).toList()
+        // As an offset: a browser has no list of zone names, and India has no daylight saving.
+        val days = currentDay(clock) { TimeZone.of("+05:30") }.take(2).toList()
         assertEquals(listOf(LocalDate(2026, 12, 31), LocalDate(2027, 1, 1)), days)
     }
 
