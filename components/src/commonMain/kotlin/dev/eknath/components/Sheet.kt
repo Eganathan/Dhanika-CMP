@@ -72,13 +72,21 @@ public fun SheetWhile(open: Boolean, content: @Composable () -> Unit) {
 /**
  * Something to choose or fill in, above the page. In a narrow window it springs up from the bottom, near the thumb, and can be
  * dragged away. In a wide one it grows in the middle. Back, Escape and a press outside close it. [actions] stay in view.
+ *
+ * [mayClose] is asked before any of those, and a drag, close the sheet. Say no to keep it, and a dragged one springs back.
+ * What the [actions] do is not asked about.
  */
 @Composable
-public fun Sheet(onClose: () -> Unit, modifier: Modifier = Modifier, actions: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+public fun Sheet(
+    onClose: () -> Unit, modifier: Modifier = Modifier, actions: (@Composable RowScope.() -> Unit)? = null,
+    mayClose: () -> Boolean = { true }, content: @Composable ColumnScope.() -> Unit,
+) {
     val state = LocalSheetState.current
     val kit = LocalKit.current
-    val close by rememberUpdatedState(onClose)
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+    val closeNow by rememberUpdatedState(onClose)
+    val may by rememberUpdatedState(mayClose)
+    fun close(): Boolean = may().also { if (it) closeNow() }
+    Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false)) {
         val shown by rememberTransition(state, "sheet").animateFloat({ moving(if (targetState) Motion.arrive() else tween(220)) }, "shown") { if (it) 1f else 0f }
         var dragged by remember { mutableFloatStateOf(0f) }
         BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close() } }.imePadding().padding(12.dp)) {
@@ -109,13 +117,13 @@ public fun Sheet(onClose: () -> Unit, modifier: Modifier = Modifier, actions: (@
 }
 
 @Composable
-private fun Handle(dragged: Float, onDrag: (Float) -> Unit, onClose: () -> Unit) {
+private fun Handle(dragged: Float, onDrag: (Float) -> Unit, close: () -> Boolean) {
     val far = with(LocalDensity.current) { 96.dp.toPx() }
     val now by rememberUpdatedState(dragged)
     Box(
         Modifier.fillMaxWidth().height(36.dp).draggable(
             rememberDraggableState { onDrag((now + it).coerceAtLeast(0f)) }, Orientation.Vertical,
-            onDragStopped = { speed -> if (now > far || speed > far * 12) onClose() else animate(now, 0f) { value, _ -> onDrag(value) } },
+            onDragStopped = { speed -> if (!((now > far || speed > far * 12) && close())) animate(now, 0f) { value, _ -> onDrag(value) } },
         ),
         contentAlignment = Alignment.Center,
     ) { Box(Modifier.size(width = 40.dp, height = 5.dp).clip(CircleShape).background(LocalKit.current.line)) }

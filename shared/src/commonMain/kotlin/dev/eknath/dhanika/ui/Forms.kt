@@ -8,12 +8,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.eknath.components.AmountField
 import dev.eknath.components.PressButton
 import dev.eknath.components.PressLook
 import dev.eknath.components.Sheet
+import dev.eknath.components.SheetWhile
 import dev.eknath.dhanika.designsystem.FormField
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.designsystem.onLeave
@@ -56,20 +60,34 @@ fun <F : Enum<F>> AmountOf(
 @Composable
 fun <F : Enum<F>> messageOf(state: FormSnapshot<F, StringResource>, field: F): String? = state.shown(field)?.let { stringResource(it) }
 
-/** A short form in a sheet. It closes once the save worked, and stays with everything typed when it didn't. Goes inside a SheetWhile or SheetFor. */
+/**
+ * A short form in a sheet. It closes once the save worked, and stays with everything typed when it didn't. Once something was
+ * changed, a press outside, a drag, Back and Escape ask before they lose it; Cancel doesn't. Goes inside a SheetWhile or SheetFor.
+ */
 @Composable
 fun <F : Enum<F>> FormSheet(
     title: String, form: FormState<F, StringResource, *>, onSave: () -> Unit, onClose: () -> Unit, fields: @Composable (FormSnapshot<F, StringResource>) -> Unit,
 ) {
     val state by form.state.collectAsStateWithLifecycle()
+    var asks by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.submit) { if (state.submit == Submit.Done) onClose() }
-    Sheet(onClose, actions = {
-        PressButton(stringResource(Res.string.cancel), onClose, Modifier.weight(1f), look = PressLook.Soft)
-        PressButton(stringResource(Res.string.save), onSave, Modifier.weight(1f), enabled = state.submit != Submit.Sending)
-    }) {
+    Sheet(
+        onClose,
+        actions = {
+            PressButton(stringResource(Res.string.cancel), onClose, Modifier.weight(1f), look = PressLook.Soft)
+            PressButton(stringResource(Res.string.save), onSave, Modifier.weight(1f), enabled = state.submit != Submit.Sending)
+        },
+        mayClose = { !form.state.value.changed.also { asks = it } },
+    ) {
         SheetTitle(title)
         SaveFailed(state.submit)
         fields(state)
+    }
+    SheetWhile(asks) {
+        ConfirmDialog(
+            stringResource(Res.string.discard), stringResource(Res.string.discard_text), stringResource(Res.string.leave), stringResource(Res.string.stay),
+            onConfirm = { asks = false; onClose() }, onClose = { asks = false },
+        )
     }
 }
 
