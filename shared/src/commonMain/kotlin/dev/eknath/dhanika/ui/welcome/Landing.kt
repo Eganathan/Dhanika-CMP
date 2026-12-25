@@ -134,7 +134,8 @@ private const val EXAMPLE_LIMIT = 4_500_000L
 private fun ExampleRing(size: Dp) {
     val parts = remember { defaultCategories.zip(example) { category, minor -> RingPart(category.name, minor, category.color, category.icon) }.sortedByDescending { it.minor } }
     PartsRing(parts, EXAMPLE_LIMIT, Modifier.sizeIn(maxWidth = size, maxHeight = size), onOpen = null) {
-        Column(Modifier.padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Clear of the ring also with large text: the amount shrinks to what is left of the middle.
+        Column(Modifier.padding(36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             BasicText(
                 money(EXAMPLE_LIMIT - example.sum()), style = MaterialTheme.typography.headlineMedium.forMoney().copy(color = MaterialTheme.colorScheme.onBackground),
                 maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 26.sp),
