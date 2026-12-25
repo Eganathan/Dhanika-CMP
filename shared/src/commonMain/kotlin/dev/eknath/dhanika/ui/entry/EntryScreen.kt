@@ -34,6 +34,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
 import dev.eknath.dhanika.util.typedMoney
+import dev.eknath.dhanika.util.regionMarks
 import dev.eknath.dhanika.ui.dotColor
 import dev.eknath.dhanika.designsystem.WindowWidth
 import dev.eknath.dhanika.designsystem.LocalWindowWidth
@@ -120,17 +121,18 @@ private fun EntryFormContent(data: EntryData, model: EntryViewModel, isNew: Bool
     var addsTag by rememberSaveable { mutableStateOf(false) }
     var addsCategory by rememberSaveable { mutableStateOf(false) }
     val done = { typing = false } // the number keys are only there for the amount: anything else puts them away
+    val decimals = LocalCurrency.current.decimals
     val pad = @Composable {
         AmountPad(
             state[EntryField.Amount], { form.change(EntryField.Amount, it) }, AppIcons.Backspace, stringResource(Res.string.delete),
-            Modifier.widthIn(max = 400.dp),
+            Modifier.widthIn(max = 400.dp), decimals = decimals, decimalMark = regionMarks().decimal,
         )
     }
     val asked = state.focusOn
     LaunchedEffect(asked) { if (asked != null) typing = asked == EntryField.Amount }
     LaunchedEffect(state.submit) { if (state.submit == Submit.Done) onClose() }
 
-    Page(Modifier.typesAmount(typing, { form.state.value[EntryField.Amount] }) { form.change(EntryField.Amount, it) }, maxWidth = 560) {
+    Page(Modifier.typesAmount(typing, decimals, { form.state.value[EntryField.Amount] }) { form.change(EntryField.Amount, it) }, maxWidth = 560) {
         ScreenTitle(
             stringResource(if (isNew) Res.string.add_transaction else Res.string.edit_transaction),
             back = if (beside) AppIcons.Close to stringResource(Res.string.close) else AppIcons.Back to stringResource(Res.string.back),
@@ -230,14 +232,14 @@ private fun Amount(value: String, message: String?, typing: Boolean, modifier: M
 
 /** A real keyboard types into the amount too, while the number keys are shown. */
 @Composable
-private fun Modifier.typesAmount(on: Boolean, value: () -> String, onChange: (String) -> Unit): Modifier {
+private fun Modifier.typesAmount(on: Boolean, decimals: Int, value: () -> String, onChange: (String) -> Unit): Modifier {
     if (!on) return this
     val here = remember { FocusRequester() }
     LaunchedEffect(Unit) { here.requestFocus() }
     return onKeyEvent { event ->
         val key = if (event.key == Key.Backspace) DELETE_KEY else event.utf16CodePoint.toChar().let { if (it == ',') '.' else it }
         val known = key == DELETE_KEY || key == '.' || key in '0'..'9'
-        if (known && event.type == KeyEventType.KeyDown) onChange(typeAmount(value(), key)) // asked for now, because two quick keys can come before the screen is drawn again
+        if (known && event.type == KeyEventType.KeyDown) onChange(typeAmount(value(), key, decimals)) // asked for now, because two quick keys can come before the screen is drawn again
         known
     }.focusRequester(here).focusable()
 }

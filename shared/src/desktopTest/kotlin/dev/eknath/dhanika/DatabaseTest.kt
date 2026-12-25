@@ -11,6 +11,9 @@ import dev.eknath.dhanika.data.WeekSummary
 import dev.eknath.dhanika.data.Budget
 import dev.eknath.dhanika.util.Currency
 import dev.eknath.dhanika.data.demo
+import dev.eknath.dhanika.util.regionMarks
+import dev.eknath.components.NumberMarks
+import java.util.Locale
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonArray
@@ -329,6 +332,37 @@ class DatabaseTest {
         ledger.add(import)
         assertEquals(listOf("Other" to 7_00L, "Pets" to 12_50L), ledger.recent(9).first().map { it.categoryName to it.entry.amountMinor })
         assertEquals(false, ledger.look("a,b\n1,2").hasColumns)
+    }
+
+    @Test fun theMarksComeFromTheRegion() {
+        fun marks(tag: String) = inRegion(tag) { regionMarks() }
+        assertEquals(NumberMarks('.', ','), marks("en-US"))
+        assertEquals(NumberMarks('.', ','), marks("en-IN"))
+        assertEquals(NumberMarks(',', '.'), marks("de-DE"))
+        assertEquals(NumberMarks(',', '\u00A0'), marks("fr-FR"))
+        assertEquals(NumberMarks('.', '’'), marks("de-CH"))
+    }
+
+    @Test fun aTableKeepsItsAmountsWhereTheRegionWritesACommaToo() = runBlocking {
+        val ledger = ledger().filled()
+        inRegion("de-DE") {
+            runBlocking {
+                val table = ledger.table()
+                assertTrue(",100.50," in table) // files keep "." and no grouping
+                ledger.look(table).let { assertEquals(listOf(0, 4, 0), listOf(it.count, it.known, it.unread.size)) }
+                val import = ledger.look("Date,Amount,Note\n2026-12-02,\"12,50\",a\n2026-12-02,\"1.250,50\",b\n2026-12-02,1.250,c\n2026-12-02,\"1,250\",d\n")
+                assertEquals(listOf(5), import.unread) // three decimals here, so not guessed at
+                ledger.add(import)
+                val added = ledger.recent(9).first().filter { it.entry.note.length == 1 }.associate { it.entry.note to it.entry.amountMinor }
+                assertEquals(mapOf("a" to 12_50L, "b" to 1_250_50L, "c" to 1_250_00L), added)
+            }
+        }
+    }
+
+    private fun <T> inRegion(tag: String, run: () -> T): T {
+        val before = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag(tag))
+        try { return run() } finally { Locale.setDefault(before) }
     }
 
     @Test fun rentOnThe31stFollowsTheLengthOfTheMonth() {

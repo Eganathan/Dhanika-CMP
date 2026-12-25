@@ -61,7 +61,7 @@ import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.Figure
 import dev.eknath.dhanika.ui.dateName
 import dev.eknath.dhanika.ui.money
-import dev.eknath.dhanika.util.editableMoney
+import dev.eknath.dhanika.util.shownTenths
 import dhanika.shared.generated.resources.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
@@ -222,7 +222,7 @@ private fun SafetyNet(data: AccountsData, goal: Int, modifier: Modifier, onGoal:
             return@Panel
         }
         Meter((months / goal).toFloat().coerceAtMost(1f), color = MaterialTheme.colorScheme.tertiary)
-        Text(stringResource(Res.string.safety_covers, editableMoney((months * 10).roundToInt() * 10L).removeSuffix("0").removeSuffix(".")), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(Res.string.safety_covers, shownTenths((months * 10).roundToInt())), style = MaterialTheme.typography.bodyMedium)
         val missing = (worth.usualMonthMinor ?: 0) * goal - worth.safetyMinor
         Text(
             if (missing > 0) stringResource(Res.string.safety_need, money(missing)) else stringResource(Res.string.safety_reached),
