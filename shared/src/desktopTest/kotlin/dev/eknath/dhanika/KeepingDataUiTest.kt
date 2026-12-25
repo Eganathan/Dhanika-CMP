@@ -34,16 +34,20 @@ class KeepingDataUiTest {
 
     @AfterTest fun restore() = Locale.setDefault(before)
 
-    private fun backup(mayClear: Boolean, block: DesktopComposeUiTest.() -> Unit) = runDesktopComposeUiTest(390, 500) {
+    private fun backup(mayClear: Boolean, width: Int = 390, block: DesktopComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width, 500) {
         setContent { DhanikaTheme(false) { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { BackupPart(mayClear, onSave = {}, onOpen = {}) } } }
         waitForIdle()
         block()
     }
 
-    @Test fun aBrowserThatDidNotAgreeIsNamed() = backup(mayClear = true) {
+    @Test fun aBrowserThatDidNotAgreeIsNamed() = named(width = 390, "backup-may-clear")
+
+    @Test fun inAWideWindowToo() = named(width = 1100, "backup-may-clear-wide")
+
+    private fun named(width: Int, shot: String) = backup(mayClear = true, width) {
         onNodeWithText(WARNING, substring = true).assertExists()
         val png = Image.makeFromBitmap(onAllNodes(isRoot()).onFirst().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes
-        File("build/shots/backup-may-clear.png").apply { parentFile.mkdirs() }.writeBytes(png)
+        File("build/shots/$shot.png").apply { parentFile.mkdirs() }.writeBytes(png)
     }
 
     @Test fun otherwiseNothingIsSaid() = backup(mayClear = false) {

@@ -77,7 +77,8 @@ fun <F : Enum<F>> FormSheet(
             PressButton(stringResource(Res.string.cancel), onClose, Modifier.weight(1f), look = PressLook.Soft)
             PressButton(stringResource(Res.string.save), onSave, Modifier.weight(1f), enabled = state.submit != Submit.Sending)
         },
-        mayClose = { !form.state.value.changed.also { asks = it } },
+        // Once saved there is nothing left to lose, though the sheet is still seen while it leaves.
+        mayClose = { !form.state.value.let { it.changed && it.submit != Submit.Done }.also { asks = it } },
     ) {
         SheetTitle(title)
         SaveFailed(state.submit)

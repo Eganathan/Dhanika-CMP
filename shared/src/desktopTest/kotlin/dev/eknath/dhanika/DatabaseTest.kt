@@ -63,6 +63,10 @@ import dev.eknath.dhanika.data.Backup
 import dev.eknath.dhanika.data.Every
 import dev.eknath.dhanika.data.Repeat
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import java.io.File
@@ -77,13 +81,23 @@ class DatabaseTest {
     private var open: AppDatabase? = null
     private val december = Period(2026, 12)
 
+    private var holding = Job()
+
     private fun ledger(): Ledger {
+        close()
+        holding = Job()
+        val database = Room.databaseBuilder<AppDatabase>(file.absolutePath).setDriver(BundledSQLiteDriver()).open().also { open = it }
+        return Ledger(database.ledger(), CoroutineScope(holding + Dispatchers.Default))
+    }
+
+    /** First stops what a ledger still holds open, or it fails on the closed database and takes a later test with it. */
+    private fun close() {
+        runBlocking { holding.cancelAndJoin() }
         open?.close()
-        return Room.databaseBuilder<AppDatabase>(file.absolutePath).setDriver(BundledSQLiteDriver()).open().also { open = it }.let { Ledger(it.ledger()) }
     }
 
     @AfterTest fun clean() {
-        open?.close()
+        close()
         listOf("", "-wal", "-shm", ".lck").forEach { File(file.path + it).delete() }
     }
 
