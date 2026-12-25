@@ -12,6 +12,13 @@ class AmountPadTest {
         assertEquals("7", typed("007"))
     }
 
+    @Test fun aCurrencyWithoutDecimalsTakesNone() {
+        fun yen(value: String, keys: String) = keys.fold(value) { now, key -> typeAmount(now, key, decimals = 0) }
+        assertEquals("125", yen("", ".12.5"))
+        assertEquals("12.50", yen("12.50", ".7")) // cents stored before stay as they are
+        assertEquals("12", yen("12.50", "<<<"))
+    }
+
     @Test fun keysThatWouldBreakItAreIgnored() {
         assertEquals("1.25", typed("1..259"))
         assertEquals("123456789", typed("1234567890"))
