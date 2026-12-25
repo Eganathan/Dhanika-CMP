@@ -325,6 +325,7 @@
     <string name="due_add_long">إضافة %1$s</string>
     <string name="due_skip_long">تخطي %1$s هذه المرة</string>
     <string name="done">تم</string>
+    <string name="below_zero">أقل من الصفر</string>
 
     <string name="reminders">تذكيرات الدفع</string>
     <string name="reminders_text">قبل يوم من تكرار شيء ما، وفي يوم انتهاء الوديعة. يظهر الاسم، ولا يظهر المبلغ.</string>

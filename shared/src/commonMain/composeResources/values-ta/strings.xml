@@ -325,6 +325,7 @@
     <string name="due_add_long">%1$s சேர்</string>
     <string name="due_skip_long">இந்த முறை %1$s ஐத் தவிர்க்கவும்</string>
     <string name="done">முடிந்தது</string>
+    <string name="below_zero">பூஜ்ஜியத்திற்குக் கீழே</string>
     <string name="reminders">கட்டண நினைவூட்டல்கள்</string>
     <string name="reminders_text">ஏதாவது மீண்டும் நிகழ்வதற்கு முந்தைய நாளும், வைப்புத்தொகை முடியும் நாளிலும். பெயர் காட்டப்படும், தொகை காட்டப்படாது.</string>
     <string name="reminders_refused">உங்கள் தொலைபேசி இதற்கு அனுமதிக்காது. அதன் அமைப்புகளில் தனிகாவிற்கான அறிவிப்புகளை இயக்கவும்.</string>

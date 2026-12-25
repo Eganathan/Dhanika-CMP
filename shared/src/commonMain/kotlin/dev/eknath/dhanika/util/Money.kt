@@ -6,7 +6,7 @@ import dev.eknath.components.readNumber
 import kotlin.math.abs
 
 /** [decimals] is how many places an amount in this currency can be typed with. What is stored is always in hundredths. */
-enum class Currency(val symbol: String, internal val indianGroups: Boolean = false, val decimals: Int = 2) {
+enum class Currency(val symbol: String, val indianGroups: Boolean = false, val decimals: Int = 2) {
     INR("₹", indianGroups = true),
     USD("$"),
     EUR("€"),
@@ -32,17 +32,14 @@ fun formatMoney(minor: Long, currency: Currency, marks: NumberMarks = regionMark
     return sign + currency.symbol + groupNumber(whole, marks, currency.indianGroups).text + fraction
 }
 
-/** The plain form, for the number pad and for files: "1250.50", the same in every region. */
+/** The plain form, for the number pad, the amount fields and files: "1250.50", the same in every region. */
 fun editableMoney(minor: Long): String {
     val cents = abs(minor) % 100
     val sign = if (minor < 0) "-" else ""
     return sign + (abs(minor) / 100) + if (cents == 0L) "" else "." + cents.toString().padStart(2, '0')
 }
 
-/**
- * Like [editableMoney], with the region's decimal mark: "7,50" where it is a comma. For what a person reads, and what fills a text field:
- * a "." there would group where the region writes a comma, and one more digit would make the amount 1000 times as big.
- */
+/** Like [editableMoney], with the region's decimal mark: "7,50" where it is a comma. For what a person reads. */
 fun shownNumber(hundredths: Long, marks: NumberMarks = regionMarks()): String = editableMoney(hundredths).replace('.', marks.decimal)
 
 /** 65 tenths as "6.5", and 100 tenths as "10". */

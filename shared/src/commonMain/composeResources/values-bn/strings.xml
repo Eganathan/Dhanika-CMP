@@ -325,6 +325,7 @@
     <string name="due_add_long">%1$s যোগ করুন</string>
     <string name="due_skip_long">এইবার %1$s বাদ দিন</string>
     <string name="done">সম্পন্ন</string>
+    <string name="below_zero">শূন্যের নিচে</string>
 
     <string name="reminders">পেমেন্ট রিমাইন্ডার</string>
     <string name="reminders_text">কিছু পুনরাবৃত্তি হওয়ার আগের দিন এবং আমানত শেষ হওয়ার দিনে। নাম দেখায়, পরিমাণ দেখায় না।</string>

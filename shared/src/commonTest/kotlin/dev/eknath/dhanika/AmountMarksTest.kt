@@ -94,6 +94,16 @@ class AmountMarksTest {
         }
     }
 
+    @Test fun aNewAccountStartsEmptyAndSavesZero() {
+        val form = AccountForm().state.value
+        val values = AccountField.entries.associateWith { form[it] } + (AccountField.Name to "New")
+        assertEquals("", values[AccountField.Amount]) // no "0" to delete first
+        assertEquals("", AccountForm(Account(name = "Cash")).state.value[AccountField.Amount])
+        assertTrue(checkAccount(values).isEmpty())
+        assertEquals(0, values.toAccount(null).openingMinor)
+        assertEquals(setOf(AccountField.Amount), checkAccount(values + (AccountField.Amount to "-")).keys)
+    }
+
     @Test fun readsWhatAPersonOfAnyRegionWrites() {
         for (marks in All) {
             assertEquals(12_50, parseMoney("12,50", marks))

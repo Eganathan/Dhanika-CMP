@@ -369,7 +369,8 @@ class DatabaseTest {
         }
     }
 
-    @Test fun aFieldIsFilledWithTheRegionsDecimalMark() = inRegion("de-DE") {
+    /** The amount field shows the region's marks itself, so a form holds the plain number and reads it back the same. */
+    @Test fun aFieldIsFilledWithThePlainNumberAndSavesItAgain() = inRegion("de-DE") {
         val filled = listOf(
             LimitForm(250_50).state.value[LimitField.Amount],
             CategoryForm(Category(name = "Food", kind = EntryKind.Expense, color = 0, limitMinor = 250_50)).state.value[CategoryField.Limit],
@@ -380,8 +381,8 @@ class DatabaseTest {
             AccountForm(Account(name = "Rd", type = AccountType.RecurringDeposit, monthlyMinor = 250_50)).state.value[AccountField.Monthly],
             AccountForm(Account(name = "Loan", type = AccountType.Loan, rateBasis = 250_50)).state.value[AccountField.Rate],
         )
-        assertEquals(List(8) { "250,50" }, filled)
-        assertEquals(null, parseMoney(filled.first() + "0")) // with "." there, one more digit would read as 250,500
+        assertEquals(List(8) { "250.50" }, filled)
+        assertEquals(List(8) { 250_50L }, filled.map { parseMoney(it) })
     }
 
     private fun <T> inRegion(tag: String, run: () -> T): T {

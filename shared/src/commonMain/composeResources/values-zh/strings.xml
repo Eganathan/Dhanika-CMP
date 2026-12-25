@@ -325,6 +325,7 @@
     <string name="due_add_long">添加 %1$s</string>
     <string name="due_skip_long">这次跳过 %1$s</string>
     <string name="done">完成</string>
+    <string name="below_zero">低于零</string>
 
     <string name="reminders">付款提醒</string>
     <string name="reminders_text">在周期性交易到期前一天以及存款到期当天提醒。显示名称，但不显示金额。</string>

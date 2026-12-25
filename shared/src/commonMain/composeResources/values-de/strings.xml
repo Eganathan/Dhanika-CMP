@@ -325,6 +325,7 @@
     <string name="due_add_long">%1$s hinzufügen</string>
     <string name="due_skip_long">%1$s dieses Mal überspringen</string>
     <string name="done">Fertig</string>
+    <string name="below_zero">Unter null</string>
 
     <string name="reminders">Zahlungserinnerungen</string>
     <string name="reminders_text">Am Tag vor einer Wiederholung und am Tag des Endes einer Einlage. Der Name wird angezeigt, der Betrag nicht.</string>

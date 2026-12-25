@@ -325,6 +325,7 @@
     <string name="due_add_long">Añadir %1$s</string>
     <string name="due_skip_long">Omitir %1$s esta vez</string>
     <string name="done">Hecho</string>
+    <string name="below_zero">Bajo cero</string>
 
     <string name="reminders">Recordatorios de pago</string>
     <string name="reminders_text">El día antes de que algo se repita y el día que finaliza un depósito. Se muestra el nombre, pero no la cantidad.</string>

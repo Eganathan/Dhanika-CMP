@@ -37,7 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.eknath.state.Submit
 import dev.eknath.state.compose.rememberForm
 import dev.eknath.dhanika.ui.SaveFailed
-import dev.eknath.dhanika.ui.TextOf
+import dev.eknath.dhanika.ui.AmountOf
 import dev.eknath.dhanika.ui.WelcomeField
 import dev.eknath.dhanika.ui.WelcomeForm
 import dev.eknath.components.PressButton
@@ -52,7 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.eknath.dhanika.designsystem.Space
-import dev.eknath.dhanika.ui.moneyKeyboard
 import dev.eknath.dhanika.ui.settings.CurrencyChoice
 import dev.eknath.dhanika.util.Currency
 import dhanika.shared.generated.resources.*
@@ -106,7 +105,7 @@ private fun Counting(form: WelcomeForm, state: FormSnapshot<WelcomeField, String
     Heading(stringResource(Res.string.welcome_counting), stringResource(Res.string.welcome_counting_text))
     Text(stringResource(Res.string.currency), style = MaterialTheme.typography.titleMedium)
     CurrencyChoice(currency) { form.change(WelcomeField.Currency, it.name) }
-    TextOf(form, state, WelcomeField.Limit, stringResource(Res.string.monthly_limit), prefix = currency.symbol, keyboard = moneyKeyboard)
+    AmountOf(form, state, WelcomeField.Limit, stringResource(Res.string.monthly_limit))
     Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
         PressButton(stringResource(Res.string.back), onBack, Modifier.weight(1f), look = PressLook.Soft)
         PressButton(stringResource(Res.string.next), { form.leave(WelcomeField.Limit); if (isLimit(state[WelcomeField.Limit])) onNext() }, Modifier.weight(1f))

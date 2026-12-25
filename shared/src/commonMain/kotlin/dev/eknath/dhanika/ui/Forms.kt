@@ -10,11 +10,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.eknath.components.AmountField
 import dev.eknath.components.PressButton
 import dev.eknath.components.PressLook
 import dev.eknath.components.Sheet
 import dev.eknath.dhanika.designsystem.FormField
 import dev.eknath.dhanika.designsystem.Space
+import dev.eknath.dhanika.designsystem.onLeave
+import dev.eknath.dhanika.util.regionMarks
 import dev.eknath.state.compose.formField
 import dev.eknath.state.FormSnapshot
 import dev.eknath.state.FormState
@@ -33,6 +36,21 @@ fun <F : Enum<F>> TextOf(
 ) = FormField(
     label, state[field], messageOf(state, field), { form.change(field, it.take(longest)) }, { form.leave(field) },
     modifier.formField(form, field), prefix = prefix, keyboard = keyboard,
+)
+
+/**
+ * An amount field of a form. It groups what is typed or pasted with the region's marks, and the form holds the plain number.
+ * It is an amount of the chosen currency, unless [prefix], [decimals] and [lakhs] say otherwise. With [minus] it can go below zero.
+ */
+@Composable
+fun <F : Enum<F>> AmountOf(
+    form: FormState<F, StringResource, *>, state: FormSnapshot<F, StringResource>, field: F, label: String,
+    prefix: String? = LocalCurrency.current.symbol, decimals: Int = LocalCurrency.current.decimals,
+    lakhs: Boolean = LocalCurrency.current.indianGroups, minus: Boolean = false,
+) = AmountField(
+    label, state[field], { form.change(field, it) }, stringResource(Res.string.done),
+    Modifier.formField(form, field).onLeave { form.leave(field) }, messageOf(state, field), prefix, regionMarks(), decimals, lakhs,
+    stringResource(Res.string.below_zero).takeIf { minus },
 )
 
 @Composable

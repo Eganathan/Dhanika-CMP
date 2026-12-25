@@ -325,6 +325,7 @@
     <string name="due_add_long">%1$s जोड़ें</string>
     <string name="due_skip_long">इस बार %1$s छोड़ें</string>
     <string name="done">हो गया</string>
+    <string name="below_zero">शून्य से कम</string>
 
     <string name="reminders">भुगतान अनुस्मारक</string>
     <string name="reminders_text">किसी चीज़ के दोहराए जाने से एक दिन पहले, और जमा समाप्त होने के दिन। नाम दिखाई देता है, राशि नहीं।</string>

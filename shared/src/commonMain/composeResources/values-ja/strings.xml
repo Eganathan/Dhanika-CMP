@@ -325,6 +325,7 @@
     <string name="due_add_long">%1$sを追加</string>
     <string name="due_skip_long">今回は %1$sをスキップ</string>
     <string name="done">完了</string>
+    <string name="below_zero">マイナス</string>
 
     <string name="reminders">支払リマインダー</string>
     <string name="reminders_text">繰り返しの前日、および預金満期日に通知します。名前は表示されますが、金額は表示されません。</string>

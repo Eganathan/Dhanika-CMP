@@ -325,6 +325,7 @@
     <string name="due_add_long">Ajouter %1$s</string>
     <string name="due_skip_long">Ignorer %1$s cette fois</string>
     <string name="done">Terminé</string>
+    <string name="below_zero">Sous zéro</string>
 
     <string name="reminders">Rappels de paiement</string>
     <string name="reminders_text">La veille d\'une récurrence et le jour de l\'échéance d\'un dépôt. Le nom s\'affiche, pas le montant.</string>

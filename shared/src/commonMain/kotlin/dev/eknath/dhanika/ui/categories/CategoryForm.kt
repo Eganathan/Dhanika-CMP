@@ -9,11 +9,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import dev.eknath.dhanika.util.shownNumber
-import dev.eknath.dhanika.ui.moneyKeyboard
+import dev.eknath.dhanika.util.editableMoney
+import dev.eknath.dhanika.ui.AmountOf
 import dev.eknath.dhanika.ui.limitOf
 import dev.eknath.dhanika.ui.isLimit
-import dev.eknath.dhanika.ui.LocalCurrency
 import androidx.compose.material3.TextButton
 import org.jetbrains.compose.resources.stringArrayResource
 import dev.eknath.dhanika.ui.vector
@@ -68,7 +67,7 @@ class CategoryForm(before: Category?, kind: EntryKind = EntryKind.Expense) : For
     initial = mapOf(
         CategoryField.Name to before?.name.orEmpty(),
         CategoryField.Kind to (before?.kind ?: kind).name,
-        CategoryField.Limit to before?.limitMinor?.let(::shownNumber).orEmpty(),
+        CategoryField.Limit to before?.limitMinor?.let(::editableMoney).orEmpty(),
         CategoryField.Color to (before?.color ?: swatches.first()).toString(),
         CategoryField.Icon to (before?.icon ?: CategoryIcon.Tag).name,
         CategoryField.Archived to (before?.archived ?: false).toString(),
@@ -106,7 +105,7 @@ fun CategorySheet(before: Category?, onSave: (CategoryForm) -> Unit, onClose: ()
             }
         }
         if (limits && state[CategoryField.Kind] == EntryKind.Expense.name) {
-            TextOf(form, state, CategoryField.Limit, stringResource(Res.string.category_limit), prefix = LocalCurrency.current.symbol, keyboard = moneyKeyboard)
+            AmountOf(form, state, CategoryField.Limit, stringResource(Res.string.category_limit))
         }
         Text(stringResource(Res.string.color), style = MaterialTheme.typography.titleSmall)
         FlowRow {
