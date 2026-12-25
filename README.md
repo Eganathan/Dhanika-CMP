@@ -40,6 +40,8 @@ Settings can save everything as one backup file and bring it back, or export and
 
 Every form that saves something is a small class that follows one interface, `FormState`: change a field, leave it, submit. The class says what its fields are, what makes them right and what it produces. When a message shows, what happens on a double press and what a failed save keeps is the same everywhere. See `CategoryForm.kt` for a short example.
 
+An amount is typed into `AmountOf` (`ui/Forms.kt`), never `TextOf`. It groups the number while it is typed, and the form holds the plain number (`1250.50`), so fill it with `editableMoney`.
+
 Colours live in `designsystem/Palette.kt`, used by both the app and the widget. Text lives in `shared/src/commonMain/composeResources/values/strings.xml`.
 
 ## Run it
