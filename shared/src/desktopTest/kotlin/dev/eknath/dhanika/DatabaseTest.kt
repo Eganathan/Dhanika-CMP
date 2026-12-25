@@ -344,6 +344,15 @@ class DatabaseTest {
         assertEquals(false, ledger.look("a,b\n1,2").hasColumns)
     }
 
+    @Test fun aTableThatCouldBeReadTwoWaysIsAddedOnlyAsChosen() = runBlocking {
+        val ledger = ledger()
+        val import = ledger.look("Date;Amount\n2026-12-01;1,250\n")
+        ledger.add(import)
+        assertEquals(0, ledger.recent(9).first().size) // nothing was chosen
+        ledger.add(import.ways.first { it.amountMinor == 1_25L }.import)
+        assertEquals(1_25, ledger.recent(9).first().single().entry.amountMinor)
+    }
+
     @Test fun theMarksComeFromTheRegion() {
         fun marks(tag: String) = inRegion(tag) { regionMarks() }
         assertEquals(NumberMarks('.', ','), marks("en-US"))
