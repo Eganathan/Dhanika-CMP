@@ -130,6 +130,9 @@
     <string name="theme_dark">深色</string>
     <string name="your_data_text">所有数据均保留在此设备上，除非您连接了自己的 Google 表格。这里没有账户，其他人也无法获取副本。如果您丢失或清空了设备，只能通过备份或您的表格来恢复。</string>
     <string name="version">Dhanika %1$s</string>
+    <string name="new_version">Dhanika 有新版本了。</string>
+    <string name="reload">重新加载</string>
+    <string name="find_version">版本,更新,升级,version,update</string>
     <string name="start_again">删除所有内容</string>
     <string name="start_again_title">删除所有内容？</string>
     <string name="start_again_text">所有交易、账户、分类、标签和预算将从本设备中删除，此操作无法撤销。已连接的 Google 表格将保留其行并被断开连接。</string>

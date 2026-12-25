@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +72,11 @@ fun <F : Enum<F>> FormSheet(
     val state by form.state.collectAsStateWithLifecycle()
     var asks by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.submit) { if (state.submit == Submit.Done) onClose() }
+    val open = LocalOpenForms.current
+    DisposableEffect(open) {
+        open.count++
+        onDispose { open.count-- }
+    }
     Sheet(
         onClose,
         actions = {

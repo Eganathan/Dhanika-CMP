@@ -130,6 +130,9 @@
     <string name="theme_dark">Sombre</string>
     <string name="your_data_text">Tout reste sur cet appareil, à moins que vous ne connectiez votre propre Google Sheet. Il n\'y a pas de compte, et personne d\'autre n\'en a de copie. Si vous perdez l\'appareil ou l\'effacez, seuls une sauvegarde ou votre Google Sheet pourront le restaurer.</string>
     <string name="version">Dhanika %1$s</string>
+    <string name="new_version">Une nouvelle version de Dhanika est prête.</string>
+    <string name="reload">Recharger</string>
+    <string name="find_version">version,mise à jour,actualiser,update</string>
     <string name="start_again">Tout supprimer</string>
     <string name="start_again_title">Tout supprimer ?</string>
     <string name="start_again_text">Toutes les transactions, comptes, catégories, étiquettes et budgets sont supprimés de cet appareil. Cette action est irréversible. Un Google Sheet connecté conserve ses lignes et est déconnecté.</string>

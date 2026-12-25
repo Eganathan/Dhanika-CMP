@@ -40,6 +40,8 @@ internal fun findHits(query: String): List<SearchHit<Any>> {
         at(BudgetsRoute, AppIcons.Budget, Res.string.budgets, Res.string.find_budgets),
         at(RepeatsRoute, AppIcons.Settings, Res.string.repeats, Res.string.find_repeats),
         at(HelpRoute, AppIcons.Settings, Res.string.help, Res.string.find_help),
+        // The answer itself names the running version; Settings shows it too, at the end.
+        Destination<Any>(SettingsRoute, stringResource(Res.string.version, shownVersion), stringResource(Res.string.find_version).split(',')) to AppIcons.Settings,
     )
     val icons = places.associate { it.first.to to it.second }
     return search(query, places.map { it.first }).map { found ->

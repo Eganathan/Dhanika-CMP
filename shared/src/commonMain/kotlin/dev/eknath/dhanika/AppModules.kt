@@ -52,6 +52,12 @@ internal expect val browserOn: Pair<String, Boolean>?
 /** Whether what is saved here may be deleted without anyone asking: in a browser that didn't agree to keep it. Never in an app. */
 internal expect suspend fun browserMayClearData(): Boolean
 
+/** What the website's version.txt says now (webApp/build.gradle.kts), past the browser's HTTP cache. Null where it can't be told, and in an app. */
+internal expect suspend fun publishedVersion(): String?
+
+/** Loads the page again, which opens the published version. Only in a browser. */
+internal expect fun reload()
+
 private val appModule = module {
     single<AppDatabase> { get<RoomDatabase.Builder<AppDatabase>>().open() }
     single { Ledger(get<AppDatabase>().ledger()).also { it.warm() } }

@@ -18,8 +18,7 @@ import dev.eknath.dhanika.ui.dayAndMonth
 import dev.eknath.dhanika.ui.SheetTitle
 import dev.eknath.components.Sheet
 import dev.eknath.applock.rememberDeviceLock
-import dev.eknath.dhanika.APP_VERSION
-import dev.eknath.dhanika.APP_COMMIT
+import dev.eknath.dhanika.ui.shownVersion
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.text.selection.SelectionContainer
 import dev.eknath.dhanika.ui.SwitchRow
@@ -123,7 +122,7 @@ fun SettingsScreen(preferences: Preferences, app: AppViewModel, onBack: (() -> U
             }
             SelectionContainer(Modifier.align(Alignment.CenterHorizontally)) { // to copy into a report
                 Text(
-                    stringResource(Res.string.version, if (APP_COMMIT.isEmpty()) APP_VERSION else "$APP_VERSION ($APP_COMMIT)"),
+                    stringResource(Res.string.version, shownVersion),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

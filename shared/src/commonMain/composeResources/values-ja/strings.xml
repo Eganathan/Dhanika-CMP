@@ -130,6 +130,9 @@
     <string name="theme_dark">ダーク</string>
     <string name="your_data_text">独自のGoogleスプレッドシートを接続しない限り、すべてのデータはこのデバイス上に保持されます。アカウントはなく、他の誰もコピーを取得しません。デバイスを紛失したり消去したりした場合、バックアップまたはスプレッドシートからのみ復元できます。</string>
     <string name="version">Dhanika %1$s</string>
+    <string name="new_version">Dhanika の新しいバージョンがあります。</string>
+    <string name="reload">再読み込み</string>
+    <string name="find_version">バージョン,更新,アップデート,version,update</string>
     <string name="start_again">すべてを削除</string>
     <string name="start_again_title">すべてを削除しますか？</string>
     <string name="start_again_text">すべての取引、口座、カテゴリ、タグ、予算がこのデバイスから削除されます。この操作は元に戻せません。接続されていたGoogleスプレッドシートは行を保持したまま切断されます。</string>

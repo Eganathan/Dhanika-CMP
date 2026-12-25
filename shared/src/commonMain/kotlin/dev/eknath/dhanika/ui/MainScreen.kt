@@ -22,6 +22,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
 import dev.eknath.components.tracksTouch
 import dev.eknath.components.LastTouch
 import dev.eknath.components.InkReveal
@@ -212,6 +214,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
         LocalMessages provides remember { Messages(host, scope) },
         LocalLeaving provides leaving,
         LocalTrail provides trail,
+        LocalOpenForms provides remember { OpenForms() },
     ) {
         Box(Modifier.fillMaxSize().tracksTouch(touch)) { AppFrame(
             places = places,
@@ -230,9 +233,11 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                     narrow = !wide, showBar = wide || places.any { it.selected }, start = start, end = end, content = body,
                 )
             },
-        ) {
+        ) { Column(Modifier.fillMaxSize()) {
+            // Above the screens, so it covers nothing. Only on a main place: a form with a screen of its own is on top of one.
+            NewVersionLine(onMainPlace = destination?.isPlace() == true, Modifier.align(Alignment.CenterHorizontally))
             NavHost(
-                nav, startDestination = HomeRoute,
+                nav, startDestination = HomeRoute, modifier = Modifier.weight(1f),
                 enterTransition = { motion.enter(this, back = false) }, exitTransition = { motion.exit(this, back = false) },
                 popEnterTransition = { motion.enter(this, back = true) }, popExitTransition = { motion.exit(this, back = true) },
                 predictivePopEnterTransition = { motion.enterUnderFinger(this, it) }, predictivePopExitTransition = { motion.exitUnderFinger(this, it) },
@@ -278,7 +283,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                     InkReveal(touch) { trail.Around(entry) { EntryScreen(entry.toRoute<EntryRoute>(), onClose = { nav.navigateUp() }) } }
                 }
             }
-        } }
+        } } }
     }
 }
 

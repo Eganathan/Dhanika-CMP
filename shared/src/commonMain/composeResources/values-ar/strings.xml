@@ -130,6 +130,9 @@
     <string name="theme_dark">داكن</string>
     <string name="your_data_text">كل شيء يبقى على هذا الجهاز، ما لم تقم بتوصيل جدول بيانات Google الخاص بك. لا يوجد حساب، ولا يحصل أي شخص آخر على نسخة. إذا فقدت الجهاز أو مسحته، فلن يعيده إلا النسخ الاحتياطي أو جدول بياناتك.</string>
     <string name="version">ذانيكا %1$s</string>
+    <string name="new_version">إصدار جديد من ذانيكا جاهز.</string>
+    <string name="reload">إعادة التحميل</string>
+    <string name="find_version">إصدار,نسخة,تحديث,version,update</string>
     <string name="start_again">حذف كل شيء</string>
     <string name="start_again_title">حذف كل شيء؟</string>
     <string name="start_again_text">يتم حذف جميع المعاملات والحسابات والتصنيفات والوسوم والميزانيات من هذا الجهاز. لا يمكن التراجع عن هذا. جدول بيانات Google المتصل يحتفظ بصفوفه ويتم قطع الاتصال به.</string>

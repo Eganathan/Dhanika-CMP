@@ -130,6 +130,9 @@
     <string name="theme_dark">गहरा (डार्क)</string>
     <string name="your_data_text">सब कुछ इसी डिवाइस पर रहता है, जब तक कि आप अपनी खुद की Google शीट कनेक्ट नहीं करते। कोई खाता नहीं है, और किसी अन्य को प्रति नहीं मिलती है। यदि आप डिवाइस खो देते हैं या इसे साफ़ करते हैं, तो केवल एक बैकअप या आपकी शीट इसे वापस लाती है।</string>
     <string name="version">धैनिका %1$s</string>
+    <string name="new_version">धैनिका का नया संस्करण तैयार है।</string>
+    <string name="reload">फिर से लोड करें</string>
+    <string name="find_version">संस्करण,वर्ज़न,अपडेट,version,update</string>
     <string name="start_again">सब कुछ हटाएं</string>
     <string name="start_again_title">सब कुछ हटाएं?</string>
     <string name="start_again_text">सभी लेनदेन, खाते, श्रेणियां, टैग और बजट इस डिवाइस से हटा दिए जाते हैं। इसे पूर्ववत नहीं किया जा सकता है। कनेक्टेड Google शीट अपनी पंक्तियाँ रखती है और डिस्कनेक्ट हो जाती है।</string>

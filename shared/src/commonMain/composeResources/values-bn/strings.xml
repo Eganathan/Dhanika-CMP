@@ -130,6 +130,9 @@
     <string name="theme_dark">গাঢ়</string>
     <string name="your_data_text">আপনি নিজের একটি Google Sheet সংযুক্ত না করলে সবকিছু এই ডিভাইসেই থাকে। কোনো অ্যাকাউন্ট নেই, এবং অন্য কেউ কোনো কপি পায় না। আপনি যদি ডিভাইসটি হারিয়ে ফেলেন বা পরিষ্কার করেন, তবে শুধুমাত্র একটি ব্যাকআপ বা আপনার শিট এটি ফিরিয়ে আনতে পারে।</string>
     <string name="version">ধনিকা %1$s</string>
+    <string name="new_version">ধনিকার নতুন সংস্করণ প্রস্তুত।</string>
+    <string name="reload">আবার লোড করুন</string>
+    <string name="find_version">সংস্করণ,ভার্সন,আপডেট,version,update</string>
     <string name="start_again">সবকিছু মুছে ফেলুন</string>
     <string name="start_again_title">সবকিছু মুছে ফেলবেন?</string>
     <string name="start_again_text">সমস্ত লেনদেন, অ্যাকাউন্ট, বিভাগ, ট্যাগ এবং বাজেট এই ডিভাইস থেকে মুছে ফেলা হয়। এটি পূর্বাবಸ್ಥায় ফেরানো যাবে না। একটি সংযুক্ত Google Sheet তার সারিগুলো রেখে সংযোগ বিচ্ছিন্ন করে দেয়।</string>

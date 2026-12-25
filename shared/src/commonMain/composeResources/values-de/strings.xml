@@ -130,6 +130,9 @@
     <string name="theme_dark">Dunkel</string>
     <string name="your_data_text">Alles bleibt auf diesem Gerät, es sei denn, Sie verbinden ein eigenes Google Sheet. Es gibt kein Konto und niemand sonst erhält eine Kopie. Wenn Sie das Gerät verlieren oder löschen, bringt es nur ein Backup oder Ihr Sheet zurück.</string>
     <string name="version">Dhanika %1$s</string>
+    <string name="new_version">Eine neue Version von Dhanika ist da.</string>
+    <string name="reload">Neu laden</string>
+    <string name="find_version">version,update,aktualisierung,aktualisieren,über</string>
     <string name="start_again">Alles löschen</string>
     <string name="start_again_title">Alles löschen?</string>
     <string name="start_again_text">Alle Transaktionen, Konten, Kategorien, Tags und Budgets werden von diesem Gerät gelöscht. Dies kann nicht rückgängig gemacht werden. Ein verbundenes Google Sheet behält seine Zeilen und wird getrennt.</string>

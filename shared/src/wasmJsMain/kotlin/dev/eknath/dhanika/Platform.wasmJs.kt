@@ -33,6 +33,14 @@ internal actual suspend fun browserMayClearData(): Boolean = suspendCoroutine { 
 private fun askIfKept(answer: (Boolean) -> Unit): Unit =
     js("{ Promise.resolve(navigator.storage?.persisted?.()).then((kept) => answer(kept === true), () => answer(false)); }")
 
+// "no-store" goes past the browser's HTTP cache, and sw.js leaves such a request alone. Offline it says nothing.
+internal actual suspend fun publishedVersion(): String? = suspendCoroutine { done -> askForVersion { done.resume(it.ifEmpty { null }) } }
+
+private fun askForVersion(answer: (String) -> Unit): Unit =
+    js("{ fetch('version.txt', { cache: 'no-store' }).then((found) => found.ok ? found.text() : '').then((text) => answer(text), () => answer('')); }")
+
+internal actual fun reload(): Unit = js("location.reload()")
+
 internal actual val platformModule: Module = module {
     single { Room.databaseBuilder<AppDatabase>(DATABASE_FILE).setDriver(browserSQLiteDriver()) }
 }
