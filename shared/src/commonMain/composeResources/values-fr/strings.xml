@@ -344,6 +344,7 @@
     <string name="data_text">Gardez une copie ou déplacez-la vers un autre appareil</string>
     <string name="backup">Sauvegarde</string>
     <string name="backup_text">Un fichier contenant tout : transactions, comptes, catégories, étiquettes, budgets et widgets. Conservez-le dans un endroit sûr. Quiconque l\'ouvre peut le lire.</string>
+    <string name="backup_may_clear">Ce navigateur peut effacer ce que Dhanika garde ici, par exemple quand l\'appareil manque de place. Gardez donc une sauvegarde.</string>
     <string name="backup_save">Enregistrer une sauvegarde</string>
     <string name="backup_saved">Sauvegarde enregistrée</string>
     <string name="backup_open">Restaurer une sauvegarde</string>

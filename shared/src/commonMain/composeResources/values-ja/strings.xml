@@ -344,6 +344,7 @@
     <string name="data_text">コピーの保存、または別端末への移行</string>
     <string name="backup">バックアップ</string>
     <string name="backup_text">取引、口座、カテゴリ、タグ、予算、ウィジェットなどすべてを含む1つのファイルです。安全な場所に保管してください。ファイルを開いた人は誰でも内容を読むことができます。</string>
+    <string name="backup_may_clear">このブラウザは、端末の空き容量が少なくなった場合などに、Dhanika がここに保存したデータを消去することがあります。バックアップを保管してください。</string>
     <string name="backup_save">バックアップを保存</string>
     <string name="backup_saved">バックアップを保存しました</string>
     <string name="backup_open">バックアップを復元</string>

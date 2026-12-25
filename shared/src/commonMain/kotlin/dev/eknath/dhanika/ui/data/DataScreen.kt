@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import dev.eknath.components.PressButton
 import dev.eknath.components.PressLook
 import dev.eknath.components.Sheet
 import dev.eknath.components.SheetFor
+import dev.eknath.dhanika.browserMayClearData
 import dev.eknath.dhanika.data.Backup
 import dev.eknath.dhanika.data.Import
 import dev.eknath.dhanika.data.Ledger
@@ -120,7 +122,8 @@ fun DataScreen(onBack: () -> Unit) {
     Page(maxWidth = 640) {
         ScreenTitle(stringResource(Res.string.data), back = AppIcons.Back to stringResource(Res.string.back), onBack = onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.l)) {
-            Part(Res.string.backup, Res.string.backup_text, Res.string.backup_save, { saveBackup("dhanika-backup-${today()}") }, Res.string.backup_open, openBackup)
+            val mayClear by produceState(false) { value = browserMayClearData() }
+            BackupPart(mayClear, onSave = { saveBackup("dhanika-backup-${today()}") }, onOpen = openBackup)
             Part(Res.string.table, Res.string.table_text, Res.string.table_save, { saveTable("dhanika-${today()}") }, Res.string.table_open, openTable)
         }
     }
@@ -142,10 +145,18 @@ fun Asks(model: DataViewModel) {
     }
 }
 
+/** With [mayClear], says that the browser may clear what it keeps, so a backup matters. */
 @Composable
-private fun Part(title: StringResource, text: StringResource, save: StringResource, onSave: () -> Unit, open: StringResource, onOpen: () -> Unit) = Panel {
+internal fun BackupPart(mayClear: Boolean, onSave: () -> Unit, onOpen: () -> Unit) =
+    Part(Res.string.backup, Res.string.backup_text, Res.string.backup_save, onSave, Res.string.backup_open, onOpen, Res.string.backup_may_clear.takeIf { mayClear })
+
+@Composable
+private fun Part(
+    title: StringResource, text: StringResource, save: StringResource, onSave: () -> Unit, open: StringResource, onOpen: () -> Unit, warning: StringResource? = null,
+) = Panel {
     SectionTitle(stringResource(title))
     Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+    if (warning != null) Text(stringResource(warning), Modifier.padding(top = Space.s), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
     PressButton(stringResource(save), onSave, Modifier.fillMaxWidth().padding(top = Space.s))
     PressButton(stringResource(open), onOpen, Modifier.fillMaxWidth(), look = PressLook.Soft)
 }

@@ -49,6 +49,9 @@ internal expect val deviceName: String
 /** In a browser: "iphone", "android", "mac", "windows", "linux" or "other", and whether Dhanika is installed there as a web app. Null in an app. */
 internal expect val browserOn: Pair<String, Boolean>?
 
+/** Whether what is saved here may be deleted without anyone asking: in a browser that didn't agree to keep it. Never in an app. */
+internal expect suspend fun browserMayClearData(): Boolean
+
 private val appModule = module {
     single<AppDatabase> { get<RoomDatabase.Builder<AppDatabase>>().open() }
     single { Ledger(get<AppDatabase>().ledger()).also { it.warm() } }

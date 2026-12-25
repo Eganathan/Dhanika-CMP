@@ -18,8 +18,15 @@ fun main() {
         return
     }
     initKoin()
-    ComposeViewport(document.getElementById("app")!!) { App(onShown = { hideNotice() }) }
+    ComposeViewport(document.getElementById("app")!!) { App(onShown = { hideNotice(); askToKeepData() }) }
 }
+
+/**
+ * Asks the browser not to clear what is saved when it runs short of space. Only after the app is shown, and nothing waits for the
+ * answer, as a browser may put the question to the person. The backup screen says so when the answer wasn't yes.
+ */
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun askToKeepData(): Unit = js("{ navigator.storage?.persist?.().catch(() => {}); }")
 
 /** See start.js, which shows the page until the app is there. */
 @OptIn(ExperimentalWasmJsInterop::class)

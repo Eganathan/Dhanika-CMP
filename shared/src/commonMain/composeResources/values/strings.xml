@@ -344,6 +344,7 @@
     <string name="data_text">Keep a copy, or move to another device</string>
     <string name="backup">Backup</string>
     <string name="backup_text">One file with everything: transactions, accounts, categories, tags, budgets and widgets. Keep it somewhere safe. Anyone who opens it can read it.</string>
+    <string name="backup_may_clear">This browser may clear what Dhanika keeps here, for example when the device runs low on space. So keep a backup.</string>
     <string name="backup_save">Save a backup</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_open">Restore a backup</string>

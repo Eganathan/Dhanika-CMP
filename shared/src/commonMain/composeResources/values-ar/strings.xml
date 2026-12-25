@@ -344,6 +344,7 @@
     <string name="data_text">احتفظ بنسخة، أو انتقل إلى جهاز آخر</string>
     <string name="backup">النسخ الاحتياطي</string>
     <string name="backup_text">ملف واحد يحتوي على كل شيء: المعاملات، الحسابات، التصنيفات، الوسوم، الميزانيات والوِجْدَات. احتفظ به في مكان آمن. يمكن لأي شخص يفتحه قراءته.</string>
+    <string name="backup_may_clear">قد يمسح هذا المتصفح ما تحفظه Dhanika هنا، مثلاً عندما تقل المساحة على الجهاز. لذا احتفظ بنسخة احتياطية.</string>
     <string name="backup_save">حفظ نسخة احتياطية</string>
     <string name="backup_saved">تم حفظ النسخة الاحتياطية</string>
     <string name="backup_open">استعادة نسخة احتياطية</string>

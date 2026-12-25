@@ -7,6 +7,8 @@ import dev.eknath.dhanika.data.DATABASE_FILE
 import dev.eknath.sqliteweb.browserSQLiteDriver
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 internal actual val deviceName = "Browser"
 
@@ -24,6 +26,12 @@ private fun browserSystem(): String = js("""(() => {
 })()""")
 
 private fun installedAsWebApp(): Boolean = js("matchMedia('(display-mode: standalone)').matches || navigator.standalone === true")
+
+// The web app asks the browser to keep its storage once it has started (webApp, main.kt). This reads what the browser answered.
+internal actual suspend fun browserMayClearData(): Boolean = suspendCoroutine { done -> askIfKept { kept -> done.resume(!kept) } }
+
+private fun askIfKept(answer: (Boolean) -> Unit): Unit =
+    js("{ Promise.resolve(navigator.storage?.persisted?.()).then((kept) => answer(kept === true), () => answer(false)); }")
 
 internal actual val platformModule: Module = module {
     single { Room.databaseBuilder<AppDatabase>(DATABASE_FILE).setDriver(browserSQLiteDriver()) }

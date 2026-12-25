@@ -344,6 +344,7 @@
     <string name="data_text">保留副本，或迁移至其他设备</string>
     <string name="backup">备份</string>
     <string name="backup_text">包含所有内容的单个文件：交易、账户、分类、标签、预算和小组件。请妥善保存。打开它的人都可以读取其内容。</string>
+    <string name="backup_may_clear">此浏览器可能会清除 Dhanika 保存在这里的数据，例如在设备空间不足时。请保留一份备份。</string>
     <string name="backup_save">保存备份</string>
     <string name="backup_saved">备份已保存</string>
     <string name="backup_open">恢复备份</string>

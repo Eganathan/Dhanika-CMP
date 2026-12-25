@@ -344,6 +344,7 @@
     <string name="data_text">एक प्रति रखें, या दूसरे डिवाइस पर जाएं</string>
     <string name="backup">बैकअप</string>
     <string name="backup_text">सब कुछ वाली एक फ़ाइल: लेनदेन, खाते, श्रेणियां, टैग, बजट और विजेट। इसे किसी सुरक्षित जगह पर रखें। इसे खोलने वाला कोई भी व्यक्ति इसे पढ़ सकता है।</string>
+    <string name="backup_may_clear">यह ब्राउज़र यहाँ Dhanika का रखा डेटा मिटा सकता है, जैसे डिवाइस में जगह कम पड़ने पर। इसलिए एक बैकअप रखें।</string>
     <string name="backup_save">बैकअप सहेजें</string>
     <string name="backup_saved">बैकअप सहेजा गया</string>
     <string name="backup_open">बैकअप पुनर्स्थापित करें</string>

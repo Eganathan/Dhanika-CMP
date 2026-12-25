@@ -13,6 +13,8 @@ internal actual val deviceName = "Computer"
 
 internal actual val browserOn: Pair<String, Boolean>? = null
 
+internal actual suspend fun browserMayClearData(): Boolean = false
+
 internal actual val platformModule: Module = module {
     single {
         val folder = File(System.getProperty("dhanika.data") ?: "${System.getProperty("user.home")}/.dhanika").apply { mkdirs() }
