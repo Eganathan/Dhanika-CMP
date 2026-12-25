@@ -112,5 +112,6 @@ Date;Amount;Note
 | Two ways | A question with two choices, `1,250` as 1,250 and as 1.25, neither chosen. **Add them** is off until one is pressed. The number to add then shows. After adding, the amount is the one chosen |
 | Doesn't fit | 2 to add, and "Lines that can't be read: 4" |
 | The app's own export | Export, then import that file: no question, and nothing new to add. After **Delete everything** (or on a second device), importing it brings the same amounts, times and tags |
+| Two ways, in yen | With the currency set to **Japanese yen**, open the two-ways file: no question, because yen has no cents. `1,250` is read as 1,250 |
 
 Also try the two-ways file with a screen reader: each choice is a radio button, and neither is selected at first.

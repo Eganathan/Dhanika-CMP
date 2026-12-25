@@ -69,7 +69,9 @@ internal fun readTable(text: String, now: Backup): Import {
     fun written(cells: List<String>) = cells.getOrNull(places.getValue(Column.Amount))?.trim().orEmpty()
     val shown = rows.mapNotNull { shownMark(written(it.second)) }
     val points = shown.count { it == '.' }
-    fun read(mark: Char) = rows.map { lineOf(it.second, places, now, mark, orZero = shown.isEmpty()) }
+    // "1,250" may be 1.25 only where nothing shows a mark, and never in a currency without cents, such as yen.
+    val orZero = shown.isEmpty() && now.preferences.currency.decimals > 0
+    fun read(mark: Char) = rows.map { lineOf(it.second, places, now, mark, orZero) }
     if (points * 2 != shown.size) return importOf(rows, read(if (points * 2 > shown.size) '.' else ','), now)
 
     // Neither has more. A mark is a way to read the file when it reads some line that the other reads differently, or not at all.

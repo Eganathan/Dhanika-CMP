@@ -6,8 +6,10 @@ import dev.eknath.dhanika.data.Category
 import dev.eknath.dhanika.data.Entry
 import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.data.Import
+import dev.eknath.dhanika.data.Preferences
 import dev.eknath.dhanika.data.readTable
 import dev.eknath.dhanika.data.toTable
+import dev.eknath.dhanika.util.Currency
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
@@ -90,6 +92,43 @@ class CsvImportTest {
         val onlyInABadLine = readTable("Date,Amount\nsoon,\"1,250\"\n2026-12-01,5\n", Empty)
         assertEquals(emptyList(), onlyInABadLine.ways)
         assertEquals(listOf(2), onlyInABadLine.unread)
+    }
+
+    @Test fun aCurrencyWithoutCentsIsNotOfferedAReadingWithCents() {
+        val yen = Empty.copy(preferences = Preferences(currency = Currency.JPY))
+        for ((amount, between) in listOf("1,250" to ';', "1.250" to ';', "1.250" to ',')) {
+            val import = readTable(file(amount, "300", between = between), yen)
+            assertEquals(emptyList(), import.ways, "asks about $amount")
+            assertEquals(listOf(1_250_00L, 300_00L), import.amounts, amount)
+        }
+        // Cents from before the currency was changed are still read, and so is a file that writes them.
+        assertEquals(listOf(12_50L, 1_250_00L), readTable(file("12.50", "1,250"), yen).amounts)
+    }
+
+    @Test fun whatIsNotAnAmountIsCountedByItsLine() {
+        val import = read("", "abc", "-5", "0", "0,00", "1,2,3", "12.3456","₹12", "1e3", "12,50.5", "7")
+        assertEquals(listOf(7_00L), import.amounts)
+        assertEquals((2..11).toList(), import.unread)
+        assertEquals(emptyList(), import.ways)
+    }
+
+    @Test fun aVeryLongAmountIsNotReadAndDoesNotCrash() {
+        for (long in listOf("9".repeat(100_000), "1" + ",000".repeat(50_000), "1" + ".000".repeat(50_000), "1,".repeat(50_000))) {
+            val import = read(long, "5", between = ';')
+            assertEquals(listOf(5_00L), import.amounts)
+            assertEquals(listOf(2), import.unread)
+        }
+    }
+
+    @Test fun aFileWithoutLinesOrColumnsAddsNothing() {
+        for (text in listOf("", "\n\n", "\uFEFF", "just words", "Date\n2026-12-01", "Date\tAmount\n2026-12-01\t5\n", "\"Date,Amount")) {
+            val import = readTable(text, Empty)
+            assertEquals(false to 0, import.hasColumns to import.count, text)
+        }
+        for (text in listOf("Date,Amount", "Date;Amount\r\n\r\n;;\r\n")) {
+            val import = readTable(text, Empty)
+            assertEquals(listOf(true, 0, 0, 0), listOf(import.hasColumns, import.count, import.unread.size, import.ways.size), text)
+        }
     }
 
     @Test fun theAppsOwnExportComesBackWithoutAQuestion() {

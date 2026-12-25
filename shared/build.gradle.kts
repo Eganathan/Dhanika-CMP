@@ -92,6 +92,8 @@ kotlin {
         named("desktopMain") {
             dependencies { implementation(libs.kotlinx.coroutines.swing) }
         }
+        // Only for tests: it lets one draw a screen on the desktop, then press in it.
+        named("desktopTest") { dependencies { implementation(compose.desktop.currentOs); implementation(libs.compose.uiTest) } }
     }
 }
 
