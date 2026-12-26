@@ -4,7 +4,13 @@ Compose Multiplatform parts with a look of their own, for any app: Android, iOS,
 
 ## Set up
 
-Put the app inside `KitTheme(KitStyle(…))`, with your colours and text styles. Nothing else is needed, on iOS either: the framework of an app needs no `export` for what this module uses inside.
+Put the app inside `KitTheme(KitStyle(…))`, with your colours and text styles. The framework of an iOS app needs no `export` for what this module uses inside.
+
+On iOS the app's `Info.plist` needs one line, which a Compose app usually has already: a sheet is a Compose view controller of its own, and Compose stops the app without it.
+
+```xml
+<key>CADisableMinimumFrameDurationOnPhone</key><true/>
+```
 
 The alert and the switch of iOS follow the window's light or dark style, not `KitStyle`. An app with its own light and dark switch should set `overrideUserInterfaceStyle` on its windows, as `shared/src/iosMain/.../SystemBars.ios.kt` does. The calendar and the choice menu follow `KitStyle` by themselves.
 
@@ -22,7 +28,7 @@ The alert and the switch of iOS follow the window's light or dark style, not `Ki
 
 Elsewhere these five have our own look.
 
-`Sheet`, with `SheetFor` and `SheetWhile`, is something to choose or fill in above the page. On iOS it is the system's sheet, shown by Calf, at full height. `actions` stay in view under what scrolls, and `mayClose` is asked before a drag or a press outside closes it.
+`Sheet`, with `SheetFor` and `SheetWhile`, is something to choose or fill in above the page. On iOS it is the system's sheet, shown by Calf, at full height. `actions` stay in view under what scrolls, and `mayClose` is asked before a drag or a press outside closes it. While the app isn't the active one the sheet shows nothing: it lies above anything the app draws to hide itself in the list of open apps.
 
 ```kotlin
 SheetWhile(open) { Sheet({ open = false }) { BasicText("Hello") } }

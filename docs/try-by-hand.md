@@ -247,6 +247,8 @@ Tests don't see these on iOS. Run on an iPhone and on an iPad simulator. For the
 | Set the simulator to a far time zone (**Settings → General → Date & Time**), pick the 1st of a month | The same day |
 | **ChoiceMenu** | A button with the chosen name, whole and not clipped. The menu marks the chosen one. With nothing chosen the button says what it is for |
 | App: **Add transaction** → date; **Budget → name → New budget** with **Leave** and **Keep editing**; a budget's list | As on Android, and nothing typed is lost without a question |
+| App: **Add transaction** → account → **Add account** | The list of accounts goes, and the short form for a new one opens and stays |
+| App: **Settings → Lock** on, open a sheet with amounts, go to the list of open apps, then leave the app for over a minute and come back | The list shows the sheet empty. On return the lock screen shows, and no sheet lies above it. After unlocking, the sheet is back or closed, never empty and stuck |
 | **Settings → Accessibility → Larger Text** at the largest, then all of the above | Words wrap or scroll, and no button is out of reach |
 | **Reduce Motion** on | Nothing of ours springs; the system's own parts move as the system's do |
 | On a real phone with VoiceOver: each of the five | Each is reached, named, and says its state. A sheet keeps VoiceOver inside it |
