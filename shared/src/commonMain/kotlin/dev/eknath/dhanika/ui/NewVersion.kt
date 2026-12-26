@@ -76,11 +76,15 @@ internal fun NewVersionLine(onMainPlace: Boolean, modifier: Modifier = Modifier)
             }
         }
     }
+    // Read now, while the website still has this version's files: a browser fetches words when they are first used, and
+    // after a release the file holds the new version's words at other places.
+    val words = stringResource(Res.string.new_version)
+    val button = stringResource(Res.string.reload)
     if (!out || !onMainPlace || LocalOpenForms.current.count > 0) return
     Panel(modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = Space.l, vertical = Space.xs).semantics { liveRegion = LiveRegionMode.Polite }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            Text(stringResource(Res.string.new_version), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            PressButton(stringResource(Res.string.reload), website.reload, look = PressLook.Soft)
+            Text(words, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            PressButton(button, website.reload, look = PressLook.Soft)
         }
     }
 }

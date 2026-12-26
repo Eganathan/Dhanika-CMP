@@ -96,6 +96,42 @@ Web app only. Open **Settings → Backup and import**.
 
 The page must still open as fast as before, also while Firefox's question is unanswered.
 
+## A new version of the web app
+
+A web app that is open says when another version is published, and offers to **Reload**. It looks when it comes back into view, and every half hour. To try a real update on your computer, build the site and serve a copy of it:
+
+```sh
+./gradlew :webApp:wasmJsBrowserDistribution
+rm -rf /tmp/dhanika-site && cp -R webApp/build/dist/wasmJs/productionExecutable /tmp/dhanika-site
+python3 -m http.server 8000 --directory /tmp/dhanika-site
+```
+
+The development run (`wasmJsBrowserDevelopmentRun`) publishes no version, so it never shows the line.
+
+### In a browser
+
+1. Open `http://localhost:8000`, set up, and add a transaction you will recognise. Reload once, so the app is kept for offline use. **Settings** ends with the version and commit.
+2. Raise `MARKETING_VERSION` in `version.properties` (say to `1.0.1`, and don't commit it). In a second terminal, run the first two commands above again.
+3. Go to another tab and back. On Home: "A new version of Dhanika is ready." with **Reload**. The page does not reload by itself.
+4. Open **Add transaction**, then a form in a sheet (the monthly limit), then **Add account**: no line on any of them. It is back once they are closed.
+5. Stop the server, close the tab and open the address again. The old version opens with your transaction, and says nothing.
+6. Start the server again and reload. The new version opens: **Settings** shows `1.0.1`, the transaction is there, and no line shows.
+7. Stop the server and reload once more. The new version opens with no connection.
+
+To see the line and press **Reload** itself, do steps 2 to 4 again with `1.0.2`, press **Reload**, and check the version and the transaction. Then put `version.properties` back with `git checkout version.properties`.
+
+In search, type `version` or `update`: the answer is the running version.
+
+### On a Home Screen app
+
+The data of a Home Screen app is its own, apart from the browser's. Use the iPhone simulator, which reaches `localhost`: open the address in its Safari, **Share → Add to Home Screen**, and open Dhanika from the icon. On an Android phone or emulator, run `adb reverse tcp:8000 tcp:8000`, then install the app from Chrome.
+
+Set up and add a transaction, close the app and open it once more. Publish a new version as in step 2, then switch to another app and back. The line shows. Press **Reload**: the new version opens and the transaction is there. Then try steps 5 to 7, closing the app from the app switcher instead of the tab.
+
+### The first release with this
+
+The app people have today does not look for new versions, so it shows no line for this release. It takes the new one when it is next opened with a connection. Before the release, add a transaction in the app on your phone's Home Screen (from [dhanika.eknath.dev](https://dhanika.eknath.dev)). After it, close and reopen the app, twice if the old version still shows: the transaction is there and **Settings** shows the new commit. The line appears from the release after this one.
+
 ## CSV import
 
 Open a file with **Settings → Backup and import → Import CSV**. To make one, save the lines below as a text file ending in `.csv`. Look at the sheet, then press **Cancel**, so each case starts from the same data. The region does not change how a file is read. It only changes how the sheet shows the amounts.

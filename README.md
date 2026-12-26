@@ -56,6 +56,7 @@ You need JDK 17 or newer.
 ./gradlew :androidApp:installFast    # the same without debugging, to judge how smooth it is
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun   # a browser
 ./gradlew desktopTest                # tests
+node --test webApp/tests/sw.test.mjs # tests of the service worker that keeps the web app offline
 ```
 
 For iOS, open `iosApp/iosApp.xcodeproj` in Xcode and run it. On a real iPhone, put your team id in `iosApp/Configuration/Config.xcconfig`; the app and its widget share an App Group, which Xcode registers for that team.
