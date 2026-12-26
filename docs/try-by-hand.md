@@ -248,6 +248,8 @@ Tests don't see these on iOS. Run on an iPhone and on an iPad simulator. For the
 | **ChoiceMenu** | A button with the chosen name, whole and not clipped. The menu marks the chosen one. With nothing chosen the button says what it is for |
 | App: **Add transaction** → date; **Budget → name → New budget** with **Leave** and **Keep editing**; a budget's list | As on Android, and nothing typed is lost without a question |
 | App: **Add transaction** → account → **Add account** | The list of accounts goes, and the short form for a new one opens and stays |
+| App: **Add transaction** → time, then turn the hour wheel down and up with a finger | The wheel turns, and the sheet does not come down with it |
+| App: a short question, such as **Settings → Delete everything** | It is a sheet at full height with little in it. Judge whether that reads well |
 | App: **Settings → Lock** on, open a sheet with amounts, go to the list of open apps, then leave the app for over a minute and come back | The list shows the sheet empty. On return the lock screen shows, and no sheet lies above it. After unlocking, the sheet is back or closed, never empty and stuck |
 | **Settings → Accessibility → Larger Text** at the largest, then all of the above | Words wrap or scroll, and no button is out of reach |
 | **Reduce Motion** on | Nothing of ours springs; the system's own parts move as the system's do |
