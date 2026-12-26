@@ -124,10 +124,22 @@ class GalleryUiTest {
         row("A switch in a sheet").assertIsOff()
     }
 
+    @Test fun aSheetThatAsksFirstLeavesOnlyWhenTheQuestionSaysSo() = gallery(390, 844) {
+        press("Open a sheet that asks first")
+        onNodeWithText("Close without asking").performClick()
+        onAllNodes(isDialog()).assertCountEquals(0)
+    }
+
     @Test fun pictures() {
         for ((window, width, height) in listOf(Triple("narrow", 390, 844), Triple("wide", 1100, 800))) {
             for (theme in listOf("light", "dark")) gallery(width, height) {
                 if (theme == "dark") press("Dark")
+                press("Open a long sheet")
+                photo("gallery-long-sheet-$window-$theme")
+                onNodeWithText("Done").performClick()
+                onNodeWithText("Calendar").performScrollTo()
+                onNodeWithText("Pick a day in a sheet").performScrollTo()
+                photo("gallery-new-parts-$window-$theme")
                 // Bringing what comes after into view leaves the whole part above it.
                 onNodeWithText("InkChip and Dock").performScrollTo()
                 photo("gallery-$window-$theme")
