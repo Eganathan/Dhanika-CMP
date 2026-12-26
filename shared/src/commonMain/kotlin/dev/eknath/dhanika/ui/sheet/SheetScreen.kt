@@ -123,6 +123,7 @@ fun SheetScreen(onBack: () -> Unit) {
         ScreenTitle(stringResource(Res.string.sheet), back = AppIcons.Back to stringResource(Res.string.back), onBack = onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.l)) {
             val now = status ?: return@Column
+            Text(stringResource(Res.string.sheet_sends), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (now.link == null) Connect(model) else Connected(now, model)
         }
     }

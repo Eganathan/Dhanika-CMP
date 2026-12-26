@@ -128,7 +128,7 @@
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
-    <string name="your_data_text">所有数据均保留在此设备上，除非您连接了自己的 Google 表格。这里没有账户，其他人也无法获取副本。如果您丢失或清空了设备，只能通过备份或您的表格来恢复。</string>
+    <string name="your_data_text">所有数据均保留在此设备上，除非您连接了自己的 Google 表格。这里没有账户，其他人也无法获取副本。如果您丢失或清空了设备，只有备份能恢复全部内容。表格能恢复您的交易、分类和账户。</string>
     <string name="version">Dhanika %1$s</string>
     <string name="new_version">Dhanika 有新版本了。</string>
     <string name="reload">重新加载</string>
@@ -139,6 +139,7 @@
 
     <string name="welcome">了解还剩多少钱可花</string>
     <string name="welcome_text">点击圆环的一部分来体验一下。</string>
+    <string name="welcome_example">示例</string>
     <string name="welcome_limit">每月预算限额</string>
     <string name="welcome_limit_text">查看剩余金额，包括本周的金额。</string>
     <string name="welcome_places">将所有资产汇聚一处</string>
@@ -461,7 +462,7 @@
     <string name="devices_linux_text">下载适用于 Debian 和 Ubuntu 的安装包。</string>
     <string name="devices_iphone">iPhone 和 iPad</string>
     <string name="devices_iphone_text">即将登陆 App Store。在此之前，请在 Safari 中将 dhanika.eknath.dev 添加到主屏幕。</string>
-    <string name="devices_sync">每个设备保留自己的数据。若要在所有设备上保持数据一致，请将每个设备连接到您的 Google 表格。</string>
+    <string name="devices_sync">每个设备保留自己的数据。Google 表格可以在设备间共享交易、分类和账户，但不包括预算、周期性交易或设置。</string>
     <string name="help">帮助</string>
     <string name="help_text">工作原理及问题反馈渠道</string>
     <string name="help_basics">基础知识</string>
@@ -491,15 +492,16 @@
     <string name="help_move">如何迁移到其他设备？</string>
     <string name="help_move_text">在“设置”>“备份与导入”下保存备份，并将文件传输到新设备。在那里，在首次打开的页面上或稍后在同一位置选择“恢复备份”。它会替换现有的数据。</string>
     <string name="help_sheet">我的手机和电脑可以共享同一数据吗？</string>
-    <string name="help_sheet_text">可以，通过您自己的 Google 表格，在“设置”>“您的 Google 表格”中进行设置。每个设备发送自身的更改并获取其他设备的更改。其他人无法获取副本，Dhanika 也不能。</string>
+    <string name="help_sheet_text">部分可以。通过您自己的 Google 表格（“设置”>“您的 Google 表格”），各设备共享交易、账户以及带限额的分类。预算、每月限额、周期性交易和设置保留在各自的设备上。其他人无法获取副本，Dhanika 也不能。</string>
     <string name="help_import">我可以从其他应用导入交易吗？</string>
     <string name="help_import_text">可以，作为 CSV 文件，在“设置”>“备份与导入”下导入。在添加任何内容之前，您会看到有多少笔新交易，已存在的交易会被跳过。</string>
     <string name="help_lock">应用锁能保护我的备份吗？</string>
     <string name="help_lock_text">不能。它只能锁住本设备上的应用。打开备份文件的任何人都可以读取它，因此请将其保存在安全的地方。</string>
 
     <string name="sheet">您的 Google 表格</string>
-    <string name="sheet_text">将数据保存在您自己的表格中，并在各设备间共享</string>
+    <string name="sheet_text">将交易、分类和账户保存在您自己的表格中，并在各设备间共享</string>
     <string name="sheet_about">Dhanika 无需此功能即可运行。借助它，您的交易、分类和账户也将保存在属于您的 Google 表格中。您可以在那里读取和修改它们，并将其用于您的其他设备。</string>
+    <string name="sheet_sends">会发送到表格的内容：交易、账户，以及带限额的分类。不会发送：预算、每月限额、周期性交易和设置，因此新设备无法从表格获得这些内容。如需转移，请在连接新设备之前先在其上恢复备份。</string>
     <string name="sheet_how">只需设置一次，大约需要五分钟。</string>
     <string name="sheet_step_copy">创建您自己的 Dhanika 表格副本。</string>
     <string name="sheet_step_copy_none">创建一个包含 Dhanika 脚本的 Google 表格。指南中说明了具体方法。</string>

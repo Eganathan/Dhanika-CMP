@@ -128,7 +128,7 @@
     <string name="theme_system">システム</string>
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>
-    <string name="your_data_text">独自のGoogleスプレッドシートを接続しない限り、すべてのデータはこのデバイス上に保持されます。アカウントはなく、他の誰もコピーを取得しません。デバイスを紛失したり消去したりした場合、バックアップまたはスプレッドシートからのみ復元できます。</string>
+    <string name="your_data_text">独自のGoogleスプレッドシートを接続しない限り、すべてのデータはこのデバイス上に保持されます。アカウントはなく、他の誰もコピーを取得しません。デバイスを紛失したり消去したりした場合、すべてを復元できるのはバックアップだけです。スプレッドシートから戻るのは取引、カテゴリ、口座です。</string>
     <string name="version">Dhanika %1$s</string>
     <string name="new_version">Dhanika の新しいバージョンがあります。</string>
     <string name="reload">再読み込み</string>
@@ -139,6 +139,7 @@
 
     <string name="welcome">残りの支出可能額を把握する</string>
     <string name="welcome_text">リングの一部をタップして試してみてください。</string>
+    <string name="welcome_example">例</string>
     <string name="welcome_limit">月ごとの予算</string>
     <string name="welcome_limit_text">今週の分も含めて、残りを確認できます。</string>
     <string name="welcome_places">すべてのお金を一箇所に</string>
@@ -461,7 +462,7 @@
     <string name="devices_linux_text">DebianおよびUbuntu用パッケージをダウンロードします。</string>
     <string name="devices_iphone">iPhoneおよびiPad</string>
     <string name="devices_iphone_text">App Storeにまもなく登場予定です。それまではSafariから dhanika.eknath.dev をホーム画面に追加してください。</string>
-    <string name="devices_sync">各デバイスは独自のデータを保持します。すべてのデバイスで同じデータを使用するには、それぞれをGoogleスプレッドシートに接続してください。</string>
+    <string name="devices_sync">各デバイスは独自のデータを保持します。Googleスプレッドシートで共有できるのは取引、カテゴリ、口座です。予算、定期的な取引、設定は共有されません。</string>
     <string name="help">ヘルプ</string>
     <string name="help_text">使い方と問題の報告方法</string>
     <string name="help_basics">基本</string>
@@ -491,15 +492,16 @@
     <string name="help_move">別のデバイスに移行するにはどうすればいいですか？</string>
     <string name="help_move_text">「設定」＞「バックアップとインポート」からバックアップを保存し、新しいデバイスにファイルを移動します。初回起動時または設定画面から「バックアップを復元」を選択してください。</string>
     <string name="help_sheet">スマホとパソコンで同じデータを共有できますか？</string>
-    <string name="help_sheet_text">はい、「設定」＞「あなたのGoogleスプレッドシート」からご自身のスプレッドシートを介して共有できます。各デバイスが変更を同期します。Dhanikaを含め、他の誰もコピーを取得しません。</string>
+    <string name="help_sheet_text">一部は共有できます。「設定」＞「あなたのGoogleスプレッドシート」からご自身のスプレッドシートを介して、取引、口座、上限つきのカテゴリを共有します。予算、月予算、定期的な取引、設定は各デバイスに残ります。Dhanikaを含め、他の誰もコピーを取得しません。</string>
     <string name="help_import">他のアプリから取引を取り込めますか？</string>
     <string name="help_import_text">はい、「設定」＞「バックアップとインポート」からCSVファイルでインポートできます。追加前に新しい取引の件数が表示され、既存のものは自動的に除外されます。</string>
     <string name="help_lock">アプリロックはバックアップも保護しますか？</string>
     <string name="help_lock_text">いいえ。このデバイス上のアプリをロックするだけです。バックアップファイルを開けば誰でも読めるため、安全な場所に保管してください。</string>
 
     <string name="sheet">あなたのGoogleスプレッドシート</string>
-    <string name="sheet_text">ご自身のスプレッドシートでデータを管理し、デバイス間で共有する</string>
+    <string name="sheet_text">取引、カテゴリ、口座をご自身のスプレッドシートで管理し、デバイス間で共有する</string>
     <string name="sheet_about">Dhanikaはこの機能なしでも動作します。接続すると、取引、カテゴリ、口座がご自身のGoogleスプレッドシートにも保存され、編集や他のデバイスでの利用が可能になります。</string>
+    <string name="sheet_sends">スプレッドシートに送信されるもの：取引、口座、上限つきのカテゴリ。送信されないもの：予算、月予算、定期的な取引、設定。そのため、新しいデバイスはこれらをスプレッドシートから受け取れません。移すには、新しいデバイスを接続する前にバックアップを復元してください。</string>
     <string name="sheet_how">一度だけセットアップします。約5分で完了します。</string>
     <string name="sheet_step_copy">Dhanika用スプレッドシートのコピーを作成します。</string>
     <string name="sheet_step_copy_none">Dhanikaスクリプトを含むGoogleスプレッドシートを作成します。手順はガイドをご覧ください。</string>

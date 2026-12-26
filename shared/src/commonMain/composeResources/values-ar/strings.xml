@@ -128,7 +128,7 @@
     <string name="theme_system">النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
-    <string name="your_data_text">كل شيء يبقى على هذا الجهاز، ما لم تقم بتوصيل جدول بيانات Google الخاص بك. لا يوجد حساب، ولا يحصل أي شخص آخر على نسخة. إذا فقدت الجهاز أو مسحته، فلن يعيده إلا النسخ الاحتياطي أو جدول بياناتك.</string>
+    <string name="your_data_text">كل شيء يبقى على هذا الجهاز، ما لم تقم بتوصيل جدول بيانات Google الخاص بك. لا يوجد حساب، ولا يحصل أي شخص آخر على نسخة. إذا فقدت الجهاز أو مسحته، فلن يعيد كل شيء إلا النسخ الاحتياطي. يعيد جدول البيانات معاملاتك وتصنيفاتك وحساباتك.</string>
     <string name="version">ذانيكا %1$s</string>
     <string name="new_version">إصدار جديد من ذانيكا جاهز.</string>
     <string name="reload">إعادة التحميل</string>
@@ -139,6 +139,7 @@
 
     <string name="welcome">اعرف ما تبقى للإنفاق</string>
     <string name="welcome_text">اضغط على جزء من الحلقة لتجربتها.</string>
+    <string name="welcome_example">مثال</string>
     <string name="welcome_limit">حد للشهر</string>
     <string name="welcome_limit_text">انظر ما تبقى، وكذلك لهذا الأسبوع.</string>
     <string name="welcome_places">كل أموالك في مكان واحد</string>
@@ -461,7 +462,7 @@
     <string name="devices_linux_text">قم بتنزيل الحزمة لـ Debian و Ubuntu.</string>
     <string name="devices_iphone">iPhone و iPad</string>
     <string name="devices_iphone_text">قريباً على App Store. حتى ذلك الحين، أضف dhanika.eknath.dev إلى شاشتك الرئيسية من Safari.</string>
-    <string name="devices_sync">كل جهاز يحتفظ ببياناته الخاصة. للحصول على نفس البيانات على كل منها، قم بتوصيل كل منها بـ Google Sheet الخاص بك.</string>
+    <string name="devices_sync">كل جهاز يحتفظ ببياناته الخاصة. يمكن لجدول بيانات Google الخاص بك مشاركة المعاملات والتصنيفات والحسابات بينها، لكن ليس الميزانيات أو المعاملات المتكررة أو الإعدادات.</string>
     <string name="help">المساعدة</string>
     <string name="help_text">كيف تعمل الأمور، وأين تبلغ عن مشكلة</string>
     <string name="help_basics">الأساسيات</string>
@@ -491,15 +492,16 @@
     <string name="help_move">كيف أتقن الانتقال إلى جهاز آخر؟</string>
     <string name="help_move_text">احفظ نسخة احتياطية تحت الإعدادات، النسخ الاحتياطي والاستيراد، وانقل الملف إلى الجهاز الجديد. هناك، اختر استعادة نسخة احتياطية في الصفحة الأولى، أو لاحقاً في نفس المكان. إنه يستبدل ما هو موجود هناك.</string>
     <string name="help_sheet">هل يمكن لهاتفي وكمبيوتري مشاركة نفس البيانات؟</string>
-    <string name="help_sheet_text">نعم، من خلال جدول بيانات Google الخاص بك، تحت الإعدادات، جدول بيانات Google الخاص بك. يرسل كل جهاز ما تغير ويأخذ ما غيره الآخرون. لا يحصل أي شخص آخر على نسخة، ولا حتى ذانيكا.</string>
+    <string name="help_sheet_text">جزئياً. من خلال جدول بيانات Google الخاص بك، تحت الإعدادات، جدول بيانات Google الخاص بك، تتشارك الأجهزة المعاملات والحسابات والتصنيفات مع حدودها. تبقى الميزانيات والحد الشهري والمعاملات المتكررة والإعدادات على كل جهاز. لا يحصل أي شخص آخر على نسخة، ولا حتى ذانيكا.</string>
     <string name="help_import">هل يمكنني جلب معاملات من تطبيق آخر؟</string>
     <string name="help_import_text">نعم، كملف CSV، تحت الإعدادات، النسخ الاحتياطي والاستيراد. قبل إضافة أي شيء، ترى عدد المعاملات الجديدة. تلك التي لديك بالفعل يتم استبعادها.</string>
     <string name="help_lock">هل قفل التطبيق يحمي نسخي الاحتياطية؟</string>
     <string name="help_lock_text">لا. إنه يقفل التطبيق على هذا الجهاز فقط. يمكن لأي شخص يفتح ملف النسخ الاحتياطي قراءته، لذا احتفظ به في مكان آمن.</string>
 
     <string name="sheet">جدول بيانات Google الخاص بك</string>
-    <string name="sheet_text">احتفظ ببياناتك في جدول بيانات تمتلكه، وشاركه بين أجهزتك</string>
+    <string name="sheet_text">احتفظ بمعاملاتك وتصنيفاتك وحساباتك في جدول بيانات تمتلكه، وشاركها بين أجهزتك</string>
     <string name="sheet_about">يعمل ذانيكا بدون هذا. وبواسطته، تكون معاملاتك وتصنيفاتك وحساباتك موجودة أيضاً في جدول بيانات Google ملك لك. يمكنك قراءتها وتغييرها هناك، واستخدامها على أجهزتك الأخرى.</string>
+    <string name="sheet_sends">يُرسل إلى جدول البيانات: المعاملات والحسابات والتصنيفات مع حدودها. لا تُرسل: الميزانيات والحد الشهري والمعاملات المتكررة والإعدادات، لذا لن يحصل عليها جهاز جديد من الجدول. لنقلها، استعد نسخة احتياطية على الجهاز الجديد قبل توصيله.</string>
     <string name="sheet_how">قم بإعداده مرة واحدة. يستغرق الأمر حوالي خمس دقائق.</string>
     <string name="sheet_step_copy">أنشئ نسختك الخاصة من جدول بيانات ذانيكا.</string>
     <string name="sheet_step_copy_none">أنشئ جدول بيانات Google يحتوي على نص برمجي ذانيكا. يوضح الدليل كيف.</string>

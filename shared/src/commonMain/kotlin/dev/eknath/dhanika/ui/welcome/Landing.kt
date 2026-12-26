@@ -130,10 +130,12 @@ internal fun Landing(onSetUp: () -> Unit, onDemo: (() -> Unit)?, restores: Boole
 private val example = listOf(1_250_000L, 420_000L, 680_000L, 350_000L, 180_000L)
 private const val EXAMPLE_LIMIT = 4_500_000L
 
+/** The amounts are made up, and the word under the ring says so, also while a part of it is in the middle. */
 @Composable
-private fun ExampleRing(size: Dp) {
+private fun ExampleRing(size: Dp) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
     val parts = remember { defaultCategories.zip(example) { category, minor -> RingPart(category.name, minor, category.color, category.icon) }.sortedByDescending { it.minor } }
-    PartsRing(parts, EXAMPLE_LIMIT, Modifier.sizeIn(maxWidth = size, maxHeight = size), onOpen = null) {
+    // Measured after the word, so a ring that is short of room gets smaller and the word stays.
+    PartsRing(parts, EXAMPLE_LIMIT, Modifier.weight(1f, fill = false).sizeIn(maxWidth = size, maxHeight = size), onOpen = null) {
         // Clear of the ring also with large text: the amount shrinks to what is left of the middle.
         Column(Modifier.padding(36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             BasicText(
@@ -143,6 +145,7 @@ private fun ExampleRing(size: Dp) {
             Text(stringResource(Res.string.budget_left), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+    Text(stringResource(Res.string.welcome_example), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** The title, shrunk to two lines where it must, and the line under it. A failed restore takes that line's place. */

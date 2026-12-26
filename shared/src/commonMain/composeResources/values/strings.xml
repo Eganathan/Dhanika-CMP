@@ -128,7 +128,7 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="your_data_text">Everything stays on this device, unless you connect a Google Sheet of your own. There is no account, and nobody else gets a copy. If you lose the device or clear it, only a backup or your sheet brings it back.</string>
+    <string name="your_data_text">Everything stays on this device, unless you connect a Google Sheet of your own. There is no account, and nobody else gets a copy. If you lose the device or clear it, only a backup brings everything back. A sheet brings back your transactions, categories and accounts.</string>
     <string name="version">Dhanika %1$s</string>
     <string name="new_version">A new version of Dhanika is ready.</string>
     <string name="reload">Reload</string>
@@ -139,6 +139,7 @@
 
     <string name="welcome">Know what is left to spend</string>
     <string name="welcome_text">Press a part of the ring to try it.</string>
+    <string name="welcome_example">Example</string>
     <string name="welcome_limit">A limit for the month</string>
     <string name="welcome_limit_text">See what is left, also for this week.</string>
     <string name="welcome_places">All your money in one place</string>
@@ -461,7 +462,7 @@
     <string name="devices_linux_text">Download the package for Debian and Ubuntu.</string>
     <string name="devices_iphone">iPhone and iPad</string>
     <string name="devices_iphone_text">Coming to the App Store. Until then, add dhanika.eknath.dev to your Home Screen from Safari.</string>
-    <string name="devices_sync">Each device keeps its own data. To have the same data on all of them, connect each to your Google Sheet.</string>
+    <string name="devices_sync">Each device keeps its own data. Your Google Sheet can share transactions, categories and accounts between them, but not budgets, repeating payments or settings.</string>
     <string name="help">Help</string>
     <string name="help_text">How things work, and where to report a problem</string>
     <string name="help_basics">The basics</string>
@@ -491,15 +492,16 @@
     <string name="help_move">How do I move to another device?</string>
     <string name="help_move_text">Save a backup under Settings, Backup and import, and bring the file to the new device. There, choose Restore a backup on the first page, or later in the same place. It replaces what is there.</string>
     <string name="help_sheet">Can my phone and my computer share the same data?</string>
-    <string name="help_sheet_text">Yes, through a Google Sheet of your own, under Settings, Your Google Sheet. Each device sends what changed and takes what the others changed. Nobody else gets a copy, not even Dhanika.</string>
+    <string name="help_sheet_text">Partly. Through a Google Sheet of your own, under Settings, Your Google Sheet, they share transactions, accounts, and categories with their limits. Budgets, the monthly limit, repeating payments and settings stay on each device. Nobody else gets a copy, not even Dhanika.</string>
     <string name="help_import">Can I bring transactions from another app?</string>
     <string name="help_import_text">Yes, as a CSV file, under Settings, Backup and import. Before anything is added, you see how many transactions are new. The ones you already have are left out.</string>
     <string name="help_lock">Does App lock protect my backups?</string>
     <string name="help_lock_text">No. It only locks the app on this device. Anyone who opens a backup file can read it, so keep it somewhere safe.</string>
 
     <string name="sheet">Your Google Sheet</string>
-    <string name="sheet_text">Keep your data in a sheet you own, and share it between your devices</string>
+    <string name="sheet_text">Keep your transactions, categories and accounts in a sheet you own, and share them between your devices</string>
     <string name="sheet_about">Dhanika works without this. With it, your transactions, categories and accounts are also in a Google Sheet that belongs to you. You can read and change them there, and use them on your other devices.</string>
+    <string name="sheet_sends">Sent to the sheet: transactions, accounts, and categories with their limits. Not sent: budgets, the monthly limit, repeating payments and settings, so a new device won't get them from the sheet. To move those, restore a backup on the new device before you connect it.</string>
     <string name="sheet_how">Set it up once. It takes about five minutes.</string>
     <string name="sheet_step_copy">Make your own copy of the Dhanika sheet.</string>
     <string name="sheet_step_copy_none">Make a Google Sheet with the Dhanika script in it. The guide shows how.</string>

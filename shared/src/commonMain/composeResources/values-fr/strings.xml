@@ -128,7 +128,7 @@
     <string name="theme_system">Système</string>
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
-    <string name="your_data_text">Tout reste sur cet appareil, à moins que vous ne connectiez votre propre Google Sheet. Il n\'y a pas de compte, et personne d\'autre n\'en a de copie. Si vous perdez l\'appareil ou l\'effacez, seuls une sauvegarde ou votre Google Sheet pourront le restaurer.</string>
+    <string name="your_data_text">Tout reste sur cet appareil, à moins que vous ne connectiez votre propre Google Sheet. Il n\'y a pas de compte, et personne d\'autre n\'en a de copie. Si vous perdez l\'appareil ou l\'effacez, seule une sauvegarde restaure tout. Un Google Sheet restaure vos transactions, catégories et comptes.</string>
     <string name="version">Dhanika %1$s</string>
     <string name="new_version">Une nouvelle version de Dhanika est prête.</string>
     <string name="reload">Recharger</string>
@@ -139,6 +139,7 @@
 
     <string name="welcome">Sachez ce qui reste à dépenser</string>
     <string name="welcome_text">Appuyez sur une partie de l\'anneau pour l\'essayer.</string>
+    <string name="welcome_example">Exemple</string>
     <string name="welcome_limit">Une limite pour le mois</string>
     <string name="welcome_limit_text">Voyez ce qu\'il reste, également pour cette semaine.</string>
     <string name="welcome_places">Tout votre argent au même endroit</string>
@@ -461,7 +462,7 @@
     <string name="devices_linux_text">Téléchargez le paquet pour Debian et Ubuntu.</string>
     <string name="devices_iphone">iPhone et iPad</string>
     <string name="devices_iphone_text">Bientôt sur l\'App Store. D\'ici là, ajoutez dhanika.eknath.dev à votre écran d\'accueil depuis Safari.</string>
-    <string name="devices_sync">Chaque appareil conserve ses propres données. Pour avoir les mêmes données sur tous, connectez chacun à votre Google Sheet.</string>
+    <string name="devices_sync">Chaque appareil conserve ses propres données. Votre Google Sheet peut partager entre eux les transactions, les catégories et les comptes, mais pas les budgets, les transactions récurrentes ni les paramètres.</string>
     <string name="help">Aide</string>
     <string name="help_text">Comment fonctionnent les choses, et où signaler un problème</string>
     <string name="help_basics">Les bases</string>
@@ -491,15 +492,16 @@
     <string name="help_move">Comment passer à un autre appareil ?</string>
     <string name="help_move_text">Enregistrez une sauvegarde sous Paramètres, Sauvegarde et importation, et apportez le fichier sur le nouvel appareil. Là, choisissez Restaurer une sauvegarde sur la première page, ou plus tard au même endroit. Cela remplace ce qui s\'y trouve.</string>
     <string name="help_sheet">Mon téléphone et mon ordinateur peuvent-ils partager les mêmes données ?</string>
-    <string name="help_sheet_text">Oui, via votre propre Google Sheet, sous Paramètres, Votre Google Sheet. Chaque appareil envoie ce qui a changé et prend ce que les autres ont changé. Personne d\'autre n\'en a de copie, pas même Dhanika.</string>
+    <string name="help_sheet_text">En partie. Via votre propre Google Sheet, sous Paramètres, Votre Google Sheet, ils partagent les transactions, les comptes et les catégories avec leurs limites. Les budgets, la limite mensuelle, les transactions récurrentes et les paramètres restent propres à chaque appareil. Personne d\'autre n\'en a de copie, pas même Dhanika.</string>
     <string name="help_import">Puis-je importer des transactions d\'une autre application ?</string>
     <string name="help_import_text">Oui, sous forme de fichier CSV, sous Paramètres, Sauvegarde et importation. Avant qu\'aucun ajout ne soit fait, vous voyez combien de transactions sont nouvelles. Celles que vous avez déjà sont laissées de côté.</string>
     <string name="help_lock">Le verrouillage de l\'application protège-t-il mes sauvegardes ?</string>
     <string name="help_lock_text">Non. Il verrouille uniquement l\'application sur cet appareil. Quiconque ouvre un fichier de sauvegarde peut le lire, alors conservez-le dans un endroit sûr.</string>
 
     <string name="sheet">Votre Google Sheet</string>
-    <string name="sheet_text">Conservez vos données dans un tableur qui vous appartient et partagez-le entre vos appareils</string>
+    <string name="sheet_text">Conservez vos transactions, catégories et comptes dans un tableur qui vous appartient et partagez-les entre vos appareils</string>
     <string name="sheet_about">Dhanika fonctionne sans cela. Avec lui, vos transactions, catégories et comptes se trouvent également dans un Google Sheet qui vous appartient. Vous pouvez les y lire et les modifier, et les utiliser sur vos autres appareils.</string>
+    <string name="sheet_sends">Envoyés au tableur : les transactions, les comptes et les catégories avec leurs limites. Non envoyés : les budgets, la limite mensuelle, les transactions récurrentes et les paramètres. Un nouvel appareil ne les recevra donc pas du tableur. Pour les transférer, restaurez une sauvegarde sur le nouvel appareil avant de le connecter.</string>
     <string name="sheet_how">Configurez-le une seule fois. Cela prend environ cinq minutes.</string>
     <string name="sheet_step_copy">Faites votre propre copie du Google Sheet Dhanika.</string>
     <string name="sheet_step_copy_none">Créez un Google Sheet contenant le script Dhanika. Le guide montre comment.</string>
