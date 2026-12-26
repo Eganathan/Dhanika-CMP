@@ -43,9 +43,11 @@ public class KitStyle(
     public val title: TextStyle = label,
     public val note: TextStyle = body,
     public val caption: TextStyle = label,
+    /** The text of what heads a question, above the page. */
+    public val heading: TextStyle = title,
 ) {
     /** For parts that lie on something with the colour of [surface], such as chips on a panel. They would be invisible there. */
-    public fun onSurface(): KitStyle = KitStyle(page, raised, raised, ink, quietInk, line, accent, onAccent, soft, onSoft, bad, label, body, corner, edge, title, note, caption)
+    public fun onSurface(): KitStyle = KitStyle(page, raised, raised, ink, quietInk, line, accent, onAccent, soft, onSoft, bad, label, body, corner, edge, title, note, caption, heading)
 }
 
 public val LocalKit: ProvidableCompositionLocal<KitStyle> = staticCompositionLocalOf { error("Wrap the app in KitTheme") }

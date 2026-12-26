@@ -39,7 +39,7 @@ fun DhanikaTheme(dark: Boolean, content: @Composable () -> Unit) {
             large = RoundedCornerShape(20.dp),
             extraLarge = RoundedCornerShape(28.dp),
         ),
-        content = { KitTheme(palette.toKit(type.labelLarge, type.bodyLarge, type.titleMedium, type.bodyMedium, type.labelSmall), content) },
+        content = { KitTheme(palette.toKit(type.labelLarge, type.bodyLarge, type.titleMedium, type.bodyMedium, type.labelSmall, type.titleLarge), content) },
     )
 }
 

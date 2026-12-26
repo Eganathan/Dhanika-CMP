@@ -1,7 +1,9 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
-// Components with their own look, for any app. It must never depend on Dhanika or on Material: it moves to its own repository later.
+// Components with their own look, for any app. It must never depend on Dhanika: it moves to its own repository later.
+// Nor on Material, in its public side and on Android, desktop and web. On iOS, Calf draws the system's kind of control
+// and brings Material along inside; only Native.ios.kt touches either of them.
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
@@ -32,6 +34,7 @@ kotlin {
             api(libs.compose.ui)
             api(libs.kotlinx.datetime) // for the calendar
         }
+        iosMain.dependencies { implementation(libs.calf.ui) } // brings Material along on iOS
         commonTest.dependencies { implementation(libs.kotlin.test) }
         // Only for tests: it lets one draw a component on the desktop, then press and type in it.
         named("desktopTest") { dependencies { implementation(compose.desktop.currentOs) } }

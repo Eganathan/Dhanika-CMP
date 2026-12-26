@@ -76,7 +76,7 @@ internal fun Palette.toScheme(dark: Boolean): ColorScheme = (if (dark) darkColor
 )
 
 /** The same colours for our own components. */
-internal fun Palette.toKit(label: TextStyle, body: TextStyle, title: TextStyle, note: TextStyle, caption: TextStyle) = KitStyle(
+internal fun Palette.toKit(label: TextStyle, body: TextStyle, title: TextStyle, note: TextStyle, caption: TextStyle, heading: TextStyle) = KitStyle(
     page = paper, surface = panel, raised = raised, ink = ink, quietInk = quietInk, line = line,
-    accent = accent, onAccent = onAccent, soft = accentSoft, onSoft = onAccentSoft, bad = bad, label = label, body = body, title = title, note = note, caption = caption,
+    accent = accent, onAccent = onAccent, soft = accentSoft, onSoft = onAccentSoft, bad = bad, label = label, body = body, title = title, note = note, caption = caption, heading = heading,
 )
