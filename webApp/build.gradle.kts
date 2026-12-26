@@ -35,8 +35,11 @@ val preloadWasm = tasks.register("preloadWasm") {
             wasm.map { "<link rel=\"preload\" href=\"$it\" as=\"fetch\" type=\"application/wasm\" crossorigin>" }
         val page = dist.resolve("index.html")
         val marker = Regex("<!-- preload:.*?-->")
-        check(marker.containsMatchIn(page.readText())) { "index.html has no preload marker" }
-        page.writeText(page.readText().replace(marker, links.joinToString("\n    ")))
+        // The page is not copied anew when nothing changed, so the lines of the build before are taken out first.
+        val before = page.readText().replace(Regex("\\n *<link rel=\"preload\"[^>]*>"), "")
+        check(marker.containsMatchIn(before)) { "index.html has no preload marker" }
+        // The marker stays above the lines, for the next build.
+        page.writeText(before.replace(marker) { (listOf(it.value) + links).joinToString("\n    ") })
     }
 }
 tasks.matching { it.name == "wasmJsBrowserDistribution" }.configureEach { finalizedBy(preloadWasm) }

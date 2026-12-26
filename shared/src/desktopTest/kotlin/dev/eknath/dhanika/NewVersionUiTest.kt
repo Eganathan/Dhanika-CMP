@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onFirst
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -48,6 +50,7 @@ import org.koin.mp.KoinPlatform
 
 private const val NEW = "A new version of Dhanika is ready."
 private const val RELOAD = "Reload"
+private const val SET_UP = "Set up my own"
 
 /** The line that says a new version is out, in the whole app: where it shows, and where it must not. And finding the version. */
 class NewVersionUiTest {
@@ -68,25 +71,34 @@ class NewVersionUiTest {
         data.deleteRecursively()
     }
 
-    /** The app, past its first steps, while the website says [published]. */
-    private fun app(published: String?, block: DesktopComposeUiTest.() -> Unit) {
+    private val screen = object : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry.createUnsafe(this)
+    }
+
+    /** The app, past its first steps unless [welcomed] is false, while the website says [published]. */
+    private fun app(published: String?, width: Int = 390, welcomed: Boolean = true, block: DesktopComposeUiTest.() -> Unit) =
+        app({ published }, width, welcomed, block)
+
+    private fun app(published: () -> String?, width: Int = 390, welcomed: Boolean = true, block: DesktopComposeUiTest.() -> Unit) {
         initKoin()
         val ledger = KoinPlatform.getKoin().get<Ledger>()
-        runBlocking { ledger.change { it.copy(welcomed = true) } }
+        if (welcomed) runBlocking { ledger.change { it.copy(welcomed = true) } }
         val store = ViewModelStore()
         try {
-            runDesktopComposeUiTest(390, 800) {
-                val owner = object : LifecycleOwner, ViewModelStoreOwner {
-                    override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+            runDesktopComposeUiTest(width, 800) {
+                screen.lifecycle.currentState = Lifecycle.State.RESUMED
+                val models = object : ViewModelStoreOwner {
                     override val viewModelStore = store
                 }
                 setContent {
                     CompositionLocalProvider(
-                        LocalLifecycleOwner provides owner, LocalViewModelStoreOwner provides owner,
-                        LocalWebsite provides Website({ published }, { reloads++ }),
+                        LocalLifecycleOwner provides screen, LocalViewModelStoreOwner provides models,
+                        LocalWebsite provides Website({ published() }, { reloads++ }),
                     ) { App() }
                 }
-                waitUntil(timeoutMillis = 10_000) { onAllNodes(hasContentDescription("Add transaction")).fetchSemanticsNodes().isNotEmpty() }
+                // A wide window names its add button, a narrow one only for a screen reader.
+                val first = if (welcomed) hasContentDescription("Add transaction") or hasText("Add transaction") else hasText(SET_UP)
+                waitUntil(timeoutMillis = 10_000) { onAllNodes(first).fetchSemanticsNodes().isNotEmpty() }
                 waitForIdle()
                 block()
             }
@@ -148,6 +160,81 @@ class NewVersionUiTest {
         waitForIdle()
         onNodeWithText("Save").assertExists()
         assertHidden()
+    }
+
+    @Test fun hiddenOnTheWelcomeSteps() = app("9.9.9 abc1234", welcomed = false) {
+        assertHidden()
+        press(SET_UP)
+        assertHidden()
+        press("Next")
+        onNodeWithText("Start").assertExists() // the second and last step
+        assertHidden()
+    }
+
+    @Test fun hiddenWhileTheMonthlyLimitSheetIsOpen() = app("9.9.9 abc1234") {
+        press("Set a monthly limit") // on Home it leads to Budget
+        assertShown()
+        press("Set a monthly limit")
+        onNodeWithText("Cancel").assertExists()
+        assertHidden()
+        press("Cancel")
+        assertShown()
+    }
+
+    @Test fun hiddenOnAnAccountAndItsBalanceSheet() = app("9.9.9 abc1234") {
+        press("Accounts")
+        press("Cash")
+        onNodeWithText("Correct balance").assertExists()
+        assertHidden()
+        press("Correct balance")
+        onNodeWithText("Cancel").assertExists()
+        assertHidden()
+    }
+
+    @Test fun asksAgainWhenTheAppComesBackToView() {
+        var published: String? = thisBuild
+        app({ published }) {
+            fun leaveAndComeBack() {
+                runOnUiThread { screen.lifecycle.currentState = Lifecycle.State.CREATED }
+                waitForIdle()
+                runOnUiThread { screen.lifecycle.currentState = Lifecycle.State.RESUMED }
+                waitForIdle()
+            }
+            assertHidden()
+
+            published = "9.9.9 abc1234"
+            leaveAndComeBack()
+            assertShown()
+
+            published = null // no connection this time: what was found before still holds
+            leaveAndComeBack()
+            assertShown()
+
+            published = thisBuild // the release was taken back
+            leaveAndComeBack()
+            assertHidden()
+        }
+    }
+
+    @Test fun inAWideWindowTooAndSearchLeadsToTheVersion() = app("9.9.9 abc1234", width = 1200) {
+        assertShown()
+        picture("new-version-wide")
+        onNode(hasSetTextAction()).performTextInput("version")
+        waitForIdle()
+        picture("search-version-wide")
+        press("Dhanika $shownVersion")
+        onNodeWithText("Dhanika $shownVersion").performScrollTo()
+        picture("settings-version-wide")
+    }
+
+    @Test fun searchInANarrowWindowLeadsToTheVersion() = app(null) {
+        press("Search")
+        onNode(hasSetTextAction()).performTextInput("update")
+        waitForIdle()
+        picture("search-version-narrow")
+        press("Dhanika $shownVersion")
+        onNodeWithText("Dhanika $shownVersion").performScrollTo()
+        picture("settings-version-narrow")
     }
 
     @Test fun nothingIsSaidAboutTheSameVersion() = app(thisBuild) { assertHidden() }
