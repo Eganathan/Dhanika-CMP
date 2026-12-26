@@ -18,7 +18,10 @@ kotlin {
         compilerOptions { jvmTarget = JvmTarget.JVM_11 }
     }
     iosArm64()
-    iosSimulatorArm64()
+    iosSimulatorArm64 {
+        // Compose asks the app's Info.plist before it makes a view controller, as a sheet does. A test has none of its own.
+        binaries.getTest("DEBUG").linkerOpts("-sectcreate", "__TEXT", "__info_plist", file("src/iosTest/Info.plist").absolutePath)
+    }
     @OptIn(ExperimentalWasmDsl::class) wasmJs { browser() }
     android {
         namespace = "dev.eknath.components"

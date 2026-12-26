@@ -25,9 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
@@ -48,7 +50,11 @@ import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierGregorian
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSLocale
+import platform.Foundation.NSNotificationCenter
 import platform.Foundation.currentLocale
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.UIKit.UIApplicationWillResignActiveNotification
+import platform.UIKit.UIViewController
 import platform.UIKit.NSDirectionalRectEdgeTrailing
 import platform.UIKit.NSLineBreakByTruncatingTail
 import platform.UIKit.UIAction
@@ -80,6 +86,44 @@ private val sheetsUp = mutableListOf<() -> Boolean>()
 
 /** About as long as the system takes to dismiss a sheet. */
 private const val DISMISSAL = 450L
+
+/** The controller at the top of what is presented over this one: the only one that can present. */
+private fun UIViewController.top(): UIViewController = generateSequence(this) { it.presentedViewController }.last()
+
+/** Something presented over this one is on its way in or out, and nothing can be presented until it is done. */
+private fun UIViewController.busy(): Boolean = generateSequence(presentedViewController) { it.presentedViewController }.any { it.isBeingPresented() || it.isBeingDismissed() }
+
+/**
+ * Calf presents from [LocalUIViewController]. That one may be presenting a sheet already, and then an alert or a second
+ * sheet would not appear. So this waits for what is leaving, and gives [content] the controller on top.
+ */
+@Composable
+private fun FromTheTop(wanted: () -> Boolean = { true }, content: @Composable () -> Unit) {
+    val here = LocalUIViewController.current
+    var top by remember(here) { mutableStateOf<UIViewController?>(null) }
+    LaunchedEffect(here) {
+        // A frame first, so that a sheet closing at the same time has said so. One closed while it waits is not shown.
+        do withFrameNanos { } while (!wanted() || sheetsUp.any { !it() } || here.busy())
+        top = here.top()
+    }
+    top?.let { CompositionLocalProvider(LocalUIViewController provides it, content = content) }
+}
+
+/** False while another app, the list of open apps or a system question has the person's attention. */
+@Composable
+private fun appIsActive(): Boolean {
+    var active by remember { mutableStateOf(true) }
+    DisposableEffect(Unit) {
+        val center = NSNotificationCenter.defaultCenter
+        val away = center.addObserverForName(UIApplicationWillResignActiveNotification, null, null) { active = false }
+        val back = center.addObserverForName(UIApplicationDidBecomeActiveNotification, null, null) { active = true }
+        onDispose {
+            center.removeObserver(away)
+            center.removeObserver(back)
+        }
+    }
+    return active
+}
 
 /** The one place that knows UIKit and Calf. */
 private object SystemControls : NativeControls {
@@ -126,17 +170,19 @@ private object SystemControls : NativeControls {
                 call()
             }
         }
-        AdaptiveAlertDialog(
-            onConfirm = { answer(yes) },
-            onDismiss = { answer(no) },
-            confirmText = confirm,
-            dismissText = dismiss,
-            title = title,
-            text = text,
-            iosConfirmButtonStyle = AlertDialogIosActionStyle.Destructive,
-            iosDismissButtonStyle = AlertDialogIosActionStyle.Cancel,
-            properties = DialogProperties(dismissOnClickOutside = false), // as the system's own alerts
-        )
+        FromTheTop {
+            AdaptiveAlertDialog(
+                onConfirm = { answer(yes) },
+                onDismiss = { answer(no) },
+                confirmText = confirm,
+                dismissText = dismiss,
+                title = title,
+                text = text,
+                iosConfirmButtonStyle = AlertDialogIosActionStyle.Destructive,
+                iosDismissButtonStyle = AlertDialogIosActionStyle.Cancel,
+                properties = DialogProperties(dismissOnClickOutside = false), // as the system's own alerts
+            )
+        }
         DisposableEffect(Unit) { onDispose { answered = true } }
     }
 
@@ -188,25 +234,28 @@ private object SystemControls : NativeControls {
                     MainScope().launch { last.hide() }
                 }
             }
-            AdaptiveBottomSheet(
-                onDismissRequest = {
-                    answers.gone()
-                    went = true
-                },
-                adaptiveSheetState = sheet,
-                containerColor = kit.raised,
-                contentColor = kit.ink,
-                dragHandle = null,
-            ) {
-                // The sheet may be a view controller of its own. What the app provides (its theme) is given to it again,
-                // with what the sheet itself provides (focus, keyboard, where UIKit views go) on top.
-                val own = currentCompositionLocalContext
-                CompositionLocalProvider(outer) {
-                    CompositionLocalProvider(own) {
-                        Column(
-                            Modifier.fillMaxWidth().background(kit.raised).imePadding().padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 20.dp),
-                            content = inside,
-                        )
+            FromTheTop(wanted) {
+                AdaptiveBottomSheet(
+                    onDismissRequest = {
+                        answers.gone()
+                        went = true
+                    },
+                    adaptiveSheetState = sheet,
+                    containerColor = kit.raised,
+                    contentColor = kit.ink,
+                ) {
+                    // The sheet may be a view controller of its own. What the app provides (its theme) is given to it again,
+                    // with what the sheet itself provides (focus, keyboard, where UIKit views go) on top.
+                    val own = currentCompositionLocalContext
+                    CompositionLocalProvider(outer) {
+                        CompositionLocalProvider(own) {
+                            // It lies above whatever the app draws to hide itself in the list of open apps, so it hides too.
+                            val shown = if (appIsActive()) 1f else 0f
+                            Column(
+                                Modifier.fillMaxWidth().background(kit.raised).alpha(shown).imePadding().padding(20.dp),
+                                content = inside,
+                            )
+                        }
                     }
                 }
             }
