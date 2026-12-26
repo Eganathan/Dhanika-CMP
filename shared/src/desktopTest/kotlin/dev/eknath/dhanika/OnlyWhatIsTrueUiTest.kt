@@ -11,11 +11,22 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.DesktopComposeUiTest
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import dev.eknath.components.Sheet
+import dev.eknath.components.SheetWhile
+import dev.eknath.dhanika.ui.LocalMessages
+import dev.eknath.dhanika.ui.Messages
+import dev.eknath.dhanika.ui.settings.HelpScreen
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
@@ -93,7 +104,7 @@ class OnlyWhatIsTrueUiTest {
     }
 
     private fun DesktopComposeUiTest.picture(name: String) {
-        val png = Image.makeFromBitmap(onAllNodes(isRoot()).onFirst().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes
+        val png = Image.makeFromBitmap(onAllNodes(isRoot()).onLast().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes
         File("build/shots/$name.png").apply { parentFile.mkdirs() }.writeBytes(png)
     }
 
@@ -128,10 +139,48 @@ class OnlyWhatIsTrueUiTest {
         }
 
     @Test fun theSheetScreenSaysWhatIsSentAndWhatIsNot() = shown(content = { SheetScreen(onBack = {}) }) {
-        waitUntil(timeoutMillis = 10_000) { onAllNodes(androidx.compose.ui.test.hasText("Connection code")).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Connection code")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Sent to the sheet: transactions, accounts, and categories with their limits.", substring = true).assertIsDisplayed()
         onNodeWithText("Not sent: budgets, the monthly limit, repeating payments and settings", substring = true).assertIsDisplayed()
         onNodeWithText("a new device won't get them from the sheet", substring = true).assertIsDisplayed()
         picture("sheet-what-is-sent")
+    }
+
+    @Test fun inAWideWindowTheSheetScreenSaysItToo() = shown(1180, 800, content = { SheetScreen(onBack = {}) }) {
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Connection code")).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Not sent: budgets", substring = true).assertIsDisplayed()
+        picture("sheet-what-is-sent-wide")
+    }
+
+    @Test fun devicesDoesNotSayThatASheetSharesEverything() {
+        listOf(390 to "devices-narrow", 1180 to "devices-wide").forEach { (width, shot) ->
+            shown(width, 900, content = { SheetWhile(true) { Sheet({}) { Devices(on = null, iPhoneApp = false) } } }) {
+                onNodeWithText("but not budgets, repeating payments or settings", substring = true).assertExists()
+                picture(shot)
+            }
+        }
+    }
+
+    @Test fun helpSaysWhatASheetBringsBack() = help(390, "help-narrow", "Where is my data?", "Can my phone and my computer share the same data?", "Partly.")
+
+    @Test fun helpSaysItInAWideWindowToo() = help(1180, "help-wide", "Where is my data?", "Can my phone and my computer share the same data?", "Partly.")
+
+    @Test fun helpInFrenchShowsNoBackslash() {
+        Locale.setDefault(Locale.FRANCE)
+        help(390, "help-french", "Où sont mes données ?", "Mon téléphone et mon ordinateur peuvent-ils partager les mêmes données ?", "En partie.")
+    }
+
+    @Composable
+    private fun Help() {
+        val scope = rememberCoroutineScope()
+        CompositionLocalProvider(LocalMessages provides remember { Messages(SnackbarHostState(), scope) }) { HelpScreen(onBack = {}) }
+    }
+
+    private fun help(width: Int, shot: String, where: String, share: String, answer: String) = shown(width, 1100, content = { Help() }) {
+        onNodeWithText(where).performClick()
+        onNodeWithText(share).performClick()
+        onNodeWithText(answer, substring = true).assertExists()
+        onAllNodes(hasText("\\", substring = true)).assertCountEquals(0)
+        picture(shot)
     }
 }

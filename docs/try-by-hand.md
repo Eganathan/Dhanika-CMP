@@ -17,6 +17,7 @@ A real iPhone and a real Android phone, with the app installed.
 | **Settings → Your Google Sheet**, before and after connecting | At the top: transactions, accounts and categories with their limits are sent. Budgets, the monthly limit, repeating payments and settings are not |
 | **Settings → Help**, "Can my phone and my computer share the same data?" | The answer starts with "Partly" and names what stays on each device |
 | Switch the phone to a language you read, and open the four places above | The new words are in that language, read well and are not cut off |
+| Switch the phone to French and go through Home, Settings and Help | Apostrophes read as `n'a`, with no `\` in front of them |
 
 ### A sheet and a second device
 
