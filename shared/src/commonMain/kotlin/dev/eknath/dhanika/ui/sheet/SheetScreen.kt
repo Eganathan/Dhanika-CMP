@@ -3,9 +3,13 @@ package dev.eknath.dhanika.ui.sheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -154,12 +158,16 @@ private fun Connect(model: SheetViewModel) {
 
 private const val LONGEST_CODE = 400
 
-/** The box for the connection code, and Paste beside it. A clipboard that gives nothing leaves the box as it was. */
+/**
+ * The box for the connection code, and Paste beside it, or under it where large text leaves no room beside.
+ * A clipboard that gives nothing leaves the box as it was.
+ */
 @Composable
 internal fun CodeBox(form: CodeForm, state: FormSnapshot<CodeField, StringResource>, clipboard: ClipboardText = rememberClipboardText()) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.Top) {
+    val narrowest = 150.dp * LocalDensity.current.fontScale // below this the box's own name is cut off
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         TextOf(
-            form, state, CodeField.Code, stringResource(Res.string.sheet_code), Modifier.weight(1f),
+            form, state, CodeField.Code, stringResource(Res.string.sheet_code), Modifier.weight(1f).widthIn(min = narrowest),
             keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password), longest = LONGEST_CODE,
         )
         PressButton(
