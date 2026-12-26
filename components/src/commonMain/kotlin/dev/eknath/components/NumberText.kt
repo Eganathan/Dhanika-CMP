@@ -72,13 +72,24 @@ public fun readNumber(text: String, marks: NumberMarks, decimals: Int = 2): Stri
     return (if (below) "-" else "") + whole + if (fraction.isEmpty()) "" else ".$fraction"
 }
 
-// Threes, as in "1,250,000", or lakhs, as in "12,50,000". One kind of mark all the way through.
-private val Groups = Regex("""[1-9]\d{0,2}([., '])\d{3}(\1\d{3})*|[1-9]\d?([., '])(\d{2}\3)*\d{3}""")
-
 private fun digitsOfGroups(text: String): String? = when {
     text.isNotEmpty() && text.all { it.isAsciiDigit() } -> text
-    Groups.matches(text) -> text.filter { it.isAsciiDigit() }
+    isGrouped(text) -> text.filter { it.isAsciiDigit() }
     else -> null
+}
+
+/**
+ * Threes, as in "1,250,000", or lakhs, as in "12,50,000". One kind of mark all the way through.
+ * Not a regular expression: on iOS that one runs out of stack on a very long paste, and the app stops.
+ */
+private fun isGrouped(text: String): Boolean {
+    val mark = text.firstOrNull { !it.isAsciiDigit() }?.takeIf { it in "., '" } ?: return false
+    val parts = text.split(mark)
+    val first = parts.first()
+    val rest = parts.drop(1)
+    if (first.firstOrNull() !in '1'..'9' || rest.any { part -> !part.all { it.isAsciiDigit() } }) return false
+    return first.length <= 3 && rest.all { it.length == 3 } ||
+        first.length <= 2 && rest.last().length == 3 && rest.dropLast(1).all { it.length == 2 }
 }
 
 private fun Char.isAsciiDigit() = this in '0'..'9'
