@@ -232,6 +232,25 @@ Open `iosApp/iosApp.xcodeproj` in Xcode and run it on a simulator.
 
 Show the on-screen keyboard first (**I/O → Keyboard → Toggle Software Keyboard**, ⌘K). Without it there is no **Done** button. Then run the iPhone rows of [Amount fields](#amount-fields). The simulator has no VoiceOver, so try that row on a phone.
 
+### What the system draws: switch, alert, sheet, calendar, choice menu
+
+Tests don't see these on iOS. Run on an iPhone and on an iPad simulator. For the gallery, add `--components` under **Product → Scheme → Edit Scheme → Run → Arguments** in a debug run, and take it out afterwards.
+
+| Do | Expect |
+|---|---|
+| Gallery: **Open a sheet** | A system sheet in the gallery's colours, with the switch visible in it, and it switches. Drag it down, open it again, press outside it (iPad) |
+| **Open a long sheet**, scroll down and back up | **Done** stays in view. Scrolling back up does not drag the sheet away |
+| In it, press the text field | The keyboard opens, and the field and **Done** can still be reached |
+| In it, **Ask above the sheet** | The system's alert lies above the sheet. One answer counts once, and the sheet stays |
+| **Open a sheet that asks first**, drag it down, then press outside it | It stays, and a second sheet asks. **Stay** keeps the first, **Leave** closes both, and it can be opened again |
+| **Pick a day in a sheet**, and the calendar on the page | The system's calendar, in the light or dark of the gallery, not cut off at the bottom. A pressed day is the day that shows after "Chosen". Pressing the chosen day again closes the sheet |
+| Set the simulator to a far time zone (**Settings → General → Date & Time**), pick the 1st of a month | The same day |
+| **ChoiceMenu** | A button with the chosen name, whole and not clipped. The menu marks the chosen one. With nothing chosen the button says what it is for |
+| App: **Add transaction** → date; **Budget → name → New budget** with **Leave** and **Keep editing**; a budget's list | As on Android, and nothing typed is lost without a question |
+| **Settings → Accessibility → Larger Text** at the largest, then all of the above | Words wrap or scroll, and no button is out of reach |
+| **Reduce Motion** on | Nothing of ours springs; the system's own parts move as the system's do |
+| On a real phone with VoiceOver: each of the five | Each is reached, named, and says its state. A sheet keeps VoiceOver inside it |
+
 ### The web app on a Home Screen
 
 The data of a Home Screen app is its own, apart from the browser's. The simulator reaches `localhost`: serve the site as under [Web app](#web-app), open the address in the simulator's Safari, **Share → Add to Home Screen**, and open Dhanika from the icon.
