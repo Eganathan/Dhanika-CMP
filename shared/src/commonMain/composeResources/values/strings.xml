@@ -9,6 +9,7 @@
     <string name="chosen">Chosen</string>
     <string name="categories">Categories</string>
     <string name="settings">Settings</string>
+    <string name="menu_file">File</string>
 
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
@@ -127,14 +128,18 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="your_data_text">Everything stays on this device, unless you connect a Google Sheet of your own. There is no account, and nobody else gets a copy. If you lose the device or clear it, only a backup or your sheet brings it back.</string>
+    <string name="your_data_text">Everything stays on this device, unless you connect a Google Sheet of your own. There is no account, and nobody else gets a copy. If you lose the device or clear it, only a backup brings everything back. A sheet brings back your transactions, categories and accounts.</string>
     <string name="version">Dhanika %1$s</string>
+    <string name="new_version">A new version of Dhanika is ready.</string>
+    <string name="reload">Reload</string>
+    <string name="find_version">version,update,upgrade,release,build,about</string>
     <string name="start_again">Delete everything</string>
     <string name="start_again_title">Delete everything?</string>
     <string name="start_again_text">All transactions, accounts, categories, tags and budgets are deleted from this device. This can't be undone. A connected Google Sheet keeps its rows and is disconnected.</string>
 
     <string name="welcome">Know what is left to spend</string>
     <string name="welcome_text">Press a part of the ring to try it.</string>
+    <string name="welcome_example">Example</string>
     <string name="welcome_limit">A limit for the month</string>
     <string name="welcome_limit_text">See what is left, also for this week.</string>
     <string name="welcome_places">All your money in one place</string>
@@ -324,6 +329,7 @@
     <string name="due_add_long">Add %1$s</string>
     <string name="due_skip_long">Skip %1$s this time</string>
     <string name="done">Done</string>
+    <string name="below_zero">Below zero</string>
 
     <string name="reminders">Payment reminders</string>
     <string name="reminders_text">The day before something repeats, and on the day a deposit ends. The name shows, the amount doesn't.</string>
@@ -342,6 +348,7 @@
     <string name="data_text">Keep a copy, or move to another device</string>
     <string name="backup">Backup</string>
     <string name="backup_text">One file with everything: transactions, accounts, categories, tags, budgets and widgets. Keep it somewhere safe. Anyone who opens it can read it.</string>
+    <string name="backup_may_clear">This browser may clear what Dhanika keeps here, for example when the device runs low on space. So keep a backup.</string>
     <string name="backup_save">Save a backup</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_open">Restore a backup</string>
@@ -364,6 +371,9 @@
     <string name="table_added">Transactions added</string>
     <string name="table_nothing">There is nothing new to add in this file.</string>
     <string name="table_wrong">This file has no Date and Amount columns. Nothing was changed.</string>
+    <string name="table_marks">How are the amounts written?</string>
+    <string name="table_marks_text">This file can be read two ways. Nothing is added until you choose.</string>
+    <string name="table_way">“%1$s” means %2$s</string>
 
     <string name="month_start">First day of the month</string>
     <string name="month_start_first">The 1st</string>
@@ -452,7 +462,7 @@
     <string name="devices_linux_text">Download the package for Debian and Ubuntu.</string>
     <string name="devices_iphone">iPhone and iPad</string>
     <string name="devices_iphone_text">Coming to the App Store. Until then, add dhanika.eknath.dev to your Home Screen from Safari.</string>
-    <string name="devices_sync">Each device keeps its own data. To have the same data on all of them, connect each to your Google Sheet.</string>
+    <string name="devices_sync">Each device keeps its own data. Your Google Sheet can share transactions, categories and accounts between them, but not budgets, repeating payments or settings.</string>
     <string name="help">Help</string>
     <string name="help_text">How things work, and where to report a problem</string>
     <string name="help_basics">The basics</string>
@@ -484,15 +494,16 @@
     <string name="help_move">How do I move to another device?</string>
     <string name="help_move_text">Save a backup under Settings, Backup and import, and bring the file to the new device. There, choose Restore a backup on the first page, or later in the same place. It replaces what is there.</string>
     <string name="help_sheet">Can my phone and my computer share the same data?</string>
-    <string name="help_sheet_text">Yes, through a Google Sheet of your own, under Settings, Your Google Sheet. Each device sends what changed and takes what the others changed. Nobody else gets a copy, not even Dhanika.</string>
+    <string name="help_sheet_text">Partly. Through a Google Sheet of your own, under Settings, Your Google Sheet, they share transactions, accounts, and categories with their limits. Budgets, the monthly limit, repeating payments and settings stay on each device. Nobody else gets a copy, not even Dhanika.</string>
     <string name="help_import">Can I bring transactions from another app?</string>
     <string name="help_import_text">Yes, as a CSV file, under Settings, Backup and import. Before anything is added, you see how many transactions are new. The ones you already have are left out.</string>
     <string name="help_lock">Does App lock protect my backups?</string>
     <string name="help_lock_text">No. It only locks the app on this device. Anyone who opens a backup file can read it, so keep it somewhere safe.</string>
 
     <string name="sheet">Your Google Sheet</string>
-    <string name="sheet_text">Keep your data in a sheet you own, and share it between your devices</string>
+    <string name="sheet_text">Keep your transactions, categories and accounts in a sheet you own, and share them between your devices</string>
     <string name="sheet_about">Dhanika works without this. With it, your transactions, categories and accounts are also in a Google Sheet that belongs to you. You can read and change them there, and use them on your other devices.</string>
+    <string name="sheet_sends">Sent to the sheet: transactions, accounts, and categories with their limits. Not sent: budgets, the monthly limit, repeating payments and settings, so a new device won't get them from the sheet. To move those, restore a backup on the new device before you connect it.</string>
     <string name="sheet_how">Set it up once. It takes about five minutes.</string>
     <string name="sheet_step_copy">Make your own copy of the Dhanika sheet.</string>
     <string name="sheet_step_copy_none">Make a Google Sheet with the Dhanika script in it. The guide shows how.</string>
@@ -502,6 +513,7 @@
     <string name="sheet_step_paste">Paste it here. Keep it to yourself: whoever has it can read and change your sheet.</string>
     <string name="sheet_guide">The whole guide, and what to do if something goes wrong</string>
     <string name="sheet_code">Connection code</string>
+    <string name="paste">Paste</string>
     <string name="sheet_code_wrong">This isn't a code from your sheet. It starts with dhanika:</string>
     <string name="sheet_connect">Connect</string>
     <string name="sheet_connecting">Connecting…</string>
@@ -535,4 +547,32 @@
     <string name="sheet_old_app">The script in your sheet needs a newer Dhanika. Update the app.</string>
     <string name="sheet_busy">The sheet is busy. Try again in a minute.</string>
     <string name="sheet_failed">The sync didn't work. Try again.</string>
+    <string name="num_thousand">Thousand</string>
+    <string name="num_lakh">Lakh</string>
+    <string name="num_lakhs">Lakhs</string>
+    <string name="num_crore">Crore</string>
+    <string name="num_crores">Crores</string>
+    <string name="num_million">Million</string>
+    <string name="num_millions">Millions</string>
+    <string name="num_billion">Billion</string>
+    <string name="num_billions">Billions</string>
+    <string name="num_trillion">Trillion</string>
+    <string name="num_trillions">Trillions</string>
+    <string name="menu">Menu</string>
+    <string name="new_item">New</string>
+    <string name="find_nothing">Nothing found. Try another word.</string>
+    <!-- Other words people type to find each place, separated by commas. -->
+    <string name="find_home">dashboard,left to spend,overview</string>
+    <string name="find_transactions">history,expenses,spending,list,income</string>
+    <string name="find_budget">limit,monthly limit,spend</string>
+    <string name="find_accounts">cash,card,bank,savings,loan,net worth</string>
+    <string name="find_settings">preferences,theme,dark mode,currency,clock,lock</string>
+    <string name="find_categories">groups,icons,colours</string>
+    <string name="find_tags">labels</string>
+    <string name="find_budgets">limits,category limit</string>
+    <string name="find_repeats">recurring,subscription,automatic,every month</string>
+    <string name="find_data">backup,export,import,restore,csv,save,copy,move</string>
+    <string name="find_sheet">google,sync,spreadsheet,cloud</string>
+    <string name="find_help">support,how to,faq,problem</string>
+    <string name="find_add">new,record,spent,received</string>
 </resources>

@@ -44,26 +44,24 @@ import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.Panel
 import dev.eknath.components.PickField
 import dev.eknath.dhanika.designsystem.ScreenTitle
-import dev.eknath.dhanika.designsystem.SectionTitle
+import dev.eknath.components.SectionTitle
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.ui.Choices
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.DayField
 import dev.eknath.dhanika.ui.FormSheet
-import dev.eknath.dhanika.ui.LocalCurrency
 import dev.eknath.dhanika.ui.LocalMessages
 import dev.eknath.dhanika.ui.SheetTitle
 import dev.eknath.dhanika.ui.SwitchRow
-import dev.eknath.dhanika.ui.TextOf
+import dev.eknath.dhanika.ui.AmountOf
 import dev.eknath.dhanika.ui.dateName
 import dev.eknath.dhanika.ui.dayName
 import dev.eknath.dhanika.ui.dotColor
 import dev.eknath.dhanika.ui.money
-import dev.eknath.dhanika.ui.moneyKeyboard
 import dev.eknath.dhanika.ui.rememberFail
 import dev.eknath.dhanika.ui.write
-import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.parseMoney
+import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.state.FormHandler
 import dev.eknath.state.FormState
 import dev.eknath.state.asContent
@@ -185,7 +183,7 @@ fun RepeatsScreen(onBack: () -> Unit) {
 private fun RepeatSheet(row: RepeatRow, onSave: (RepeatForm) -> Unit, onStop: () -> Unit, onClose: () -> Unit) {
     val form = rememberForm(row.repeat.id) { RepeatForm(row.repeat) }
     FormSheet(row.title(), form, { onSave(form) }, onClose) { state ->
-        TextOf(form, state, RepeatField.Amount, stringResource(Res.string.amount), prefix = LocalCurrency.current.symbol, keyboard = moneyKeyboard)
+        AmountOf(form, state, RepeatField.Amount, stringResource(Res.string.amount))
         Choices(stringResource(Res.string.repeat), Every.entries.map { it to stringResource(it.label) }, Every.valueOf(state[RepeatField.Every])) { form.change(RepeatField.Every, it.name) }
         DayField(stringResource(Res.string.repeat_day), LocalDate.parse(state[RepeatField.NextDay])) { form.change(RepeatField.NextDay, it.toString()) }
         SwitchRow(stringResource(Res.string.repeat_itself), stringResource(Res.string.repeat_itself_text), state[RepeatField.AddsItself].toBoolean()) { form.change(RepeatField.AddsItself, it.toString()) }

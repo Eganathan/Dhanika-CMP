@@ -50,7 +50,6 @@ import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.util.Period
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -66,12 +65,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.text.input.KeyboardType
 import dev.eknath.dhanika.data.EntryKind
 import dev.eknath.dhanika.data.EntryRow
 import dev.eknath.dhanika.designsystem.EmptyMessage
 import dev.eknath.dhanika.designsystem.ListRow
-import dev.eknath.dhanika.designsystem.Meter
+import dev.eknath.components.Meter
 import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.components.PickField
 import dev.eknath.dhanika.designsystem.Space
@@ -188,8 +186,6 @@ fun EntryLine(row: EntryRow, showDay: Boolean, selected: Boolean = false, inAcco
         },
     )
 }
-
-val moneyKeyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 
 @Composable
 fun SheetTitle(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)

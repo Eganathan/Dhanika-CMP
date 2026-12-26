@@ -7,9 +7,9 @@ import dev.eknath.dhanika.data.AccountType
 import dev.eknath.dhanika.data.Payout
 import dev.eknath.state.FormHandler
 import dev.eknath.state.FormState
-import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.parseBalance
 import dev.eknath.dhanika.util.parseMoney
+import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.today
 import dhanika.shared.generated.resources.*
 import kotlinx.datetime.LocalDate
@@ -27,7 +27,7 @@ fun checkAccount(values: Map<AccountField, String>): Map<AccountField, StringRes
     val type = values.type
     fun text(field: AccountField) = values.getValue(field)
     if (text(AccountField.Name).isBlank()) put(AccountField.Name, Res.string.need_name)
-    if (parseBalance(text(AccountField.Amount)) == null) put(AccountField.Amount, Res.string.need_amount)
+    if (openingOf(text(AccountField.Amount)) == null) put(AccountField.Amount, Res.string.need_amount)
     if (type.hasRate && text(AccountField.Rate).isNotBlank() && (parseMoney(text(AccountField.Rate)) ?: 100_01) > 100_00) put(AccountField.Rate, Res.string.need_rate)
     if (type.hasMonthly && text(AccountField.Monthly).isNotBlank() && parseMoney(text(AccountField.Monthly)) == null) put(AccountField.Monthly, Res.string.need_amount)
     if (type.isDeposit && text(AccountField.End).isNotEmpty() && text(AccountField.End) <= text(AccountField.Start)) put(AccountField.End, Res.string.need_end)
@@ -36,7 +36,7 @@ fun checkAccount(values: Map<AccountField, String>): Map<AccountField, StringRes
 /** Writes the form over [before], so what the form doesn't show is kept. */
 fun Map<AccountField, String>.toAccount(before: Account?): Account {
     val type = type
-    val amount = requireNotNull(parseBalance(getValue(AccountField.Amount)))
+    val amount = requireNotNull(openingOf(getValue(AccountField.Amount)))
     return (before ?: Account(name = "")).copy(
         name = getValue(AccountField.Name).trim(),
         type = type,
@@ -53,11 +53,14 @@ fun Map<AccountField, String>.toAccount(before: Account?): Account {
     )
 }
 
+/** Nothing typed is 0, so a new account doesn't start with a "0" to delete. */
+private fun openingOf(text: String) = if (text.isBlank()) 0L else parseBalance(text)
+
 private fun valuesOf(account: Account?, type: AccountType, name: String) = mapOf(
     AccountField.Type to (account?.type ?: type).name,
     AccountField.Name to (account?.name ?: name),
     AccountField.Purpose to account?.purpose.orEmpty(),
-    AccountField.Amount to editableMoney((account?.openingMinor ?: 0) * if (account?.type?.group == AccountGroup.Owed) -1 else 1),
+    AccountField.Amount to account?.openingMinor?.takeIf { it != 0L }?.let { editableMoney(if (account.type.group == AccountGroup.Owed) -it else it) }.orEmpty(),
     AccountField.Rate to account?.rateBasis?.let { editableMoney(it.toLong()) }.orEmpty(),
     AccountField.Payout to (account?.payout ?: Payout.AtEnd).name,
     AccountField.Start to (account?.startDay ?: today()).toString(),

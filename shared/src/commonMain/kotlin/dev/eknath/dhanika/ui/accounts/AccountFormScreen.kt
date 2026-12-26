@@ -36,12 +36,11 @@ import dev.eknath.state.Submit
 import dev.eknath.dhanika.ui.ArchiveSwitch
 import dev.eknath.dhanika.ui.Choices
 import dev.eknath.dhanika.ui.DayField
-import dev.eknath.dhanika.ui.LocalCurrency
+import dev.eknath.dhanika.ui.AmountOf
 import dev.eknath.dhanika.ui.SaveButton
 import dev.eknath.dhanika.ui.SwitchRow
 import dev.eknath.dhanika.ui.askBeforeLeaving
 import dev.eknath.state.compose.keepIn
-import dev.eknath.dhanika.ui.moneyKeyboard
 import dev.eknath.state.compose.restoreFrom
 import dhanika.shared.generated.resources.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,32 +105,31 @@ fun AccountSheet(before: Account?, type: AccountType, name: String, onSave: (Acc
 @Composable
 private fun Fields(form: AccountForm, state: FormSnapshot<AccountField, StringResource>, isNew: Boolean, short: Boolean = false) {
     val type = state.values.type
-    val symbol = LocalCurrency.current.symbol
 
     @Composable
-    fun field(field: AccountField, label: StringResource, prefix: String? = null, keyboard: KeyboardOptions = moneyKeyboard) =
-        TextOf(form, state, field, stringResource(label), prefix = prefix, keyboard = keyboard)
+    fun words(field: AccountField, label: StringResource) =
+        TextOf(form, state, field, stringResource(label), keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
 
-    val words = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
     Choices(stringResource(Res.string.type), AccountType.entries.map { it to stringResource(it.label) }, type) { form.change(AccountField.Type, it.name) }
-    field(AccountField.Name, Res.string.name, keyboard = words)
-    if (!short) field(AccountField.Purpose, Res.string.purpose, keyboard = words)
-    field(
-        AccountField.Amount,
-        when (type.group) {
-            AccountGroup.Everyday -> Res.string.now_have
-            AccountGroup.Savings -> Res.string.now_invested
-            AccountGroup.Owed -> Res.string.now_owe
-        },
-        prefix = symbol,
-        keyboard = KeyboardOptions.Default.takeIf { type.group == AccountGroup.Everyday } ?: moneyKeyboard, // a bank account can be below zero
+    words(AccountField.Name, Res.string.name)
+    if (!short) words(AccountField.Purpose, Res.string.purpose)
+    AmountOf(
+        form, state, AccountField.Amount,
+        stringResource(
+            when (type.group) {
+                AccountGroup.Everyday -> Res.string.now_have
+                AccountGroup.Savings -> Res.string.now_invested
+                AccountGroup.Owed -> Res.string.now_owe
+            },
+        ),
+        minus = type.group == AccountGroup.Everyday, // a bank account can be below zero
     )
     if (type.group == AccountGroup.Savings && isNew) {
         Text(stringResource(Res.string.move_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (short) return
-    if (type.hasMonthly) field(AccountField.Monthly, if (type == AccountType.Loan) Res.string.monthly_pay else Res.string.monthly_in, prefix = symbol)
-    if (type.hasRate) field(AccountField.Rate, Res.string.rate)
+    if (type.hasMonthly) AmountOf(form, state, AccountField.Monthly, stringResource(if (type == AccountType.Loan) Res.string.monthly_pay else Res.string.monthly_in))
+    if (type.hasRate) AmountOf(form, state, AccountField.Rate, stringResource(Res.string.rate), prefix = null, decimals = 2, lakhs = false) // not money
     if (type == AccountType.FixedDeposit) {
         Choices(stringResource(Res.string.payout), Payout.entries.map { it to stringResource(it.label) }, Payout.valueOf(state[AccountField.Payout])) { form.change(AccountField.Payout, it.name) }
     }

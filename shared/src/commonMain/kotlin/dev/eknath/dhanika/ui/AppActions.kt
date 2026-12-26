@@ -29,6 +29,15 @@ object FormRequest {
     fun done() { state.value = null }
 }
 
+/** Settings, asked for from outside the screens, such as by the Mac's menu. It waits like a form does. */
+object SettingsRequest {
+    private val state = MutableStateFlow(false)
+    val pending: StateFlow<Boolean> = state
+
+    fun ask() { state.value = true }
+    fun done() { state.value = false }
+}
+
 /** Opens the form for an action. Anything else, such as a normal start of the app, is ignored. */
 fun openAction(action: String?) {
     val form = when {

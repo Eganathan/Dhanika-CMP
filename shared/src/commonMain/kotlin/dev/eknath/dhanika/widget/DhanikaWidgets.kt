@@ -13,6 +13,7 @@ import dev.eknath.dhanika.designsystem.Palette
 import dev.eknath.dhanika.ui.ADD_EXPENSE
 import dev.eknath.dhanika.util.Currency
 import dev.eknath.dhanika.util.formatMoney
+import dev.eknath.dhanika.util.shownTenths
 import dev.eknath.widgetkit.NodeScope
 import dev.eknath.widgetkit.TextStyle
 import dev.eknath.widgetkit.TokenColor
@@ -78,8 +79,8 @@ fun dhanikaWidgets(ledger: Ledger, days: Flow<LocalDate> = currentDay()): Widget
     })
     number("net_worth", combine(worth, currency) { all, money -> Line(getString(Res.string.net_worth), formatMoney(all.netMinor, money)) })
     number("safety_net", combine(worth, currency) { all, money ->
-        val months = all.safetyMonths?.let { (it * 10).roundToInt() / 10.0 }
-        Line(getString(Res.string.safety_net), months?.let { getString(Res.string.widget_months_covered, "$it") } ?: formatMoney(all.safetyMinor, money))
+        val months = all.safetyMonths?.let { shownTenths((it * 10).roundToInt()) }
+        Line(getString(Res.string.safety_net), months?.let { getString(Res.string.widget_months_covered, it) } ?: formatMoney(all.safetyMinor, money))
     })
     component(
         "recent", height = LINE * 3, group = WidgetGroup.Numbers.name,

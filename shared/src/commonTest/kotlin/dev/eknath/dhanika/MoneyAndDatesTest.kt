@@ -3,6 +3,7 @@ package dev.eknath.dhanika
 import kotlin.test.assertTrue
 import kotlinx.datetime.plus
 import kotlinx.datetime.DateTimeUnit
+import dev.eknath.components.NumberMarks
 import dev.eknath.dhanika.util.Week
 import dev.eknath.dhanika.util.Period
 import dev.eknath.dhanika.util.Currency
@@ -25,25 +26,32 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 class MoneyAndDatesTest {
+    private val dot = NumberMarks('.', ',') // named, so that these don't depend on the region of the computer
+
     @Test fun anAmountIsReadableWhileTyping() {
-        assertEquals(listOf("₹0", "₹12,34,567", "₹1,250.", "₹0.5"), listOf("", "1234567", "1250.", "0.5").map { typedMoney(it, Currency.INR) })
-        assertEquals(1250_00, parseMoney("1250."))
+        assertEquals(listOf("₹0", "₹12,34,567", "₹1,250.", "₹0.5"), listOf("", "1234567", "1250.", "0.5").map { typedMoney(it, Currency.INR, dot) })
+        assertEquals(1250_00, parseMoney("1250.", dot))
     }
 
     @Test fun readsAmounts() {
-        assertEquals(125050, parseMoney("1,250.5"))
-        assertEquals(5, parseMoney("0.05"))
-        assertEquals(4200_00, parseMoney(" 4200 "))
+        assertEquals(125050, parseMoney("1,250.5", dot))
+        assertEquals(5, parseMoney("0.05", dot))
+        assertEquals(4200_00, parseMoney(" 4200 ", dot))
+    }
+
+    @Test fun aCommaBeforeTwoDigitsIsADecimalMark() {
+        assertEquals(12_50, parseMoney("12,50", dot))
+        assertEquals(7_50, parseMoney("7,5", dot))
     }
 
     @Test fun rejectsWhatIsNotAnAmount() =
-        listOf("", "abc", "-5", "1.234", ".", "99999999999999").forEach { assertNull(parseMoney(it), it) }
+        listOf("", "abc", "-5", "1.234", ".", "99999999999999").forEach { assertNull(parseMoney(it, dot), it) }
 
     @Test fun showsAmounts() {
-        assertEquals("₹0", formatMoney(0, Currency.INR))
-        assertEquals("₹12,34,567", formatMoney(1234567_00, Currency.INR))
-        assertEquals("$1,234,567.05", formatMoney(1234567_05, Currency.USD))
-        assertEquals("-₹1,000.50", formatMoney(-100050, Currency.INR))
+        assertEquals("₹0", formatMoney(0, Currency.INR, dot))
+        assertEquals("₹12,34,567", formatMoney(1234567_00, Currency.INR, dot))
+        assertEquals("$1,234,567.05", formatMoney(1234567_05, Currency.USD, dot))
+        assertEquals("-₹1,000.50", formatMoney(-100050, Currency.INR, dot))
     }
 
     @Test fun anAmountSurvivesEditing() =
@@ -57,7 +65,8 @@ class MoneyAndDatesTest {
         val clock = object : Clock {
             override fun now() = Instant.parse("2026-12-31T16:00:00Z") + testScheduler.currentTime.milliseconds
         }
-        val days = currentDay(clock) { TimeZone.of("Asia/Kolkata") }.take(2).toList()
+        // As an offset: a browser has no list of zone names, and India has no daylight saving.
+        val days = currentDay(clock) { TimeZone.of("+05:30") }.take(2).toList()
         assertEquals(listOf(LocalDate(2026, 12, 31), LocalDate(2027, 1, 1)), days)
     }
 

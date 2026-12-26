@@ -1,5 +1,14 @@
 package dev.eknath.dhanika.ui
 
+import dhanika.shared.generated.resources.new_item
+import dev.eknath.components.ShellAction
+import dhanika.shared.generated.resources.find_nothing
+import dhanika.shared.generated.resources.menu
+import dev.eknath.components.SearchIcons
+import dev.eknath.components.SearchFrame
+import dhanika.shared.generated.resources.search
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import dev.eknath.dhanika.ui.settings.HelpScreen
 import dev.eknath.dhanika.ui.sheet.SheetScreen
 import dev.eknath.dhanika.ui.budget.BudgetsScreen
@@ -13,6 +22,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
 import dev.eknath.components.tracksTouch
 import dev.eknath.components.LastTouch
 import dev.eknath.components.InkReveal
@@ -154,6 +165,14 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
         }
     }
 
+    val asksSettings by SettingsRequest.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(asksSettings, destination != null) {
+        if (asksSettings && destination != null) {
+            SettingsRequest.done()
+            goTo(SettingsRoute)
+        }
+    }
+
     val actions = remember(nav) {
         AccountActions(
             onForm = { nav.navigate(AccountFormRoute(it)) },
@@ -179,24 +198,46 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
         if (wide) place(stringResource(Res.string.settings), AppIcons.Settings, SettingsRoute) else null, // on a phone it is on Home
     )
     val addsAccount = destination?.hasRoute<AccountsRoute>() == true // the add button adds what the screen lists
+    var finds by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    fun go(to: Any) = when (to) {
+        HomeRoute, TransactionsRoute, BudgetRoute, AccountsRoute, SettingsRoute -> goTo(to)
+        is EntryRoute -> openNew(to)
+        else -> { nav.navigate(to) { launchSingleTop = true } }
+    }
+    // Only the screens that list money have something to add; Settings and the pages under it have nothing main to do.
+    val placed = if (wide) trail.place?.destination else destination
+    val adds = listOf(HomeRoute::class, TransactionsRoute::class, BudgetRoute::class, AccountsRoute::class).any { placed?.hasRoute(it) == true }
     CompositionLocalProvider(
         LocalCurrency provides preferences.currency,
         LocalHours24 provides preferences.hours24,
         LocalMessages provides remember { Messages(host, scope) },
         LocalLeaving provides leaving,
         LocalTrail provides trail,
+        LocalOpenForms provides remember { OpenForms() },
     ) {
         Box(Modifier.fillMaxSize().tracksTouch(touch)) { AppFrame(
             places = places,
             showPlaces = wide || places.any { it.selected },
             appName = stringResource(Res.string.app_name),
-            addLabel = stringResource(if (addsAccount) Res.string.add_account else Res.string.add_transaction),
-            addIcon = AppIcons.Add,
-            onAdd = { if (addsAccount) nav.navigate(AccountFormRoute()) else openNew(EntryRoute()) },
+            add = ShellAction(
+                stringResource(if (addsAccount) Res.string.add_account else Res.string.add_transaction),
+                stringResource(Res.string.new_item), AppIcons.Add,
+            ) { if (addsAccount) nav.navigate(AccountFormRoute()) else openNew(EntryRoute()) }.takeIf { adds },
             messages = host,
-        ) {
+            menuLabel = stringResource(Res.string.menu),
+            topBar = { start, end, body ->
+                SearchFrame(
+                    query, { query = it }, finds, { finds = it }, stringResource(Res.string.search), if (finds) findHits(query) else emptyList(),
+                    stringResource(Res.string.find_nothing), ::go, SearchIcons(AppIcons.Search, AppIcons.Close, AppIcons.Back),
+                    narrow = !wide, showBar = wide || places.any { it.selected }, start = start, end = end, content = body,
+                )
+            },
+        ) { Column(Modifier.fillMaxSize()) {
+            // Above the screens, so it covers nothing. Only on a main place: a form with a screen of its own is on top of one.
+            NewVersionLine(onMainPlace = destination?.isPlace() == true, Modifier.align(Alignment.CenterHorizontally))
             NavHost(
-                nav, startDestination = HomeRoute,
+                nav, startDestination = HomeRoute, modifier = Modifier.weight(1f),
                 enterTransition = { motion.enter(this, back = false) }, exitTransition = { motion.exit(this, back = false) },
                 popEnterTransition = { motion.enter(this, back = true) }, popExitTransition = { motion.exit(this, back = true) },
                 predictivePopEnterTransition = { motion.enterUnderFinger(this, it) }, predictivePopExitTransition = { motion.exitUnderFinger(this, it) },
@@ -242,7 +283,7 @@ fun MainScreen(preferences: Preferences, app: AppViewModel) {
                     InkReveal(touch) { trail.Around(entry) { EntryScreen(entry.toRoute<EntryRoute>(), onClose = { nav.navigateUp() }) } }
                 }
             }
-        } }
+        } } }
     }
 }
 

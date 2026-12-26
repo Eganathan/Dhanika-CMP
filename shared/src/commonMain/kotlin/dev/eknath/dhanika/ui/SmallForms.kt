@@ -21,9 +21,9 @@ import dev.eknath.state.FormHandler
 import dev.eknath.state.FormState
 import dev.eknath.state.compose.rememberForm
 import dev.eknath.dhanika.util.Currency
-import dev.eknath.dhanika.util.editableMoney
 import dev.eknath.dhanika.util.parseBalance
 import dev.eknath.dhanika.util.parseMoney
+import dev.eknath.dhanika.util.editableMoney
 import dhanika.shared.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -47,7 +47,7 @@ class LimitForm(current: Long?) : FormState<LimitField, StringResource, Long?> b
 fun LimitSheet(title: String, current: Long?, key: Any, onSave: (LimitForm) -> Unit, onClose: () -> Unit) {
     val form = rememberForm(key) { LimitForm(current) }
     FormSheet(title, form, { onSave(form) }, onClose) { state ->
-        TextOf(form, state, LimitField.Amount, stringResource(Res.string.amount), prefix = LocalCurrency.current.symbol, keyboard = moneyKeyboard)
+        AmountOf(form, state, LimitField.Amount, stringResource(Res.string.amount))
         Text(stringResource(Res.string.limit_help), style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -136,9 +136,9 @@ fun BalanceSheet(balance: AccountBalance, onSave: (BalanceForm) -> Unit, onClose
     val form = rememberForm { BalanceForm(balance) }
     val grows = balance.account.type == AccountType.Investment
     FormSheet(stringResource(if (grows) Res.string.update_value else Res.string.correct_balance), form, { onSave(form) }, onClose) { state ->
-        TextOf(
+        AmountOf(
             form, state, BalanceField.Amount, stringResource(if (grows) Res.string.value_now else if (balance.sign < 0) Res.string.owed_now else Res.string.balance_now),
-            prefix = LocalCurrency.current.symbol,
+            minus = true, // a card can be overpaid
         )
     }
 }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy policy · Dhanika</title>
-  <meta name="description" content="Dhanika's privacy policy: your money stays on your device, or in a Google Sheet you own. No account, no server, no ads, no tracking.">
+  <meta name="description" content="Dhanika's privacy policy: your money stays on your device, and goes to a Google Sheet you own only if you connect one. No account, no server, no ads, no tracking.">
   <link rel="icon" href="../logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../legal.css">
 </head>
@@ -16,18 +16,19 @@
   </header>
 
   <h1>Privacy policy</h1>
-  <p class="dates">In effect from 19 December 2026 · Last changed 19 December 2026</p>
+  <p class="dates">In effect from 19 December 2026 · Last changed 26 December 2026</p>
+  <p>What changed: this page now says that a Google Sheet gets only your transactions, accounts and categories, that each sync sends a name for the device, and that the web app looks for new versions and may download a font from Google. Start again is now called by its name in the app, Delete everything.</p>
 
   <section class="crux" aria-labelledby="crux">
     <h2 id="crux">The crux</h2>
     <ul>
       <li><strong>We never receive your money data.</strong> There is no Dhanika account and no Dhanika server.</li>
       <li><strong>Everything stays on your device</strong> unless you connect a Google Sheet of your own.</li>
-      <li>If you connect a sheet, your data goes <strong>from your device straight to your own Google account</strong>, over an encrypted connection. Not through us.</li>
+      <li>If you connect a sheet, your transactions, accounts and categories go <strong>from your device straight to your own Google account</strong>, over an encrypted connection. Not through us. Budgets, repeating payments and settings are not sent.</li>
       <li><mark>The sheet is not encrypted. Anyone who can open it, or who has its script link, can read it.</mark></li>
       <li><strong>No ads, no analytics, no tracking, no selling of data.</strong> Nothing in the app reports back to anyone.</li>
-      <li><mark>We can't recover your data, because we don't have it.</mark> Keep a backup or a sheet.</li>
-      <li>You can delete everything at any time: Settings → Start again.</li>
+      <li><mark>We can't recover your data, because we don't have it.</mark> Keep a backup. A sheet holds only your transactions, accounts and categories.</li>
+      <li>You can delete everything at any time: Settings → Delete everything.</li>
     </ul>
   </section>
 
@@ -57,9 +58,10 @@
   <table>
     <thead><tr><th>Data</th><th>Where it is kept</th><th>Who can see it</th></tr></thead>
     <tbody>
-      <tr><td>Transactions: amounts, dates, notes, categories, tags</td><td rowspan="4">On your device, in the app's own storage. On the web, in your browser's private storage for this site.</td><td rowspan="4">You, and anyone who can use your unlocked device. Also your own sheet, if you connect one.</td></tr>
-      <tr><td>Accounts and their balances</td></tr>
-      <tr><td>Budgets, repeating payments and deposits</td></tr>
+      <tr><td>Transactions: amounts, dates, notes, categories, tags</td><td rowspan="5">On your device, in the app's own storage. On the web, in your browser's private storage for this site.</td><td rowspan="3">You, and anyone who can use your unlocked device. Also your own sheet, if you connect one.</td></tr>
+      <tr><td>Accounts, deposits and their balances</td></tr>
+      <tr><td>Categories and their limits</td></tr>
+      <tr><td>Budgets and repeating payments</td><td rowspan="2">You, and anyone who can use your unlocked device. Not sent to a sheet.</td></tr>
       <tr><td>Settings (currency, monthly limit, first day of the month) and widget layouts</td></tr>
       <tr><td>The link to your sheet's script</td><td>On your device</td><td>You</td></tr>
     </tbody>
@@ -67,25 +69,26 @@
   <p>Dhanika does not ask for your name, email address, phone number, contacts, location, photos, bank logins or card numbers, and it does not read your messages or notifications.</p>
 
   <h2 id="collect">3. What we collect</h2>
-  <p><mark><strong>Nothing.</strong> No information from the app is sent to us, at any time.</mark> The app contains no analytics, advertising, crash-reporting or tracking code, and it makes no network requests except to the Google Sheet you connect (section 4).</p>
+  <p><mark><strong>Nothing.</strong> No information from the app is sent to us, at any time.</mark> The app contains no analytics, advertising, crash-reporting or tracking code, and the apps make no network requests except to the Google Sheet you connect (section 4). The web app also loads its own files from this website, and looks there now and then for a new version. It may also download a font from Google (section 8).</p>
   <div class="important">
     <strong>For Google Play's Data safety section</strong>
     Google counts any data that leaves the device as "collected", even when it goes to your own account. So Dhanika's Play listing says that financial information is collected <em>only if you turn on Google Sheet sync</em>, that it is optional, encrypted in transit, not shared, and deletable by you. It still never reaches us.
   </div>
 
   <h2 id="sheet">4. Google Sheet sync (optional)</h2>
-  <p>You can keep a copy of your data in a Google Sheet you own, to share it between your devices or to read it yourself. To do so you copy our sheet template into your Google account and deploy its script there yourself.</p>
+  <p>You can keep a copy of your transactions, accounts and categories in a Google Sheet you own, to share them between your devices or to read them yourself. To do so you copy our sheet template into your Google account and deploy its script there yourself.</p>
   <ul>
-    <li><strong>What is sent:</strong> your transactions, accounts, categories, budgets, repeating payments and settings. Each record carries a random identifier, so your devices can tell the same record apart from a new one. Nothing identifies you or your device.</li>
+    <li><strong>What is sent:</strong> your transactions with their tags, your accounts, and your categories with their limits. Each record carries a random identifier, so your devices can tell the same record apart from a new one. A sync also sends the connection's secret key and a name for the device, made of its kind and a random number, such as "Android 4f2a". Nothing says who you are.</li>
+    <li><strong>What is not sent:</strong> budgets, the monthly limit, repeating payments, settings and widget layouts. A new device doesn't get them from the sheet. A backup has them (section 5).</li>
     <li><strong>Where it goes:</strong> from your device to the script in your Google account, over HTTPS. It does not pass through us, and we have no access to your sheet or your script.</li>
-    <li><strong>When:</strong> a few seconds after you change something, when you open the app, and when you choose Sync now.</li>
+    <li><strong>When:</strong> a few seconds after you change something, when you open or leave the app, and when you choose Sync now. With Sync by itself turned off, only when you choose Sync now.</li>
     <li><strong>Who runs it:</strong> Google. Your sheet and script are covered by <a href="https://policies.google.com/privacy">Google's privacy policy</a> and terms, and by the sharing settings you choose for the sheet.</li>
   </ul>
   <div class="important">
     <strong>Important: the sheet is readable</strong>
     The data in the sheet is not encrypted, so that you can read and edit it. <mark>Anyone who can open the sheet, or who has the link to its script, can read your data.</mark> Don't share either. If a link leaks, deploy the script again to get a new one.
   </div>
-  <p>Turning sync off, or choosing Start again, stops sending. It does not delete the sheet; that is yours to delete in Google Drive.</p>
+  <p>Disconnecting, or choosing Delete everything, stops sending. It does not delete the sheet; that is yours to delete in Google Drive.</p>
 
   <h2 id="backups">5. Backups</h2>
   <p>Settings → Backup and import saves one file with all your data, to a place you choose. It stays where you put it; we never see it.</p>
@@ -98,7 +101,7 @@
   <table>
     <thead><tr><th>Permission</th><th>Why</th></tr></thead>
     <tbody>
-      <tr><td>Internet</td><td>Only to reach the Google Sheet you connect. Without a sheet, Dhanika makes no network requests.</td></tr>
+      <tr><td>Internet</td><td>Only to reach the Google Sheet you connect. Without a sheet, the app makes no network requests.</td></tr>
       <tr><td>Notifications (Android, iPhone)</td><td>Payment reminders, if you turn them on.</td></tr>
       <tr><td>Run at start-up (Android)</td><td>To set your reminders again after the phone restarts.</td></tr>
       <tr><td>Face, fingerprint or screen lock</td><td>Only if you turn on App lock. Your phone checks it; Dhanika never sees your face, fingerprint or code.</td></tr>
@@ -114,7 +117,8 @@
 
   <h2 id="web">8. The website and downloads</h2>
   <p>The web app and these pages are served by GitHub Pages, and the desktop and phone files are downloaded from GitHub Releases. Like any web host, GitHub receives your IP address and browser details when you visit or download, under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. We don't add cookies, analytics or trackers to these pages.</p>
-  <p>The web app keeps its own files in your browser so it opens quickly and works offline. Your money data is kept separately, in the browser's private storage for this site, and never leaves it unless you connect a sheet.</p>
+  <p>The web app keeps its own files in your browser so it opens quickly and works offline. While it is open, it looks now and then whether a newer version is published here, and nothing of your data goes with that request. Your money data is kept separately, in the browser's private storage for this site, and never leaves it unless you connect a sheet.</p>
+  <p>When the screen needs letters that the app's own font doesn't have, such as Tamil, Hindi, Arabic or Chinese ones, the web app downloads a font for them from Google Fonts. Google then receives your IP address and browser details, and can tell which font was asked for. What you wrote is not sent.</p>
   <p>If you report a problem through GitHub Issues, what you write there is public. The report link only adds the app's version. Please don't include your financial details.</p>
 
   <h2 id="stores">9. App stores and other services</h2>
@@ -130,14 +134,14 @@
   <h2 id="delete">11. Keeping and deleting your data</h2>
   <p>Your data stays as long as you keep it. We keep nothing, so there is nothing for us to delete.</p>
   <ul>
-    <li><strong>Everything on a device:</strong> Settings → Start again, or uninstall the app. On the web, clear this site's data in your browser.</li>
-    <li><strong>One item:</strong> delete it in the app. With a sheet connected, the deletion is synced to the sheet.</li>
+    <li><strong>Everything on a device:</strong> Settings → Delete everything, or uninstall the app. On the web, clear this site's data in your browser.</li>
+    <li><strong>One item:</strong> delete it in the app. With a sheet connected, deleting a transaction, account or category is synced to the sheet.</li>
     <li><strong>The sheet:</strong> delete it in your Google Drive, and remove the script's deployment.</li>
     <li><strong>Backups:</strong> delete the files wherever you saved them.</li>
   </ul>
   <div class="important">
     <strong>Important</strong>
-    <mark>Deleted data can't be recovered by us.</mark> Without a backup or a sheet, losing or resetting your device means losing your Dhanika data.
+    <mark>Deleted data can't be recovered by us.</mark> Without a backup, losing or resetting your device means losing your Dhanika data. A sheet brings back only your transactions, accounts and categories.
   </div>
 
   <h2 id="rights">12. Your rights</h2>

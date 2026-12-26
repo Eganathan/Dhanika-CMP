@@ -57,6 +57,8 @@ android {
         }
     }
     buildTypes {
+        // A build from a laptop installs beside the released app and never touches its data.
+        debug { applicationIdSuffix = ".dev" }
         release {
             if (releaseKey != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true

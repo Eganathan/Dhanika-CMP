@@ -5,17 +5,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -35,22 +39,32 @@ public fun typeAmount(value: String, key: Char, decimals: Int = 2, maxDigits: In
     }
 }
 
-/** Number keys for an amount, always in the same place and bigger than the system keyboard's. */
+/**
+ * Number keys for an amount, always in the same place and bigger than the system keyboard's.
+ * The mark key shows [decimalMark], and with no [decimals] its place stays empty. [value] is always in the plain form, with ".".
+ * The keys run 1 2 3 from the left in every language, as on a phone.
+ */
 @Composable
-public fun AmountPad(value: String, onChange: (String) -> Unit, deleteIcon: ImageVector, deleteLabel: String, modifier: Modifier = Modifier) {
+public fun AmountPad(
+    value: String, onChange: (String) -> Unit, deleteIcon: ImageVector, deleteLabel: String, modifier: Modifier = Modifier,
+    decimals: Int = 2, decimalMark: Char = '.',
+) {
     val kit = LocalKit.current
     val number = kit.label.merge(TextStyle(fontSize = 22.sp, lineHeight = 28.sp, color = kit.ink))
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf("123", "456", "789", ".0$DELETE_KEY").forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { key ->
-                    PressButton(
-                        { onChange(typeAmount(value, key)) },
-                        Modifier.weight(1f).then(if (key == DELETE_KEY) Modifier.semantics { contentDescription = deleteLabel } else Modifier),
-                        look = PressLook.Plain, haptic = HapticFeedbackType.KeyboardTap, padding = PaddingValues(4.dp),
-                    ) { color ->
-                        if (key == DELETE_KEY) Image(deleteIcon, null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(color))
-                        else BasicText(key.toString(), style = number)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            listOf("123", "456", "789", ".0$DELETE_KEY").forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { key ->
+                        if (key == '.' && decimals == 0) Spacer(Modifier.weight(1f))
+                        else PressButton(
+                            { onChange(typeAmount(value, key, decimals)) },
+                            Modifier.weight(1f).then(if (key == DELETE_KEY) Modifier.semantics { contentDescription = deleteLabel } else Modifier),
+                            look = PressLook.Plain, haptic = HapticFeedbackType.KeyboardTap, padding = PaddingValues(4.dp),
+                        ) { color ->
+                            if (key == DELETE_KEY) Image(deleteIcon, null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(color))
+                            else BasicText((if (key == '.') decimalMark else key).toString(), style = number)
+                        }
                     }
                 }
             }

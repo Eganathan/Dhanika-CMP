@@ -22,6 +22,12 @@ internal actual val deviceName = "iPhone"
 
 internal actual val browserOn: Pair<String, Boolean>? = null
 
+internal actual suspend fun browserMayClearData(): Boolean = false
+
+internal actual suspend fun publishedVersion(): String? = null
+
+internal actual fun reload() = Unit
+
 internal actual val platformModule: Module = module {
     single { Room.databaseBuilder<AppDatabase>("${documents()}/$DATABASE_FILE").setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO) }
     single<Shortcuts> { IosShortcuts(::shortcutSymbol) }

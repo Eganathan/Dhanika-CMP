@@ -62,6 +62,7 @@ kotlin {
             api(projects.reminders)
             implementation(projects.applock)
             implementation(projects.stateCompose)
+            implementation(projects.find)
             api(projects.state)
             implementation(projects.widgetkitEditor)
             implementation(projects.files)
@@ -91,6 +92,8 @@ kotlin {
         named("desktopMain") {
             dependencies { implementation(libs.kotlinx.coroutines.swing) }
         }
+        // Only for tests: it lets one draw a screen on the desktop, then press in it.
+        named("desktopTest") { dependencies { implementation(compose.desktop.currentOs); implementation(libs.compose.uiTest) } }
     }
 }
 

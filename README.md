@@ -35,15 +35,23 @@ It runs on Android, iOS, desktop and the web from one Kotlin Multiplatform codeb
 
 Every component can be seen and tried at [dhanika.eknath.dev/#components](https://dhanika.eknath.dev/#components).
 
+What someone sees first is in `shared/.../ui/welcome`: the landing screen (`Landing.kt`), then two steps of setting up. The landing screen never scrolls, so a new line on it needs its height counted in `landingParts` (the word under the example ring isn't counted: the ring gets smaller instead). What tests can't show is in `docs/try-by-hand.md`.
+
 ## Your data
 
-Settings can save everything as one backup file and bring it back, or export and import transactions as a CSV table. A new version of the app upgrades the data it finds. If it ever can't, it says so and deletes nothing.
+Settings can save everything as one backup file and bring it back, or export and import transactions as a CSV table. An imported table may have `;` between its columns and a decimal comma. One mark is chosen for the whole file, and the person is asked when it could be either (`data/Table.kt`). A new version of the app upgrades the data it finds. If it ever can't, it says so and deletes nothing. A new table or column needs a row or a value in `money()` in `DatabaseTest.kt`, which checks the upgrade from every version. The web app asks the browser to keep its storage, and the backup screen says so when the browser didn't agree.
+
+A connected Google Sheet gets only transactions, categories and accounts (`data/SyncMark.kt`). Budgets, repeating payments and settings stay on the device. The sheet screen, Help, the pages in `webApp/src/wasmJsMain/resources`, `sheet/README.md` and `RELEASES.md` say so: change them together with what is sent.
 
 ## Forms
 
 Every form that saves something is a small class that follows one interface, `FormState`: change a field, leave it, submit. The class says what its fields are, what makes them right and what it produces. When a message shows, what happens on a double press and what a failed save keeps is the same everywhere. See `CategoryForm.kt` for a short example.
 
-Colours live in `designsystem/Palette.kt`, used by both the app and the widget. Text lives in `shared/src/commonMain/composeResources/values/strings.xml`.
+A short form in a sheet is a `FormSheet`, which asks before a stray press, drag or Back loses a change. A UI test sends Back with `DirectNavigationEventInput` (`FormSheetUiTest.kt`); a test window passes no Escape on.
+
+An amount is typed into `AmountOf` (`ui/Forms.kt`), never `TextOf`. It groups the number while it is typed, and the form holds the plain number (`1250.50`), so fill it with `editableMoney`.
+
+Colours live in `designsystem/Palette.kt`, used by both the app and the widget. Text lives in `shared/src/commonMain/composeResources/values/strings.xml`. Write an apostrophe as it is: `\'` shows the backslash on screen.
 
 ## Run it
 
@@ -55,6 +63,7 @@ You need JDK 17 or newer.
 ./gradlew :androidApp:installFast    # the same without debugging, to judge how smooth it is
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun   # a browser
 ./gradlew desktopTest                # tests
+node --test webApp/tests/sw.test.mjs # tests of the service worker that keeps the web app offline
 ```
 
 For iOS, open `iosApp/iosApp.xcodeproj` in Xcode and run it. On a real iPhone, put your team id in `iosApp/Configuration/Config.xcconfig`; the app and its widget share an App Group, which Xcode registers for that team.

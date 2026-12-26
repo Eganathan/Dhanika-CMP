@@ -1,5 +1,9 @@
 package dev.eknath.dhanika
 
+import androidx.compose.ui.unit.dp
+import dev.eknath.dhanika.ui.welcome.LandingParts
+import dev.eknath.dhanika.ui.welcome.LandingRows
+import dev.eknath.dhanika.ui.welcome.landingParts
 import kotlinx.datetime.LocalTime
 import kotlinx.coroutines.test.runTest
 import dev.eknath.state.Answer
@@ -127,6 +131,28 @@ class ScreensTest {
         assertEquals(1000, home(limit = 1000, spent = 0, day = 31).perDayMinor)
         assertNull(home(limit = 1000, spent = 1200, day = 5).perDayMinor)
         assertNull(home(limit = null, spent = 1200, day = 5).perDayMinor)
+    }
+
+    @Test fun withoutALimitHomeAsksForOneAndShowsNoAmountBeforeAnythingIsAdded() {
+        val new = home(limit = null, spent = 0, day = 5)
+        assertEquals(false to true, new.started to new.asksForLimit)
+        val used = new.copy(recent = listOf(row(1, 1, "Tea")))
+        assertEquals(true to true, used.started to used.asksForLimit)
+        val oneAccount = new.copy(account = 1) // a limit covers all accounts
+        assertEquals(true to false, oneAccount.started to oneAccount.asksForLimit)
+        assertEquals(false, home(limit = 1000, spent = 0, day = 5).asksForLimit)
+    }
+
+    @Test fun theLandingScreenLeavesOutWhatDoesNotFit() {
+        fun on(width: Int, height: Int, fontScale: Float = 1f) = landingParts(width.dp, height.dp, fontScale)
+        val small = LandingParts(sideBySide = false, ring = 232.dp, rows = LandingRows.None)
+        val tall = small.copy(rows = LandingRows.Full)
+        assertEquals(listOf(small, small, tall, tall), listOf(on(360, 640), on(375, 667), on(393, 852), on(820, 1180)))
+        assertEquals(small.copy(sideBySide = true), on(640, 360))
+        assertEquals(tall.copy(sideBySide = true), on(1180, 800))
+        assertEquals(small.copy(ring = 212.dp, rows = LandingRows.Titles), on(393, 740))
+        val bare = small.copy(ring = null) // the title and the actions
+        assertEquals(listOf(bare, bare), listOf(on(360, 480), on(360, 640, fontScale = 2f)))
     }
 
     @Test fun aMonthIsComparedWithTheSameDaysBefore() {

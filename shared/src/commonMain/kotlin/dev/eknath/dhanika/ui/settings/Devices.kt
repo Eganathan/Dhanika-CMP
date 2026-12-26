@@ -2,8 +2,6 @@ package dev.eknath.dhanika.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -12,11 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import dev.eknath.components.Sheet
 import dev.eknath.components.SheetWhile
 import dev.eknath.dhanika.browserOn
+import dev.eknath.dhanika.deviceName
 import dev.eknath.dhanika.designsystem.AppIcons
 import dev.eknath.dhanika.designsystem.ListRow
 import dev.eknath.dhanika.designsystem.Panel
@@ -47,10 +45,11 @@ internal fun DevicesRow() {
     SheetWhile(open) { Sheet({ open = false }) { Devices() } }
 }
 
+/** [on] is [browserOn]. Inside the iPhone and iPad app, iPhone is left out: the person has it, and "coming" would not be true. */
 @Composable
-private fun Devices() = Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+internal fun Devices(on: Pair<String, Boolean>? = browserOn, iPhoneApp: Boolean = deviceName == "iPhone") = Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
     val links = LocalUriHandler.current
-    val (system, installed) = browserOn ?: (null to false)
+    val (system, installed) = on ?: (null to false)
     SheetTitle(stringResource(Res.string.devices))
     Text(stringResource(Res.string.devices_intro), style = MaterialTheme.typography.bodyMedium)
     if (system != null && !installed) Panel {
@@ -58,7 +57,7 @@ private fun Devices() = Column(Modifier.verticalScroll(rememberScrollState()), v
         Text(stringResource(addHere(system)), style = MaterialTheme.typography.bodyMedium)
     }
     Column {
-        apps.sortedByDescending { it.system == system }.forEach { app ->
+        apps.filterNot { iPhoneApp && it.system == "iphone" }.sortedByDescending { it.system == system }.forEach { app ->
             if (app.file == null) ListRow(stringResource(app.title), stringResource(app.text))
             else ListRow(stringResource(app.title), stringResource(app.text), onClick = { links.openUri(DOWNLOADS + app.file) }) { Icon(AppIcons.Next, null) }
         }

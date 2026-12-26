@@ -1,5 +1,7 @@
 package dev.eknath.dhanika.designsystem
 
+import dev.eknath.components.Meter
+import dev.eknath.components.SectionTitle
 import dev.eknath.components.SplitBar
 import dev.eknath.components.Bar
 import dev.eknath.components.Bars
@@ -15,6 +17,9 @@ import dev.eknath.components.PickField
 import dev.eknath.components.CalendarWords
 import dev.eknath.components.Calendar
 import dev.eknath.components.InkSwitch
+import dev.eknath.components.SwitchRow
+import dev.eknath.components.ConfirmAlert
+import androidx.compose.foundation.layout.safeDrawingPadding
 import dev.eknath.components.SwipeAway
 import dev.eknath.components.StackCard
 import dev.eknath.components.CardStack
@@ -46,10 +51,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.eknath.components.AmountField
 import dev.eknath.components.AmountPad
 import dev.eknath.components.Dock
 import dev.eknath.components.DockItem
 import dev.eknath.components.InkChip
+import dev.eknath.components.ChoiceMenu
 import dev.eknath.components.PressButton
 import dev.eknath.components.PressLook
 import dev.eknath.components.RollingNumber
@@ -63,12 +70,15 @@ fun Gallery() {
     var dark by remember { mutableStateOf(false) }
     DhanikaTheme(dark) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.l), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.l),horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(Space.l)) {
                     ScreenTitle("Components")
                     SlidePicker(listOf(false to "Light", true to "Dark"), dark, { dark = it })
                     Buttons()
+                    Asking()
                     Choosing()
+                    Menus()
+                    Days()
                     Amounts()
                     Charts()
                     Lists()
@@ -90,6 +100,7 @@ private fun Part(name: String, content: @Composable ColumnScope.() -> Unit) = Co
 @Composable
 private fun Buttons() = Part("PressButton and Sheet") {
     var open by remember { mutableStateOf(false) }
+    var on by remember { mutableStateOf(true) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         PressButton("Open a sheet", { open = true }, icon = AppIcons.Add)
         PressButton("Soft", {}, look = PressLook.Soft)
@@ -100,8 +111,100 @@ private fun Buttons() = Part("PressButton and Sheet") {
         Sheet({ open = false }, actions = { PressButton("Close", { open = false }, Modifier.weight(1f)) }) {
             Text("A sheet", style = MaterialTheme.typography.titleLarge)
             Text("Drag it down, press outside, or press Back.", style = MaterialTheme.typography.bodyLarge)
+            SwitchRow("A switch in a sheet", on, { on = it })
         }
     }
+    LongSheet()
+    GuardedSheet()
+}
+
+/** Scrolls, takes typing, keeps its actions in view and asks above itself. */
+@Composable
+private fun LongSheet() {
+    var open by remember { mutableStateOf(false) }
+    var asks by remember { mutableStateOf(false) }
+    var deleted by remember { mutableIntStateOf(0) }
+    var name by remember { mutableStateOf("") }
+    PressButton("Open a long sheet", { open = true }, look = PressLook.Soft)
+    SheetWhile(open) {
+        Sheet({ open = false }, actions = { PressButton("Done", { open = false }, Modifier.weight(1f)) }) {
+            Text("A long sheet", style = MaterialTheme.typography.titleLarge)
+            FormField("Something to type", name, null, { name = it }, {})
+            PressButton("Ask above the sheet", { asks = true }, look = PressLook.Soft)
+            Text("Deleted $deleted from the sheet", style = MaterialTheme.typography.bodyMedium)
+            repeat(20) { Text("Line ${it + 1} of 20, to scroll past", style = MaterialTheme.typography.bodyLarge) }
+        }
+    }
+    ConfirmAlert(asks, "Delete from the sheet?", "The sheet stays.", "Delete", "Keep", onConfirm = { asks = false; deleted++ }, onClose = { asks = false })
+}
+
+/** Stays until the question, a second sheet above it, is answered. */
+@Composable
+private fun GuardedSheet() {
+    var open by remember { mutableStateOf(false) }
+    var asks by remember { mutableStateOf(false) }
+    PressButton("Open a sheet that asks first", { open = true }, look = PressLook.Soft)
+    SheetWhile(open) {
+        Sheet({ open = false }, mayClose = { asks = true; false }, actions = { PressButton("Close without asking", { open = false }, Modifier.weight(1f)) }) {
+            Text("It asks first", style = MaterialTheme.typography.titleLarge)
+            Text("Try to drag it away, press outside, or press Back.", style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    SheetWhile(asks) {
+        Sheet({ asks = false }, actions = {
+            PressButton("Leave", { asks = false; open = false }, Modifier.weight(1f), look = PressLook.Soft)
+            PressButton("Stay", { asks = false }, Modifier.weight(1f))
+        }) { Text("Leave this sheet?", style = MaterialTheme.typography.titleLarge) }
+    }
+}
+
+@Composable
+private fun Menus() = Part("ChoiceMenu") {
+    val accounts = listOf(1 to "Cash", 2 to "Bank", 3 to "Deposit")
+    var account by remember { mutableStateOf<Int?>(1) }
+    var none by remember { mutableStateOf<Int?>(null) }
+    var many by remember { mutableStateOf<Int?>(1) }
+    ChoiceMenu(accounts, account, { account = it }, "Account")
+    Text("Nothing chosen yet:", style = MaterialTheme.typography.bodyMedium)
+    ChoiceMenu(accounts, none, { none = it }, "Account to pay from")
+    Text("Many, with long names:", style = MaterialTheme.typography.bodyMedium)
+    ChoiceMenu((1..8).map { it to "Account number $it with a rather long name" }, many, { many = it }, "Long account")
+}
+
+@Composable
+private fun Days() = Part("Calendar") {
+    val today = remember { LocalDate(2026, 12, 16) }
+    var day by remember { mutableStateOf<LocalDate?>(null) }
+    var picks by remember { mutableStateOf(false) }
+    PressButton("Pick a day in a sheet", { picks = true }, icon = AppIcons.Date, look = PressLook.Soft)
+    Text("Chosen: ${day ?: "no day"}", style = MaterialTheme.typography.bodyMedium)
+    Calendar(day, today, calendarWords(), { day = it })
+    SheetWhile(picks) {
+        Sheet({ picks = false }) { Calendar(day, today, calendarWords(), { day = it; picks = false }) }
+    }
+}
+
+private fun calendarWords() = CalendarWords(
+    listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"),
+    listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"), { "$it" }, "Earlier", "Later", "Pick a month", AppIcons.Previous, AppIcons.Next,
+)
+
+@Composable
+private fun Asking() = Part("SwitchRow and ConfirmAlert") {
+    var on by remember { mutableStateOf(true) }
+    var off by remember { mutableStateOf(false) }
+    var asks by remember { mutableStateOf(false) }
+    var deleted by remember { mutableIntStateOf(0) }
+    var kept by remember { mutableIntStateOf(0) }
+    SwitchRow("On", on, { on = it })
+    SwitchRow("Off", off, { off = it })
+    SwitchRow("With a note, the same as the first", on, { on = it }, note = "A second line, which wraps when the text is large or the window is narrow.")
+    PressButton("Ask before deleting", { asks = true }, look = PressLook.Soft)
+    Text("Deleted $deleted, kept $kept", style = MaterialTheme.typography.bodyMedium) // one answer counts once
+    ConfirmAlert(
+        asks, "Delete this?", "It cannot be brought back.", "Delete", "Keep",
+        onConfirm = { asks = false; deleted++ }, onClose = { asks = false; kept++ },
+    )
 }
 
 @Composable
@@ -115,10 +218,14 @@ private fun Choosing() = Part("InkChip and Dock") {
 }
 
 @Composable
-private fun Amounts() = Part("RollingNumber and AmountPad") {
+private fun Amounts() = Part("RollingNumber, AmountPad and AmountField") {
     var amount by remember { mutableStateOf("250") }
     RollingNumber(amount.ifEmpty { "0" }, MaterialTheme.typography.displayLarge.forMoney().copy(color = MaterialTheme.colorScheme.onBackground))
     AmountPad(amount, { amount = it }, AppIcons.Backspace, "Delete", Modifier.widthIn(max = 400.dp))
+    var limit by remember { mutableStateOf("") }
+    AmountField("Amount", limit, { limit = it }, "Done", prefix = "₹", lakhs = true)
+    var balance by remember { mutableStateOf("-1250.50") }
+    AmountField("Balance, can be below zero", balance, { balance = it }, "Done", prefix = "$", minusLabel = "Below zero")
 }
 
 @Composable
@@ -156,10 +263,7 @@ private fun Fields() = Part("InkField, PickField, InkSwitch and Calendar") {
     var day by remember { mutableStateOf(today) }
     FormField("Name", name, if (left && name.isBlank()) "Enter a name" else null, { name = it }, { left = true })
     PickField("Date", "$day", AppIcons.Date, "Pick a day", { opens = !opens })
-    if (opens) Calendar(day, today, CalendarWords(
-        listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"),
-        listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"), { "$it" }, "Earlier", "Later", "Pick a month", AppIcons.Previous, AppIcons.Next,
-    ), { day = it })
+    if (opens) Calendar(day, today, calendarWords(), { day = it })
     Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch) { on = it }, Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text("A switch", style = MaterialTheme.typography.bodyLarge)
         InkSwitch(on)

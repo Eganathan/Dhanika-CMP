@@ -53,7 +53,7 @@ import dev.eknath.dhanika.designsystem.MoneyText
 import dev.eknath.dhanika.designsystem.Page
 import dev.eknath.dhanika.designsystem.Panel
 import dev.eknath.dhanika.designsystem.ScreenTitle
-import dev.eknath.dhanika.designsystem.SectionTitle
+import dev.eknath.components.SectionTitle
 import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.state.asContent
 import dev.eknath.state.stateFor
@@ -61,7 +61,7 @@ import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.canSpend
 import dev.eknath.dhanika.ui.dateName
 import dev.eknath.dhanika.ui.money
-import dev.eknath.dhanika.util.editableMoney
+import dev.eknath.dhanika.util.shownNumber
 import dev.eknath.dhanika.util.today
 import dhanika.shared.generated.resources.*
 import kotlinx.coroutines.flow.combine
@@ -192,7 +192,7 @@ private fun Term(label: String, value: String, color: Color = Color.Unspecified)
 @Composable
 private fun InvestmentTerms(balance: AccountBalance) {
     val gain = balance.account.adjustMinor
-    val share = if (balance.paidInMinor > 0) " (${editableMoney(gain.absoluteValue * 10_000 / balance.paidInMinor)}%)" else ""
+    val share = if (balance.paidInMinor > 0) " (${shownNumber(gain.absoluteValue * 10_000 / balance.paidInMinor)}%)" else ""
     Panel {
         Term(stringResource(Res.string.invested), money(balance.paidInMinor))
         Term(
@@ -206,7 +206,7 @@ private fun InvestmentTerms(balance: AccountBalance) {
 private fun DepositTerms(balance: AccountBalance) {
     val account = balance.account
     Panel {
-        account.rateBasis?.let { Term(stringResource(Res.string.interest_rate), stringResource(Res.string.percent, editableMoney(it.toLong()))) }
+        account.rateBasis?.let { Term(stringResource(Res.string.interest_rate), stringResource(Res.string.percent, shownNumber(it.toLong()))) }
         account.monthlyMinor?.takeIf { account.type == AccountType.RecurringDeposit }?.let { Term(stringResource(Res.string.monthly_in), money(it)) }
         account.payout?.takeIf { account.type == AccountType.FixedDeposit }?.let { Term(stringResource(Res.string.payout), stringResource(it.label)) }
         account.endDay?.let { Term(stringResource(Res.string.ends), dateName(it)) }
@@ -227,7 +227,7 @@ private fun LoanTerms(balance: AccountBalance) {
     val plan = loanPlan(balance)
     if (account.rateBasis == null && plan == null) return
     Panel {
-        account.rateBasis?.let { Term(stringResource(Res.string.interest_rate), stringResource(Res.string.percent, editableMoney(it.toLong()))) }
+        account.rateBasis?.let { Term(stringResource(Res.string.interest_rate), stringResource(Res.string.percent, shownNumber(it.toLong()))) }
         account.monthlyMinor?.let { Term(stringResource(Res.string.monthly_pay), money(it)) }
         if (plan == null) return@Panel
         if (plan.payments == null) {

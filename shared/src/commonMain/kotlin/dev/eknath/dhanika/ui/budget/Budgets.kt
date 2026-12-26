@@ -37,13 +37,12 @@ import dev.eknath.dhanika.designsystem.Space
 import dev.eknath.dhanika.ui.ConfirmDialog
 import dev.eknath.dhanika.ui.ContentHost
 import dev.eknath.dhanika.ui.FormSheet
-import dev.eknath.dhanika.ui.LocalCurrency
 import dev.eknath.dhanika.ui.SheetTitle
 import dev.eknath.dhanika.ui.TextOf
 import dev.eknath.dhanika.ui.isLimit
 import dev.eknath.dhanika.ui.limitOf
 import dev.eknath.dhanika.ui.money
-import dev.eknath.dhanika.ui.moneyKeyboard
+import dev.eknath.dhanika.ui.AmountOf
 import dev.eknath.dhanika.ui.rememberFail
 import dev.eknath.dhanika.ui.write
 import dev.eknath.dhanika.util.editableMoney
@@ -160,7 +159,7 @@ fun BudgetSheet(before: Budget?, all: List<Budget>, onSave: (BudgetForm) -> Unit
     var asks by rememberSaveable { mutableStateOf(false) }
     FormSheet(stringResource(if (before == null) Res.string.new_budget else Res.string.edit_budget), form, { onSave(form) }, onClose) { state ->
         TextOf(form, state, BudgetField.Name, stringResource(Res.string.name), keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), longest = 30)
-        TextOf(form, state, BudgetField.Limit, stringResource(Res.string.category_limit), prefix = LocalCurrency.current.symbol, keyboard = moneyKeyboard)
+        AmountOf(form, state, BudgetField.Limit, stringResource(Res.string.category_limit))
         if (onDelete != null) TextButton({ asks = true }) { Text(stringResource(Res.string.budget_delete), color = MaterialTheme.colorScheme.error) }
     }
     SheetWhile(asks) {

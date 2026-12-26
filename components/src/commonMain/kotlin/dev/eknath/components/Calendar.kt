@@ -63,9 +63,21 @@ public class CalendarWords(
     public val nextIcon: ImageVector,
 )
 
-/** One month to pick a day from. Pressing its name shows the whole year, so a day far away takes a few presses too. [today] has a ring. */
+/**
+ * One month to pick a day from. Pressing its name shows the whole year, so a day far away takes a few presses too. [today] has a ring.
+ *
+ * On iPhone and iPad it is the system's calendar, in the device's language: [words] are not used there, and the system
+ * marks its own today. A day is a year, a month and a day of the month both ways, so no time zone can move it.
+ *
+ *     Calendar(day, today, words, onPick = { day = it })
+ */
 @Composable
 public fun Calendar(chosen: LocalDate?, today: LocalDate, words: CalendarWords, onPick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    val system = LocalNative.current
+    if (system != null) {
+        system.Calendar(chosen, today, onPick, modifier)
+        return
+    }
     val kit = LocalKit.current
     val calm = LocalCalm.current
     var month by remember { mutableStateOf((chosen ?: today).yearMonth) }

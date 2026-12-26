@@ -20,12 +20,15 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+import dev.eknath.components.ShellPlatform
+import dev.eknath.components.shellPlatform
 
 object AppIcons {
     val Home = Icons.Filled.Home
     val List = Icons.AutoMirrored.Filled.List
     val Add = Icons.Filled.Add
-    val Back = Icons.AutoMirrored.Filled.ArrowBack
+    /** Apple points back with a chevron, the others with an arrow. Both turn round in a right-to-left language. */
+    val Back = if (shellPlatform == ShellPlatform.Apple) Icons.AutoMirrored.Filled.KeyboardArrowLeft else Icons.AutoMirrored.Filled.ArrowBack
     val Previous = Icons.AutoMirrored.Filled.KeyboardArrowLeft
     val Next = Icons.AutoMirrored.Filled.KeyboardArrowRight
     val Down = Icons.Filled.KeyboardArrowDown
@@ -34,6 +37,7 @@ object AppIcons {
     val Delete = Icons.Filled.Delete
     val Date = Icons.Filled.DateRange
     val Search = Icons.Filled.Search
+    val Menu = icon("Menu", "M3,6 H21 V8 H3 Z M3,11 H21 V13 H3 Z M3,16 H21 V18 H3 Z")
     val Settings = Icons.Filled.Settings
 
     val Backspace = icon("Backspace", "M22,3 H7 C6.3,3 5.8,3.3 5.4,3.9 L0,12 L5.4,20.1 C5.8,20.6 6.3,21 7,21 H22 A2,2 0 0,0 24,19 V5 A2,2 0 0,0 22,3 Z M19,15.6 L17.6,17 L14,13.4 L10.4,17 L9,15.6 L12.6,12 L9,8.4 L10.4,7 L14,10.6 L17.6,7 L19,8.4 L15.4,12 Z")
