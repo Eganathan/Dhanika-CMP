@@ -2,6 +2,8 @@
 
 Optional. Your transactions, categories and accounts are kept in a Google Sheet that you own, so your devices can share them and you can open them as a spreadsheet. Nobody else has a copy. Dhanika works without it.
 
+Categories go with their limits. Budgets, the monthly limit, repeating payments and settings are **not** sent: each device keeps its own, and a new device doesn't get them from the sheet. To move them, restore a backup on the new device before you connect it.
+
 **Status: built and tested against a stand-in for Google.** Try it with made-up data first.
 
 | File | What it does |
