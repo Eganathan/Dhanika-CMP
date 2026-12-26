@@ -41,7 +41,8 @@ public fun ConfirmAlert(open: Boolean, title: String, text: String, confirm: Str
                     .heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 12.dp),
                 style = kit.label.copy(color = kit.bad, textAlign = TextAlign.Center),
             )
-            PressButton(words.dismiss, close, Modifier.weight(1f))
+            // Not the button's usual one line: at large text the whole word must still be there.
+            PressButton(close, Modifier.weight(1f)) { color -> BasicText(words.dismiss, style = kit.label.copy(color = color, textAlign = TextAlign.Center)) }
         }) {
             BasicText(words.title, Modifier.semantics { heading() }, kit.heading.copy(color = kit.ink))
             BasicText(words.text, style = kit.body.copy(color = kit.ink))

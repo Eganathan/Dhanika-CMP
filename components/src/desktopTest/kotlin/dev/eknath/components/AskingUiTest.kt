@@ -44,16 +44,21 @@ class AskingUiTest {
     private var closed = 0
     private var time = 0L
     private var scene: ImageComposeScene? = null
+    private var name = "Reminders"
+    private var title = "Delete this?"
+    private var text = "It cannot be brought back."
+    private var confirm = "Delete"
+    private var dismiss = "Keep"
 
     private fun show(width: Int = 360, height: Int = 640, dark: Boolean = false, fontScale: Float = 1f) {
         scene?.close()
         scene = ImageComposeScene(width, height, Density(1f, fontScale)) {
             KitTheme(look(dark)) {
                 Column(Modifier.fillMaxSize().background(LocalKit.current.page).padding(16.dp)) {
-                    SwitchRow("Reminders", on, { on = it })
+                    SwitchRow(name, on, { on = it })
                     SwitchRow("With a note", !on, { on = !it }, note = "A second line, which wraps when the text is large or the window is narrow.")
                     ConfirmAlert(
-                        asks, "Delete this?", "It cannot be brought back.", "Delete", "Keep",
+                        asks, title, text, confirm, dismiss,
                         onConfirm = { asks = false; confirmed++ }, onClose = { asks = false; closed++ },
                     )
                 }
@@ -97,6 +102,63 @@ class AskingUiTest {
         asks = true; draw()
         press(180f, 20f) // outside the sheet
         assertEquals(1 to 2, confirmed to closed)
+    }
+
+    /** A press with one frame after it, so that the sheet is still on its way out. */
+    private fun quickPress(x: Float, y: Float) {
+        scene!!.sendPointerEvent(PointerEventType.Press, Offset(x, y), button = PointerButton.Primary)
+        scene!!.sendPointerEvent(PointerEventType.Release, Offset(x, y), button = PointerButton.Primary)
+        time += 16_000_000
+        scene!!.render(time)
+    }
+
+    @Test fun aSecondPressWhileTheAlertLeavesIsNotHeard() {
+        show()
+        asks = true; draw()
+        quickPress(92f, 588f) // the red word
+        quickPress(92f, 588f)
+        quickPress(262f, 588f) // and the other button
+        draw()
+        assertEquals(1 to 0, confirmed to closed)
+    }
+
+    @Test fun veryLongWordsLeaveBothButtonsInReach() {
+        title = "Delete the account that has a very long name, ".repeat(4)
+        text = "Everything in it goes too, and it cannot be brought back. ".repeat(60)
+        show()
+        asks = true; draw()
+        photo("alert-very-long")
+        press(92f, 588f)
+        assertEquals(1 to 0, confirmed to closed)
+        asks = true; draw()
+        press(262f, 588f)
+        assertEquals(1 to 1, confirmed to closed)
+    }
+
+    @Test fun emptyWordsStillWork() {
+        name = ""; title = ""; text = ""; confirm = ""; dismiss = ""
+        show()
+        press(40f, 40f)
+        assertEquals(true, on)
+        asks = true; draw()
+        photo("alert-empty")
+        press(180f, 20f) // outside
+        assertEquals(0 to 1, confirmed to closed)
+    }
+
+    @Test fun aVeryLongSettingAtLargeTextStillSwitches() {
+        name = "Remind me about every payment that is coming up, the day before it is due. ".repeat(2) + "a".repeat(80)
+        show(fontScale = 2f)
+        photo("switch-very-long")
+        press(330f, 100f)
+        assertEquals(true, on)
+    }
+
+    @Test fun longerAnswersAtLargeText() {
+        confirm = "Delete everything"; dismiss = "Keep everything"
+        show(fontScale = 2f)
+        asks = true; draw()
+        photo("alert-large-text-long-answers")
     }
 
     @Test fun picturesLightAndDarkNarrowWideAndLargeText() {
