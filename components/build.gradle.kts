@@ -2,8 +2,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 // Components with their own look, for any app. It must never depend on Dhanika: it moves to its own repository later.
-// Nor on Material, in its public side and on Android, desktop and web. On iOS, Calf draws the system's kind of control
-// and brings Material along inside; only Native.ios.kt touches either of them.
+// Nor on Material, in its public side and on Android, desktop and web. On iOS, Calf shows the system's alert
+// and brings Material along inside; only Native.ios.kt touches Calf.
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)

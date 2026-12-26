@@ -20,15 +20,15 @@ The alert of iOS follows the window's light or dark style, not `KitStyle`. An ap
 
 ## Drawn by the system on iPhone and iPad
 
-[Calf](https://github.com/MohamedRejeb/Calf) draws these two on iOS, and brings Material along there. Elsewhere they have our own look.
+Elsewhere these two have our own look.
 
-`SwitchRow` is a setting with its words. On iOS it is a switch in the shape of the system's, which Calf draws itself (it is not a `UISwitch`).
+`SwitchRow` is a setting with its words. On iOS its switch is a `UISwitch`. It is our own few lines: the switch of Calf 1.0.0 only looks like one. It lies above what Compose draws, so nothing drawn by Compose can cover it.
 
 ```kotlin
 SwitchRow("Reminders", on, { on = it }, note = "Every evening")
 ```
 
-`ConfirmAlert` asks before something that cannot be undone. On iOS it is the system's alert, whose red is Apple's.
+`ConfirmAlert` asks before something that cannot be undone. On iOS it is the system's alert, shown by [Calf](https://github.com/MohamedRejeb/Calf), which brings Material along there. Its red is Apple's.
 
 ```kotlin
 ConfirmAlert(asks, "Delete it?", "It cannot be brought back.", "Delete", "Keep", onConfirm = { asks = false; delete() }, onClose = { asks = false })

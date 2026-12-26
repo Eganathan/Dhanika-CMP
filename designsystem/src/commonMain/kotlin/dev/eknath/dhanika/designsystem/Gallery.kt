@@ -97,6 +97,7 @@ private fun Part(name: String, content: @Composable ColumnScope.() -> Unit) = Co
 @Composable
 private fun Buttons() = Part("PressButton and Sheet") {
     var open by remember { mutableStateOf(false) }
+    var on by remember { mutableStateOf(true) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         PressButton("Open a sheet", { open = true }, icon = AppIcons.Add)
         PressButton("Soft", {}, look = PressLook.Soft)
@@ -107,6 +108,7 @@ private fun Buttons() = Part("PressButton and Sheet") {
         Sheet({ open = false }, actions = { PressButton("Close", { open = false }, Modifier.weight(1f)) }) {
             Text("A sheet", style = MaterialTheme.typography.titleLarge)
             Text("Drag it down, press outside, or press Back.", style = MaterialTheme.typography.bodyLarge)
+            SwitchRow("A switch in a sheet", on, { on = it })
         }
     }
 }

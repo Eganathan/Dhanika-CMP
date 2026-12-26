@@ -1,42 +1,64 @@
 package dev.eknath.components
 
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.UIKitInteropProperties
+import androidx.compose.ui.viewinterop.UIKitView
 import androidx.compose.ui.window.DialogProperties
-import com.mohamedrejeb.calf.ui.ExperimentalCalfUiApi
 import com.mohamedrejeb.calf.ui.dialog.AdaptiveAlertDialog
 import com.mohamedrejeb.calf.ui.dialog.uikit.AlertDialogIosActionStyle
-import com.mohamedrejeb.calf.ui.toggle.CupertinoSwitch
-import com.mohamedrejeb.calf.ui.toggle.LiquidGlassSwitch
-import com.mohamedrejeb.calf.ui.toggle.LiquidGlassSwitchDefaults
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
-import platform.Foundation.NSProcessInfo
+import platform.UIKit.UIAction
+import platform.UIKit.UIColor
+import platform.UIKit.UIControlEventValueChanged
+import platform.UIKit.UISwitch
 
-internal actual val native: NativeControls? = Calf
+internal actual val native: NativeControls? = SystemControls
 
-/** The one place that knows Calf, and the Material it brings. */
-private object Calf : NativeControls {
-    // Calf draws both switches itself. Not its AdaptiveSwitch: from iOS 26 that one stays green whatever colour it is given.
-    @OptIn(ExperimentalCalfUiApi::class, ExperimentalForeignApi::class)
+/** The one place that knows UIKit and Calf. */
+private object SystemControls : NativeControls {
+    // UIKit's own switch: the one in Calf 1.0.0 is drawn to look like it.
+    @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
     @Composable
     override fun Switch(on: Boolean, onChange: (Boolean) -> Unit) {
-        val kit = LocalKit.current
-        if (NSProcessInfo.processInfo.operatingSystemVersion.useContents { majorVersion } >= 26) {
-            LiquidGlassSwitch(on, onChange, colors = LiquidGlassSwitchDefaults.colors(checkedTrackColor = kit.accent, checkedTrackBorderColor = kit.accent))
-        } else {
-            CupertinoSwitch(
-                on, onChange,
-                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, uncheckedThumbColor = Color.White, checkedTrackColor = kit.accent, uncheckedTrackColor = kit.line),
-            )
+        val change by rememberUpdatedState(onChange)
+        var flips by remember { mutableIntStateOf(0) }
+        val switch = remember {
+            UISwitch().apply {
+                setOn(on, animated = false)
+                addAction(
+                    UIAction.actionWithHandler { action ->
+                        change((action?.sender as UISwitch).on)
+                        flips++
+                    },
+                    forControlEvents = UIControlEventValueChanged,
+                )
+            }
         }
+        // The knob has already moved when the caller hears of it. This also moves it back if the caller does not take the change.
+        LaunchedEffect(on, flips) { switch.setOn(on, animated = true) }
+        val (width, height) = remember { switch.intrinsicContentSize.useContents { width.dp to height.dp } }
+        val tint = LocalKit.current.accent.toUIColor()
+        UIKitView(
+            factory = { switch },
+            modifier = Modifier.size(width, height),
+            update = { it.onTintColor = tint },
+            // Above the canvas: below it, the corners around the switch would not have the colour of what it lies on.
+            properties = UIKitInteropProperties(placedAsOverlay = true),
+        )
     }
 
     @Composable
@@ -65,3 +87,5 @@ private object Calf : NativeControls {
         DisposableEffect(Unit) { onDispose { answered = true } }
     }
 }
+
+private fun Color.toUIColor() = UIColor.colorWithRed(red.toDouble(), green.toDouble(), blue.toDouble(), alpha.toDouble())
