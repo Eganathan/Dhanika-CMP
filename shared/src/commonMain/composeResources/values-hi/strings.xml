@@ -511,6 +511,7 @@
     <string name="sheet_step_paste">इसे यहाँ पेस्ट करें। इसे अपने तक रखें: जिसके पास भी यह है वह आपकी शीट को पढ़ और बदल सकता है।</string>
     <string name="sheet_guide">पूरी मार्गदर्शिका, और यदि कुछ गलत हो जाए तो क्या करें</string>
     <string name="sheet_code">कनेक्शन कोड</string>
+    <string name="paste">पेस्ट करें</string>
     <string name="sheet_code_wrong">यह आपकी शीट का कोड नहीं है। यह dhanika: से शुरू होता है</string>
     <string name="sheet_connect">कनेक्ट करें</string>
     <string name="sheet_connecting">कनेक्ट हो रहा है…</string>

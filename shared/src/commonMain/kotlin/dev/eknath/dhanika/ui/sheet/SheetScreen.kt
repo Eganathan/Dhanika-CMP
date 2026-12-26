@@ -50,6 +50,7 @@ import dev.eknath.dhanika.ui.dayAndMonth
 import dev.eknath.dhanika.ui.timeName
 import dev.eknath.state.FormHandler
 import dev.eknath.state.FormState
+import dev.eknath.state.FormSnapshot
 import dev.eknath.state.compose.rememberForm
 import dhanika.shared.generated.resources.*
 import kotlinx.coroutines.CancellationException
@@ -138,7 +139,7 @@ private fun Connect(model: SheetViewModel) {
         SectionTitle(stringResource(Res.string.sheet_connect))
         Text(stringResource(Res.string.sheet_about), style = MaterialTheme.typography.bodyMedium)
         Steps()
-        TextOf(form, state, CodeField.Code, stringResource(Res.string.sheet_code), keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password), longest = 400)
+        CodeBox(form, state)
         val problem = if (connecting.demo) Res.string.sheet_demo else connecting.problem?.text
         if (problem != null) Text(stringResource(problem), Modifier.padding(top = Space.s), color = MaterialTheme.colorScheme.error)
         PressButton(stringResource(if (connecting.busy) Res.string.sheet_connecting else Res.string.sheet_connect), { model.connect(form) }, Modifier.fillMaxWidth().padding(top = Space.m), enabled = !connecting.busy)
@@ -147,6 +148,24 @@ private fun Connect(model: SheetViewModel) {
         ConfirmDialog(
             stringResource(Res.string.sheet_both), stringResource(Res.string.sheet_both_text, it.here, it.there), stringResource(Res.string.sheet_both_agree), stringResource(Res.string.cancel),
             onConfirm = { model.agree(it) }, onClose = model::forget,
+        )
+    }
+}
+
+private const val LONGEST_CODE = 400
+
+/** The box for the connection code, and Paste beside it. A clipboard that gives nothing leaves the box as it was. */
+@Composable
+internal fun CodeBox(form: CodeForm, state: FormSnapshot<CodeField, StringResource>, clipboard: ClipboardText = rememberClipboardText()) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.Top) {
+        TextOf(
+            form, state, CodeField.Code, stringResource(Res.string.sheet_code), Modifier.weight(1f),
+            keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password), longest = LONGEST_CODE,
+        )
+        PressButton(
+            stringResource(Res.string.paste),
+            { clipboard.read { copied -> copied.trim().takeIf { it.isNotEmpty() }?.let { form.change(CodeField.Code, it.take(LONGEST_CODE)) } } },
+            look = PressLook.Soft,
         )
     }
 }

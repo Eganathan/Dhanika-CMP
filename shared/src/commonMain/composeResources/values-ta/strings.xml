@@ -510,6 +510,7 @@
     <string name="sheet_step_paste">இங்கு ஒட்டவும். அதை உங்களிடமே வைத்துக் கொள்ளுங்கள்: அதை வைத்துள்ள எவரும் உங்கள் ஷீட்டைப் படிக்கலாம் மற்றும் மாற்றலாம்.</string>
     <string name="sheet_guide">முழு வழிகாட்டி மற்றும் ஏதேனும் தவறானால் என்ன செய்வது</string>
     <string name="sheet_code">இணைப்புக் குறியீடு</string>
+    <string name="paste">ஒட்டு</string>
     <string name="sheet_code_wrong">இது உங்கள் ஷீட்டிலிருந்து வந்த குறியீடு அல்ல. இது dhanika: உடன் தொடங்குகிறது</string>
     <string name="sheet_connect">இணை</string>
     <string name="sheet_connecting">இணைக்கிறது…</string>

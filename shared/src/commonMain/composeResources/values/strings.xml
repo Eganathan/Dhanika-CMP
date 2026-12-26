@@ -511,6 +511,7 @@
     <string name="sheet_step_paste">Paste it here. Keep it to yourself: whoever has it can read and change your sheet.</string>
     <string name="sheet_guide">The whole guide, and what to do if something goes wrong</string>
     <string name="sheet_code">Connection code</string>
+    <string name="paste">Paste</string>
     <string name="sheet_code_wrong">This isn't a code from your sheet. It starts with dhanika:</string>
     <string name="sheet_connect">Connect</string>
     <string name="sheet_connecting">Connecting…</string>

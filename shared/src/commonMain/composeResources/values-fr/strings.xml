@@ -511,6 +511,7 @@
     <string name="sheet_step_paste">Collez-le ici. Gardez-le pour vous : quiconque l'a peut lire et modifier votre Google Sheet.</string>
     <string name="sheet_guide">Le guide complet et quoi faire si quelque chose ne va pas</string>
     <string name="sheet_code">Code de connexion</string>
+    <string name="paste">Coller</string>
     <string name="sheet_code_wrong">Ce n'est pas un code de votre Google Sheet. Il commence par dhanika:</string>
     <string name="sheet_connect">Se connecter</string>
     <string name="sheet_connecting">Connexion…</string>

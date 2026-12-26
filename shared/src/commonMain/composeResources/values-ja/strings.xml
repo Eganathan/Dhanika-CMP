@@ -511,6 +511,7 @@
     <string name="sheet_step_paste">ここに貼り付けてください。このコードを知っている人はスプレッドシートを読み書きできるため、他人に教えないでください。</string>
     <string name="sheet_guide">完全なガイドおよびトラブルシューティング</string>
     <string name="sheet_code">接続コード</string>
+    <string name="paste">貼り付け</string>
     <string name="sheet_code_wrong">スプレッドシートのコードではありません。「dhanika:」で始まる必要があります。</string>
     <string name="sheet_connect">接続</string>
     <string name="sheet_connecting">接続中…</string>

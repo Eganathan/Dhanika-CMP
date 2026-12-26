@@ -1,5 +1,20 @@
 # Try by hand
 
+## Before and after publishing, on your iPhone
+
+1. Before: in the Home Screen app, **Settings → Backup and import → Save a backup**. Check that the file is in Files.
+2. Before: add a transaction you will recognise, and note what Home says. With a sheet connected, press **Sync** too.
+3. Publish from the computer, never with force: `git switch master && git pull && git merge dev_eknath && git push`
+4. After: close the app and open it with a connection, twice if need be. **Settings** ends with a new commit, and step 2 is all there.
+5. Add, edit and delete a transaction. Close and open again: it is as you left it.
+6. Set a monthly limit: the number keyboard opens, **Save** can be reached, and Safari's **Done** closes the keyboard.
+7. **Settings → Your Google Sheet**, not yet connected: copy your code, press **Paste**, tap iPhone's own **Paste** if it shows one.
+8. Connected: **Sync now** says all is in step, and the sheet has what you added.
+9. In aeroplane mode, close and open the app: it opens with your data.
+10. If data is missing or wrong, stop entering, and restore the backup from step 1.
+
+## Everything else
+
 What tests can't show, to try on a real screen. There are three lists: on a [phone](#phone), in the [web app](#web-app) and in the [iPhone simulator](#iphone-simulator).
 
 ## Phone

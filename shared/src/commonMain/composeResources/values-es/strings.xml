@@ -511,6 +511,7 @@
     <string name="sheet_step_paste"> Pega esto aquí. Guárdalo para ti: quien lo tenga puede leer y modificar tu hoja.</string>
     <string name="sheet_guide">La guía completa y qué hacer si algo sale mal</string>
     <string name="sheet_code">Código de conexión</string>
+    <string name="paste">Pegar</string>
     <string name="sheet_code_wrong">Este no es un código de tu hoja. Empieza por dhanika:</string>
     <string name="sheet_connect">Conectar</string>
     <string name="sheet_connecting">Conectando…</string>

@@ -511,6 +511,7 @@
     <string name="sheet_step_paste">الصقه هنا. احتفظ به لنفسك: فمن يملكه يمكنه قراءة وتغيير جدول بياناتك.</string>
     <string name="sheet_guide">الدليل الكامل، وما يجب فعله إذا حدث خطأ ما</string>
     <string name="sheet_code">رمز الاتصال</string>
+    <string name="paste">لصق</string>
     <string name="sheet_code_wrong">هذا ليس رمزاً من جدول بياناتك. يبدأ بـ dhanika:</string>
     <string name="sheet_connect">اتصال</string>
     <string name="sheet_connecting">جاري الاتصال…</string>

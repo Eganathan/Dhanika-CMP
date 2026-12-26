@@ -511,6 +511,7 @@
     <string name="sheet_step_paste">Fügen Sie ihn hier ein. Behalten Sie ihn für sich: Wer ihn hat, kann Ihr Sheet lesen und ändern.</string>
     <string name="sheet_guide">Die vollständige Anleitung und was zu tun ist, wenn etwas schiefgeht</string>
     <string name="sheet_code">Verbindungscode</string>
+    <string name="paste">Einfügen</string>
     <string name="sheet_code_wrong">Dies ist kein Code aus Ihrem Sheet. Er beginnt mit dhanika:</string>
     <string name="sheet_connect">Verbinden</string>
     <string name="sheet_connecting">Verbinde…</string>

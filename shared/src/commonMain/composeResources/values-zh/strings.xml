@@ -511,6 +511,7 @@
     <string name="sheet_step_paste">在此处粘贴。请妥善保管：拥有它的人可以读取和修改您的表格。</string>
     <string name="sheet_guide">完整指南及遇到问题时的处理方法</string>
     <string name="sheet_code">连接代码</string>
+    <string name="paste">粘贴</string>
     <string name="sheet_code_wrong">这不是来自您表格的代码。它应以 dhanika: 开头</string>
     <string name="sheet_connect">连接</string>
     <string name="sheet_connecting">正在连接…</string>
