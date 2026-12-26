@@ -17,6 +17,9 @@ import dev.eknath.components.PickField
 import dev.eknath.components.CalendarWords
 import dev.eknath.components.Calendar
 import dev.eknath.components.InkSwitch
+import dev.eknath.components.SwitchRow
+import dev.eknath.components.ConfirmAlert
+import androidx.compose.foundation.layout.safeDrawingPadding
 import dev.eknath.components.SwipeAway
 import dev.eknath.components.StackCard
 import dev.eknath.components.CardStack
@@ -66,11 +69,12 @@ fun Gallery() {
     var dark by remember { mutableStateOf(false) }
     DhanikaTheme(dark) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.l), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.l),horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(Space.l)) {
                     ScreenTitle("Components")
                     SlidePicker(listOf(false to "Light", true to "Dark"), dark, { dark = it })
                     Buttons()
+                    Asking()
                     Choosing()
                     Amounts()
                     Charts()
@@ -105,6 +109,24 @@ private fun Buttons() = Part("PressButton and Sheet") {
             Text("Drag it down, press outside, or press Back.", style = MaterialTheme.typography.bodyLarge)
         }
     }
+}
+
+@Composable
+private fun Asking() = Part("SwitchRow and ConfirmAlert") {
+    var on by remember { mutableStateOf(true) }
+    var off by remember { mutableStateOf(false) }
+    var asks by remember { mutableStateOf(false) }
+    var deleted by remember { mutableIntStateOf(0) }
+    var kept by remember { mutableIntStateOf(0) }
+    SwitchRow("On", on, { on = it })
+    SwitchRow("Off", off, { off = it })
+    SwitchRow("With a note, the same as the first", on, { on = it }, note = "A second line, which wraps when the text is large or the window is narrow.")
+    PressButton("Ask before deleting", { asks = true }, look = PressLook.Soft)
+    Text("Deleted $deleted, kept $kept", style = MaterialTheme.typography.bodyMedium) // one answer counts once
+    ConfirmAlert(
+        asks, "Delete this?", "It cannot be brought back.", "Delete", "Keep",
+        onConfirm = { asks = false; deleted++ }, onClose = { asks = false; kept++ },
+    )
 }
 
 @Composable
