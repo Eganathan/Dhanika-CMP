@@ -1,10 +1,32 @@
 # Try by hand
 
-What tests can't show, to try on a real screen.
+What tests can't show, to try on a real screen. There are three lists: on a [phone](#phone), in the [web app](#web-app) and in the [iPhone simulator](#iphone-simulator).
 
-## Amounts and the region's marks
+## Phone
 
-The region is the device's: **Settings → General → Language & Region** on iPhone and Mac, **Settings → System → Languages** on Android. The web app follows the browser's first language. Try once with a region that writes `1,250.50` (India, United States) and once with one that writes `1.250,50` (Germany). Close and reopen Dhanika after changing it.
+A real iPhone and a real Android phone, with the app installed.
+
+### What the screens say
+
+| Do | Expect |
+|---|---|
+| Open a new install, or press **Settings → Delete everything** (save a backup first) | On the first screen, **Example** stands under the ring, clear of the ring and the title. It stays when you press a part of the ring |
+| The same with large text (Android **Font size**, iPhone **Larger Text**), and with the phone on its side | **Example** still shows, or there is no room for the ring and neither shows |
+| On an iPhone or iPad: **Settings → Dhanika on your devices** | No "iPhone and iPad" row, and nothing says the iPhone app is coming |
+| On Android: the same screen | "iPhone and iPad" is listed, as coming to the App Store |
+| **Settings → Your Google Sheet**, before and after connecting | At the top: transactions, accounts and categories with their limits are sent. Budgets, the monthly limit, repeating payments and settings are not |
+| **Settings → Help**, "Can my phone and my computer share the same data?" | The answer starts with "Partly" and names what stays on each device |
+| Switch the phone to a language you read, and open the four places above | The new words are in that language, read well and are not cut off |
+
+### A sheet and a second device
+
+Use a sheet with made-up data. On the first device set a monthly limit, a limit for one category, a second budget and a repeating payment, add a transaction, and connect. Then connect a second device with nothing of its own.
+
+The second device gets the transaction, the accounts, the categories and the category's limit. It gets no monthly limit, no second budget and no repeating payment, and keeps its own settings. To get those too: save a backup on the first device, restore it on the second, then connect.
+
+### Amounts and the region's marks
+
+The region is the device's: **Settings → General → Language & Region** on iPhone, **Settings → System → Languages** on Android. Try once with a region that writes `1,250.50` (India, United States) and once with one that writes `1.250,50` (Germany). Close and reopen Dhanika after changing it.
 
 In the German region:
 
@@ -21,13 +43,15 @@ In the Indian or US region: typing `125000.5` in a limit shows `1,25,000.5` with
 
 With the currency set to **Japanese yen** (Settings): the number pad has no decimal key. An amount saved with cents before the change still shows them, and stays the same when its note is edited and saved. Delete on the pad takes the cents away digit by digit.
 
-**CSV:** see [CSV import](#csv-import).
+In Arabic, the minus stays to the left of the number, as in `-1,250`. With an Arabic, Hindi or Bengali number keyboard, digits typed in that script appear as `0` to `9`.
 
-## Amount fields on each device
+For CSV files, see [CSV import](#csv-import).
+
+### Amount fields
 
 The typed amount fields are the monthly, category and budget limits, the limit in the welcome steps, the repeating payment, **Correct balance**, and on the account form the opening balance, the monthly amount and the interest rate. Try the Indian region, so `125000` reads `1,25,000`. A field that can go below zero (Correct balance, and the opening balance of Cash and Bank) has a `±` button.
 
-### iPhone
+On an iPhone:
 
 | What | Do | Expect |
 |---|---|---|
@@ -38,7 +62,7 @@ The typed amount fields are the monthly, category and budget limits, the limit i
 | Cursor | Type `125000`, press between `2` and `5`, type `9`, then delete twice | `12,95,000`, then `15,000` with the cursor after the `1` |
 | Screen reader | Turn on VoiceOver and go to the field and `±` | It says the label and the grouped amount, "Below zero" when it is, and `±` is called "Below zero" |
 
-### Android
+On Android:
 
 | What | Do | Expect |
 |---|---|---|
@@ -49,26 +73,9 @@ The typed amount fields are the monthly, category and budget limits, the limit i
 | Cursor | Type `125000`, press between `2` and `5`, type `9`, then delete twice | `12,95,000`, then `15,000` with the cursor after the `1` |
 | Screen reader | Turn on TalkBack and go to the field and `±` | It says the label and the grouped amount, and "Below zero" when it is |
 
-### Web app
+### Leaving a short form
 
-Try it in a desktop browser, and in the copy saved to an iPhone's Home Screen.
-
-| What | Do | Expect |
-|---|---|---|
-| Keyboard | On a phone, press an amount field | A number keyboard opens |
-| Minus | In Correct balance, press `±`, and on a computer also type `-` | A `-` appears and goes |
-| Closing it | On an iPhone, look above the keyboard | Safari's own **Done** closes it. The app shows no button of its own here. If there is no way to close it, report it |
-| Paste | Paste `₹ 1,250.50` into an empty field | It reads `1,250.50`. Pasting `hello` changes nothing |
-| Cursor | Type `125000`, click between `2` and `5`, type `9`, then press Backspace twice | `12,95,000`, then `15,000` with the cursor after the `1` |
-| Screen reader | With VoiceOver, go to the field | It says the label and the grouped amount. Compose for the web has thin screen reader support, so note what it leaves out |
-
-In the iPhone simulator, show the on-screen keyboard first (**I/O → Keyboard → Toggle Software Keyboard**, ⌘K). Without it there is no **Done** button. The simulator has no VoiceOver, so try that on a phone.
-
-In Arabic, the minus stays to the left of the number, as in `-1,250`. With an Arabic, Hindi or Bengali number keyboard, digits typed in that script appear as `0` to `9`.
-
-## Leaving a short form
-
-The short forms are those that open in a sheet: a limit, a tag, a budget, a category, a repeating payment, **Correct balance**, the safety net, and an account added from the welcome steps or a transaction. Try **add a budget** (Budget → the budget's name → **New budget**) on a phone, and once in a wide window.
+The short forms are those that open in a sheet: a limit, a tag, a budget, a category, a repeating payment, **Correct balance**, the safety net, and an account added from the welcome steps or a transaction. Try **add a budget** (Budget → the budget's name → **New budget**).
 
 | Do | Expect |
 |---|---|
@@ -76,63 +83,14 @@ The short forms are those that open in a sheet: a limit, a tag, a budget, a cate
 | Type a name, then press outside | "Leave without saving?" with "What you typed will be lost." The form stays behind it |
 | Press **Keep editing** | The form is as it was, the name still there |
 | Type, then drag the sheet down by its handle | It springs back and asks |
-| Type, then use Back (Android) or press Escape (computer) | It asks. Back or Escape once more goes back to the form |
+| Type, then use Back (Android) | It asks. Back once more goes back to the form |
 | Press **Leave** | Both close, nothing is saved |
 | Type, then press **Cancel** | It closes at once |
 | Type a name and delete it again, then press outside | It closes at once, as nothing is lost |
 
-With the keyboard open on a phone, the first Back or drag may only close the keyboard. That loses nothing.
+With the keyboard open, the first Back or drag may only close the keyboard. That loses nothing.
 
-## The browser keeping your data
-
-Web app only. Open **Settings → Backup and import**.
-
-| Where | Expect |
-|---|---|
-| A Chrome or Edge window where the site was never used much | Under **Backup**, in red: "This browser may clear what Dhanika keeps here…" |
-| The same after installing Dhanika as an app, or bookmarking it, then reloading | Often the words are gone, because the browser agreed. The browser decides this by itself |
-| Firefox | It asks whether the site may store data. **Allow**, then open the screen again: no words. **Block**: the words show |
-| The Android, iOS and desktop apps | Never any words |
-
-The page must still open as fast as before, also while Firefox's question is unanswered.
-
-## A new version of the web app
-
-A web app that is open says when another version is published, and offers to **Reload**. It looks when it comes back into view, and every half hour. To try a real update on your computer, build the site and serve a copy of it:
-
-```sh
-./gradlew :webApp:wasmJsBrowserDistribution
-rm -rf /tmp/dhanika-site && cp -R webApp/build/dist/wasmJs/productionExecutable /tmp/dhanika-site
-python3 -m http.server 8000 --directory /tmp/dhanika-site
-```
-
-The development run (`wasmJsBrowserDevelopmentRun`) publishes no version, so it never shows the line.
-
-### In a browser
-
-1. Open `http://localhost:8000`, set up, and add a transaction you will recognise. Reload once, so the app is kept for offline use. **Settings** ends with the version and commit.
-2. Raise `MARKETING_VERSION` in `version.properties` (say to `1.0.1`, and don't commit it). In a second terminal, run the first two commands above again.
-3. Go to another tab and back. On Home: "A new version of Dhanika is ready." with **Reload**. The page does not reload by itself.
-4. Open **Add transaction**, then a form in a sheet (the monthly limit), then **Add account**: no line on any of them. It is back once they are closed.
-5. Stop the server, close the tab and open the address again. The old version opens with your transaction, and says nothing.
-6. Start the server again and reload. The new version opens: **Settings** shows `1.0.1`, the transaction is there, and no line shows.
-7. Stop the server and reload once more. The new version opens with no connection.
-
-To see the line and press **Reload** itself, do steps 2 to 4 again with `1.0.2`, press **Reload**, and check the version and the transaction. Then put `version.properties` back with `git checkout version.properties`.
-
-In search, type `version` or `update`: the answer is the running version.
-
-### On a Home Screen app
-
-The data of a Home Screen app is its own, apart from the browser's. Use the iPhone simulator, which reaches `localhost`: open the address in its Safari, **Share → Add to Home Screen**, and open Dhanika from the icon. On an Android phone or emulator, run `adb reverse tcp:8000 tcp:8000`, then install the app from Chrome.
-
-Set up and add a transaction, close the app and open it once more. Publish a new version as in step 2, then switch to another app and back. The line shows. Press **Reload**: the new version opens and the transaction is there. Then try steps 5 to 7, closing the app from the app switcher instead of the tab.
-
-### The first release with this
-
-The app people have today does not look for new versions, so it shows no line for this release. It takes the new one when it is next opened with a connection. Before the release, add a transaction in the app on your phone's Home Screen (from [dhanika.eknath.dev](https://dhanika.eknath.dev)). After it, close and reopen the app, twice if the old version still shows: the transaction is there and **Settings** shows the new commit. The line appears from the release after this one.
-
-## CSV import
+### CSV import
 
 Open a file with **Settings → Backup and import → Import CSV**. To make one, save the lines below as a text file ending in `.csv`. Look at the sheet, then press **Cancel**, so each case starts from the same data. The region does not change how a file is read. It only changes how the sheet shows the amounts.
 
@@ -181,3 +139,100 @@ Date;Amount;Note
 | Two ways, in yen | With the currency set to **Japanese yen**, open the two-ways file: no question, because yen has no cents. `1,250` is read as 1,250 |
 
 Also try the two-ways file with a screen reader: each choice is a radio button, and neither is selected at first.
+
+### The first release that looks for new versions
+
+The web app people have today does not look for new versions, so it shows no line for this release. It takes the new one when it is next opened with a connection. Before the release, add a transaction in the app on your phone's Home Screen (from [dhanika.eknath.dev](https://dhanika.eknath.dev)). After it, close and reopen the app, twice if the old version still shows: the transaction is there and **Settings** shows the new commit. The line appears from the release after this one.
+
+## Web app
+
+In a browser on your computer, and on a phone where a step says so. Build the site and serve a copy of it on your computer:
+
+```sh
+./gradlew :webApp:wasmJsBrowserDistribution
+rm -rf /tmp/dhanika-site && cp -R webApp/build/dist/wasmJs/productionExecutable /tmp/dhanika-site
+python3 -m http.server 8000 --directory /tmp/dhanika-site
+```
+
+Then open `http://localhost:8000`. The web app follows the browser's first language and region.
+
+### What the pages and screens say
+
+| Do | Expect |
+|---|---|
+| Open `http://localhost:8000/privacy/` | "Last changed 26 December 2026" and what changed. Sections 2 and 4 say a sheet gets transactions, accounts and categories, and not budgets, repeating payments or settings. The table's cells line up, also in a narrow window |
+| Open `/terms/`, section 3 | A connected sheet is not said to hold everything |
+| Open `/support/` | The same, under the Android test, "Using it on several devices" and "Your data" |
+| Open the app in a browser that has no Dhanika data | **Example** stands under the ring, also in a short, wide window |
+| **Settings → Dhanika on your devices**, on a computer | "iPhone and iPad" is listed, as coming to the App Store |
+| **Settings → Your Google Sheet** | What is sent and what is not, at the top |
+
+### Amounts
+
+Run the steps in [Amounts and the region's marks](#amounts-and-the-regions-marks) here too. Then try the fields in a desktop browser, and in the copy saved to an iPhone's Home Screen:
+
+| What | Do | Expect |
+|---|---|---|
+| Keyboard | On a phone, press an amount field | A number keyboard opens |
+| Minus | In Correct balance, press `±`, and on a computer also type `-` | A `-` appears and goes |
+| Closing it | On an iPhone, look above the keyboard | Safari's own **Done** closes it. The app shows no button of its own here. If there is no way to close it, report it |
+| Paste | Paste `₹ 1,250.50` into an empty field | It reads `1,250.50`. Pasting `hello` changes nothing |
+| Cursor | Type `125000`, click between `2` and `5`, type `9`, then press Backspace twice | `12,95,000`, then `15,000` with the cursor after the `1` |
+| Screen reader | With VoiceOver, go to the field | It says the label and the grouped amount. Compose for the web has thin screen reader support, so note what it leaves out |
+
+### Leaving a short form in a wide window
+
+Try [Leaving a short form](#leaving-a-short-form) in a wide window too, with Escape where the phone uses Back.
+
+### The browser keeping your data
+
+Open **Settings → Backup and import**.
+
+| Where | Expect |
+|---|---|
+| A Chrome or Edge window where the site was never used much | Under **Backup**, in red: "This browser may clear what Dhanika keeps here…" |
+| The same after installing Dhanika as an app, or bookmarking it, then reloading | Often the words are gone, because the browser agreed. The browser decides this by itself |
+| Firefox | It asks whether the site may store data. **Allow**, then open the screen again: no words. **Block**: the words show |
+| The Android, iOS and desktop apps | Never any words |
+
+The page must still open as fast as before, also while Firefox's question is unanswered.
+
+### A new version of the web app
+
+A web app that is open says when another version is published, and offers to **Reload**. It looks when it comes back into view, and every half hour. The development run (`wasmJsBrowserDevelopmentRun`) publishes no version, so it never shows the line.
+
+1. Open `http://localhost:8000`, set up, and add a transaction you will recognise. Reload once, so the app is kept for offline use. **Settings** ends with the version and commit.
+2. Raise `MARKETING_VERSION` in `version.properties` (say to `1.0.1`, and don't commit it). In a second terminal, run the first two commands above again.
+3. Go to another tab and back. On Home: "A new version of Dhanika is ready." with **Reload**. The page does not reload by itself.
+4. Open **Add transaction**, then a form in a sheet (the monthly limit), then **Add account**: no line on any of them. It is back once they are closed.
+5. Stop the server, close the tab and open the address again. The old version opens with your transaction, and says nothing.
+6. Start the server again and reload. The new version opens: **Settings** shows `1.0.1`, the transaction is there, and no line shows.
+7. Stop the server and reload once more. The new version opens with no connection.
+
+To see the line and press **Reload** itself, do steps 2 to 4 again with `1.0.2`, press **Reload**, and check the version and the transaction. Then put `version.properties` back with `git checkout version.properties`.
+
+In search, type `version` or `update`: the answer is the running version.
+
+On an Android phone or emulator, also try it installed: run `adb reverse tcp:8000 tcp:8000`, then install the app from Chrome, and follow [the Home Screen steps](#the-web-app-on-a-home-screen).
+
+## iPhone simulator
+
+Open `iosApp/iosApp.xcodeproj` in Xcode and run it on a simulator.
+
+### What the app says
+
+| Do | Expect |
+|---|---|
+| Run it on a new simulator, or press **Settings → Delete everything** | **Example** stands under the ring. Try a small iPhone, a large one and an iPad, upright and on the side |
+| **Settings → Dhanika on your devices**, on an iPhone and on an iPad | Android, Mac, Windows and Linux. No "iPhone and iPad" row |
+| **Settings → Your Google Sheet** | What is sent and what is not, at the top |
+
+### Amounts in the simulator
+
+Show the on-screen keyboard first (**I/O → Keyboard → Toggle Software Keyboard**, ⌘K). Without it there is no **Done** button. Then run the iPhone rows of [Amount fields](#amount-fields). The simulator has no VoiceOver, so try that row on a phone.
+
+### The web app on a Home Screen
+
+The data of a Home Screen app is its own, apart from the browser's. The simulator reaches `localhost`: serve the site as under [Web app](#web-app), open the address in the simulator's Safari, **Share → Add to Home Screen**, and open Dhanika from the icon.
+
+Set up and add a transaction, close the app and open it once more. Publish a new version as in step 2 of [A new version of the web app](#a-new-version-of-the-web-app), then switch to another app and back. The line shows. Press **Reload**: the new version opens and the transaction is there. Then try steps 5 to 7, closing the app from the app switcher instead of the tab.
