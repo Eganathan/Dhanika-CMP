@@ -1,32 +1,85 @@
 package dev.eknath.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import androidx.compose.ui.window.DialogProperties
 import com.mohamedrejeb.calf.ui.dialog.AdaptiveAlertDialog
 import com.mohamedrejeb.calf.ui.dialog.uikit.AlertDialogIosActionStyle
+import com.mohamedrejeb.calf.ui.sheet.AdaptiveBottomSheet
+import com.mohamedrejeb.calf.ui.sheet.rememberAdaptiveSheetState
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
+import platform.Foundation.NSCalendar
+import platform.Foundation.NSCalendarIdentifierGregorian
+import platform.Foundation.NSDateComponents
+import platform.Foundation.NSLocale
+import platform.Foundation.currentLocale
+import platform.UIKit.NSDirectionalRectEdgeTrailing
+import platform.UIKit.NSLineBreakByTruncatingTail
 import platform.UIKit.UIAction
+import platform.UIKit.UIButton
+import platform.UIKit.UIButtonConfiguration
+import platform.UIKit.UIButtonTypeSystem
+import platform.UIKit.UICalendarSelectionSingleDate
+import platform.UIKit.UICalendarSelectionSingleDateDelegateProtocol
+import platform.UIKit.UICalendarView
 import platform.UIKit.UIColor
 import platform.UIKit.UIControlEventValueChanged
+import platform.UIKit.UIImage
+import platform.UIKit.UIMenu
+import platform.UIKit.UIMenuElementState
 import platform.UIKit.UISwitch
+import platform.UIKit.UIUserInterfaceStyle
+import platform.UIKit.UIView
+import platform.UIKit.accessibilityLabel
+import platform.UIKit.accessibilityValue
+import platform.darwin.NSObject
 
 internal actual val native: NativeControls? = SystemControls
+
+/** As tall as the system's calendar with six weeks. */
+private val CALENDAR_HEIGHT = 440.dp
+
+/** The system's sheets that are up, the lowest first. Each says whether it is still wanted. */
+private val sheetsUp = mutableListOf<() -> Boolean>()
+
+/** About as long as the system takes to dismiss a sheet. */
+private const val DISMISSAL = 450L
 
 /** The one place that knows UIKit and Calf. */
 private object SystemControls : NativeControls {
@@ -86,6 +139,175 @@ private object SystemControls : NativeControls {
         )
         DisposableEffect(Unit) { onDispose { answered = true } }
     }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    override fun Sheet(open: Boolean, onClose: () -> Unit, mayClose: () -> Boolean, content: @Composable ColumnScope.() -> Unit) {
+        val isOpen by rememberUpdatedState(open)
+        val may by rememberUpdatedState(mayClose)
+        val close by rememberUpdatedState(onClose)
+        val inside by rememberUpdatedState(content)
+        val outer by rememberUpdatedState(currentCompositionLocalContext)
+        val kit = LocalKit.current
+        // A sheet that went away while the caller still wants it is shown again, as a new one.
+        var turn by remember { mutableIntStateOf(0) }
+        var went by remember { mutableStateOf(false) }
+        LaunchedEffect(went) {
+            if (went) {
+                repeat(2) { withFrameNanos { } } // the caller has had its say by then
+                if (isOpen) turn++
+                went = false
+            }
+        }
+        key(turn) {
+            val answers = remember { SheetAnswers({ isOpen }, { may() }, { close() }) }
+            // One lambda for the life of the sheet: a new one could give a new state.
+            val mayChange = remember { { value: SheetValue -> value != SheetValue.Hidden || answers.mayGo() } }
+            val sheet = rememberAdaptiveSheetState(skipPartiallyExpanded = true, confirmValueChange = mayChange)
+            val last by rememberUpdatedState(sheet)
+            var hidden by remember { mutableStateOf(false) }
+            val wanted = remember { { isOpen } }
+            LaunchedEffect(open) {
+                if (!open) {
+                    hidden = true
+                    // Under a sheet that closes at the same time, wait for that one: UIKit takes the top one first.
+                    val above = sheetsUp.drop(sheetsUp.indexOf(wanted) + 1)
+                    if (above.isNotEmpty() && above.none { it() }) delay(DISMISSAL)
+                    sheet.hide()
+                } else if (hidden) {
+                    hidden = false
+                    sheet.show()
+                }
+            }
+            // Also when the whole screen goes, and the sheet with it.
+            DisposableEffect(answers) {
+                sheetsUp.add(wanted)
+                onDispose {
+                    sheetsUp.remove(wanted)
+                    answers.leaving = true
+                    MainScope().launch { last.hide() }
+                }
+            }
+            AdaptiveBottomSheet(
+                onDismissRequest = {
+                    answers.gone()
+                    went = true
+                },
+                adaptiveSheetState = sheet,
+                containerColor = kit.raised,
+                contentColor = kit.ink,
+                dragHandle = null,
+            ) {
+                // The sheet may be a view controller of its own. What the app provides (its theme) is given to it again,
+                // with what the sheet itself provides (focus, keyboard, where UIKit views go) on top.
+                val own = currentCompositionLocalContext
+                CompositionLocalProvider(outer) {
+                    CompositionLocalProvider(own) {
+                        Column(
+                            Modifier.fillMaxWidth().background(kit.raised).imePadding().padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 20.dp),
+                            content = inside,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // UIKit's own calendar: it takes a day as year, month and day of the month, with no time of day or time zone.
+    @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
+    @Composable
+    override fun Calendar(chosen: LocalDate?, today: LocalDate, onPick: (LocalDate) -> Unit, modifier: Modifier) {
+        val kit = LocalKit.current
+        val pick by rememberUpdatedState(onPick)
+        val day by rememberUpdatedState(chosen)
+        // LocalDate counts in the Gregorian calendar, whatever the device is set to.
+        val calendar = remember { NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian).also { it.locale = NSLocale.currentLocale } }
+        val picked = remember { DayPicked(calendar, { day }, { pick(it) }) } // the selection holds it only weakly
+        val selection = remember { UICalendarSelectionSingleDate(delegate = picked) }
+        val view = remember {
+            UICalendarView().also {
+                it.calendar = calendar
+                it.selectionBehavior = selection
+                it.visibleDateComponents = (chosen ?: today).components(calendar)
+            }
+        }
+        LaunchedEffect(chosen) {
+            selection.setSelectedDate(chosen?.components(calendar), animated = false)
+            if (chosen != null) view.setVisibleDateComponents(chosen.components(calendar), animated = false)
+        }
+        UIKitView(
+            factory = { view },
+            modifier = modifier.fillMaxWidth().height(CALENDAR_HEIGHT),
+            update = { it.follow(kit) },
+            properties = UIKitInteropProperties(placedAsOverlay = true, isNativeAccessibilityEnabled = true),
+        )
+    }
+
+    // UIKit's own menu: an item of Calf 1.0.0 can't be marked as the chosen one.
+    @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
+    @Composable
+    override fun Menu(title: String, names: List<String>, chosen: Int, onChoose: (Int) -> Unit, modifier: Modifier) {
+        val kit = LocalKit.current
+        val choose by rememberUpdatedState(onChoose)
+        val textSize = LocalDensity.current.fontScale
+        val button = remember { UIButton.buttonWithType(UIButtonTypeSystem).also { it.showsMenuAsPrimaryAction = true } }
+        val (width, height) = remember(title, names, chosen, textSize) {
+            val name = names.getOrNull(chosen)
+            button.configuration = UIButtonConfiguration.grayButtonConfiguration().also {
+                it.title = name ?: title
+                it.image = UIImage.systemImageNamed("chevron.up.chevron.down")
+                it.imagePlacement = NSDirectionalRectEdgeTrailing
+                it.imagePadding = 8.0
+                it.titleLineBreakMode = NSLineBreakByTruncatingTail
+            }
+            button.menu = UIMenu.menuWithChildren(
+                names.mapIndexed { index, option ->
+                    UIAction.actionWithTitle(option, image = null, identifier = null) { choose(index) }
+                        .also { it.state = if (index == chosen) UIMenuElementState.UIMenuElementStateOn else UIMenuElementState.UIMenuElementStateOff }
+                },
+            )
+            button.accessibilityLabel = title
+            button.accessibilityValue = name
+            button.intrinsicContentSize.useContents { width.dp to height.dp }
+        }
+        UIKitView(
+            factory = { button },
+            modifier = modifier.size(width, max(height, 44.dp)),
+            update = { it.follow(kit) },
+            properties = UIKitInteropProperties(placedAsOverlay = true, isNativeAccessibilityEnabled = true),
+        )
+    }
+}
+
+/** Hears which day was pressed in the system's calendar. */
+internal class DayPicked(
+    private val calendar: NSCalendar,
+    private val chosen: () -> LocalDate?,
+    private val onPick: (LocalDate) -> Unit,
+) : NSObject(), UICalendarSelectionSingleDateDelegateProtocol {
+    override fun dateSelection(selection: UICalendarSelectionSingleDate, didSelectDate: NSDateComponents?) {
+        val day = if (didSelectDate != null) {
+            LocalDate(didSelectDate.year.toInt(), didSelectDate.month.toInt(), didSelectDate.day.toInt())
+        } else {
+            // The chosen day was pressed again, which the system takes as "none". It stays chosen, and is picked again.
+            chosen()?.also { selection.setSelectedDate(it.components(calendar), animated = false) } ?: return
+        }
+        onPick(day)
+    }
+}
+
+/** A day for UIKit, with no time of day or time zone. */
+internal fun LocalDate.components(calendar: NSCalendar): NSDateComponents = NSDateComponents().also {
+    it.calendar = calendar
+    it.year = year.toLong()
+    it.month = month.number.toLong()
+    it.day = day.toLong()
+}
+
+/** Makes a view follow the kit's light or dark and its accent, which can differ from the window's. */
+private fun UIView.follow(kit: KitStyle) {
+    overrideUserInterfaceStyle = if (kit.raised.luminance() < 0.5f) UIUserInterfaceStyle.UIUserInterfaceStyleDark else UIUserInterfaceStyle.UIUserInterfaceStyleLight
+    tintColor = kit.accent.toUIColor()
 }
 
 private fun Color.toUIColor() = UIColor.colorWithRed(red.toDouble(), green.toDouble(), blue.toDouble(), alpha.toDouble())

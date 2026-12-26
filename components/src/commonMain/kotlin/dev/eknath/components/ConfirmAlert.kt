@@ -25,7 +25,7 @@ private class Words(val title: String, val text: String, val confirm: String, va
  */
 @Composable
 public fun ConfirmAlert(open: Boolean, title: String, text: String, confirm: String, dismiss: String, onConfirm: () -> Unit, onClose: () -> Unit) {
-    val system = native
+    val system = LocalNative.current
     if (system != null) {
         if (open) system.Alert(title, text, confirm, dismiss, onConfirm, onClose)
         return

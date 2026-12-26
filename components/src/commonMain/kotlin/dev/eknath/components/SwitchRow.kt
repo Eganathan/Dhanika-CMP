@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 public fun SwitchRow(title: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, note: String? = null) {
     val kit = LocalKit.current
-    val system = native
+    val system = LocalNative.current
     val press = if (system == null) {
         Modifier.toggleable(on, role = Role.Switch, onValueChange = onChange)
     } else {
